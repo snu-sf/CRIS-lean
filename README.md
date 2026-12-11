@@ -4,7 +4,7 @@ CRIS (Contextual Refinement with Imaginary Specifications) is a Lean port of the
 
 ## Build
 
-Install Lean via elan and initialize the pinned submodules from the repository root. The Paco submodule uses the SNU-SF SSH remote and requires read access.
+Install Lean via elan and initialize the pinned submodules from the repository root.
 
 ```sh
 git submodule update --init --recursive
