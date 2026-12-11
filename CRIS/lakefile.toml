@@ -1,0 +1,18 @@
+name = "cris"
+defaultTargets = ["CRIS"]
+
+[[require]]
+name = "iris"
+path = "../Iris/Iris"
+
+[[require]]
+name = "itreeS"
+path = "../itreeS"
+
+[[lean_lib]]
+name = "CRIS"
+globs = ["CRIS.*"]
+# Mathlib's `linter.internalConstructors` (an error since Mathlib v4.36.0) rejects
+# constructors of `_`-prefixed inductives (`_lsim`, `_of_itree`, `_co`, ...) used
+# outside their defining module; CRIS uses that Rocq naming convention throughout.
+leanOptions = { weak.linter.internalConstructors = false }

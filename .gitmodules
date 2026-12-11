@@ -1,0 +1,7 @@
+[submodule "Iris"]
+	path = Iris
+	url = https://github.com/leanprover-community/iris-lean.git
+[submodule "Paco"]
+	path = Paco
+	url = git@github.com:snu-sf/paco-lean.git
+	branch = master
