@@ -1,0 +1,71 @@
+name = "clightPlus"
+defaultTargets = ["ClightPlus"]
+packagesDir = "../CRIS/.lake/packages"
+
+[[require]]
+name = "cris"
+path = "../CRIS"
+
+[[lean_lib]]
+name = "ClightPlus"
+
+[[lean_lib]]
+name = "ClightPlusTacticTests"
+srcDir = "test"
+roots = ["tactics"]
+globs = ["tactics.+"]
+
+[[lean_lib]]
+name = "ClightPlusFailureModeTests"
+srcDir = "test"
+roots = ["failureMode"]
+
+[[lean_lib]]
+name = "ClightPlusInterpreterModeTests"
+srcDir = "test"
+roots = ["interpreterMode"]
+
+[[lean_lib]]
+name = "ClightPlusMemoryUNTests"
+srcDir = "test"
+roots = ["memoryUN"]
+
+[[lean_lib]]
+name = "ClightPlusContractTests"
+srcDir = "test"
+roots = ["contracts"]
+
+[[lean_lib]]
+name = "ClightPlusCertificationTests"
+roots = ["certification"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusPointerTests"
+roots = ["pointer"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusStartupTests"
+roots = ["startup"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusWorkflowTests"
+roots = ["workflow"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusModularTests"
+roots = ["modular"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusVerificationTests"
+roots = ["verification"]
+srcDir = "test"
+
+[[lean_lib]]
+name = "ClightPlusSetupTests"
+roots = ["reusableSetup"]
+srcDir = "test"

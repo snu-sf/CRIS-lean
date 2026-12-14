@@ -1,0 +1,43 @@
+module
+public import ClightPlus.Assemblies.Coverage.Resources
+import all Init.Data.String.Defs
+@[expose] public section
+namespace ClightPlus.Assemblies.Coverage
+open CRIS itreeS Iris BI Iris.Std Iris.ProofMode ModuleTemplate ModularCertification Ctypes Clightdefs
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+set_option smartUnfolding false
+open CRIS itreeS Iris BI Iris.Std ModuleTemplate
+noncomputable section
+variable {Γ : HRA.{1}} {«Σ» : GRA.{1}} {α : GAT.t.{1}}
+variable {β : GATIntp.t (iProp «Σ») α} {τ : TypG.t.{1}}
+variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG0 : crisG Γ «Σ» α β τ] [clightmemGS «Σ»]
+namespace Entry
+def meta_arg : Any.t.{0} := (()↑ : Any.t.{0})
+theorem resources (args : Startup.arguments) : uninit ((1 : Iris.Std.Qp) / 2) ⊢@{iProp «Σ»}
+  InitTemplate.entry_pre prog (pre args) (post args) mainFunction meta_arg := by
+  simp only [InitTemplate.entry_pre, pre, post, mainFunction]
+  iintro U
+  isplitl [U]
+  · iexact U
+  · isplitl []
+    · iintro ⟨GLOBALS, _⟩
+      imodintro
+      iunfold ClightPlus.Modules.Coverage.Contracts.pre
+      isplitl []
+      · ipure_intro; rfl
+      · isplitl []
+        · ipure_intro
+          exact ⟨⟨56, by rfl⟩, ⟨57, by rfl⟩⟩
+        · iapply resource_seed
+          iunfold env, Environment.ofProgram
+          iexact GLOBALS
+    · iintro %ret POST
+      imodintro
+      iunfold Modules.Coverage.Contracts.post in POST
+      ipure POST
+      ipure_intro
+      exact ⟨Int.repr 5, POST⟩
+end Entry
+end
+end ClightPlus.Assemblies.Coverage
