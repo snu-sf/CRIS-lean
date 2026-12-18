@@ -1547,7 +1547,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                         iexact WINV
                       · isplitl []
                         · ipure_intro
-                          rfl
+                          trivial
                         · iunfold ist_with_eq
                           isplitl []
                           · ipure_intro

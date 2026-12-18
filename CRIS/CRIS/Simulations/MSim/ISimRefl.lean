@@ -49,7 +49,7 @@ noncomputable def IstEq (M : Mod.t.{g} «Σ») : stateGS «Σ» → iProp «Σ»
 
 @[rocq_alias state_eq_acc]
 theorem state_eq_acc [STATE : stateGS «Σ»] (S : GSet String) (k : key)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     state_eq S STATE ⊢ iprop(
       ∃ ov, state_cell_src k ov ∗ state_cell_tgt k ov ∗
         (∀ ov', ⌜state_cell_transition ov ov'⌝ -∗
@@ -93,7 +93,7 @@ theorem state_eq_acc [STATE : stateGS «Σ»] (S : GSet String) (k : key)
 
 @[rocq_alias state_eq_put]
 theorem state_eq_put [STATE : stateGS «Σ»] (S : GSet String) (k : key)
-    (v' : Any.t.{g}) (IN : k.1 ∈ S) :
+    (v' : Any.t.{g}) (IN : k.scope ∈ S) :
     state_eq S STATE ⊢ iprop(
       ∃ ov, state_cell_src k ov ∗ state_cell_tgt k ov ∗
         (points_to_src k v' ∗ points_to_tgt k v' -∗ state_eq S STATE)) := by
@@ -116,7 +116,7 @@ theorem state_eq_put [STATE : stateGS «Σ»] (S : GSet String) (k : key)
 
 @[rocq_alias state_eq_get]
 theorem state_eq_get [STATE : stateGS «Σ»] (S : GSet String) (k : key)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     state_eq S STATE ⊢ iprop(
       ∃ ov, state_cell_src k ov ∗ state_cell_tgt k ov ∗
         (state_cell_src k ov ∗ state_cell_tgt k ov -∗ state_eq S STATE)) := by
@@ -669,7 +669,7 @@ theorem isim_sput_eq
     (k : key) (v' : Any.t.{ug})
     (k_s : EventUnit.{ug} → itree (crisE.{ug} «Σ») Rs)
     (k_t : EventUnit.{ug} → itree (crisE.{ug} «Σ») Rt)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (state_eq S STATE -∗
         isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)
@@ -729,7 +729,7 @@ theorem isim_sget_eq
     (k : key)
     (k_s : Any.t.{ug} → itree (crisE.{ug} «Σ») Rs)
     (k_t : Any.t.{ug} → itree (crisE.{ug} «Σ») Rt)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (∀ v, state_eq S STATE -∗
         isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)

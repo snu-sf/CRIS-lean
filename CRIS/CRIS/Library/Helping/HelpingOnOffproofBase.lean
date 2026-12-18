@@ -774,9 +774,9 @@ theorem mod_tgt_entry_none :
 @[rocq_alias HelpingOnOff.msk_ctx]
 def msk_ctx (msk' : emask.{g+1} «Σ») : Prop :=
   (∀ k, msk' _ (subevent _ (pgE.SGet k)) = true →
-      k.1 ∉ SchI.scopes ++ HelpingOn.scopes mn) ∧
+      k.scope ∉ SchI.scopes ++ HelpingOn.scopes mn) ∧
     (∀ k v, msk' _ (subevent _ (pgE.SPut k v)) = true →
-      k.1 ∉ SchI.scopes ++ HelpingOn.scopes mn)
+      k.scope ∉ SchI.scopes ++ HelpingOn.scopes mn)
 
 @[rocq_alias HelpingOnOff.prog_s]
 def prog_s (ctx : Mod.t.{g+1} «Σ») (rs : GRAUR «Σ») :
@@ -2078,8 +2078,8 @@ theorem prog_s_prog_t (fn : String) (ctx : Mod.t.{g+1} «Σ»)
                 have Hdisj := (List.nodup_append.mp Hleft_ctx_nodup).2.2
                 constructor
                 · intro k Hmask Hmem
-                  have HctxScope : k.1 ∈ Mod.scopes ctx := Hscope.2 k Hmask
-                  have HleftScope : k.1 ∈ Mod.scopes (on ★ sch) := by
+                  have HctxScope : k.scope ∈ Mod.scopes ctx := Hscope.2 k Hmask
+                  have HleftScope : k.scope ∈ Mod.scopes (on ★ sch) := by
                     rcases List.mem_append.mp Hmem with HschMem | HonMem
                     · apply mem_scopes_add_right (m1 := on) (m2 := sch)
                       simpa [sch, sch0, CFilter.filter, SchI.t, SMod.to_mod,
@@ -2087,10 +2087,10 @@ theorem prog_s_prog_t (fn : String) (ctx : Mod.t.{g+1} «Σ»)
                     · apply mem_scopes_add_left (m1 := on) (m2 := sch)
                       simpa [on, HelpingOn.t, SMod.to_mod, Mod.scopes, SMod.scopes,
                         HelpingOn.Mod, HelpingOn.scopes] using HonMem
-                  exact (Hdisj k.1 HleftScope k.1 HctxScope) rfl
+                  exact (Hdisj k.scope HleftScope k.scope HctxScope) rfl
                 · intro k v Hmask Hmem
-                  have HctxScope : k.1 ∈ Mod.scopes ctx := Hscope.1 k v Hmask
-                  have HleftScope : k.1 ∈ Mod.scopes (on ★ sch) := by
+                  have HctxScope : k.scope ∈ Mod.scopes ctx := Hscope.1 k v Hmask
+                  have HleftScope : k.scope ∈ Mod.scopes (on ★ sch) := by
                     rcases List.mem_append.mp Hmem with HschMem | HonMem
                     · apply mem_scopes_add_right (m1 := on) (m2 := sch)
                       simpa [sch, sch0, CFilter.filter, SchI.t, SMod.to_mod,
@@ -2098,7 +2098,7 @@ theorem prog_s_prog_t (fn : String) (ctx : Mod.t.{g+1} «Σ»)
                     · apply mem_scopes_add_left (m1 := on) (m2 := sch)
                       simpa [on, HelpingOn.t, SMod.to_mod, Mod.scopes, SMod.scopes,
                         HelpingOn.Mod, HelpingOn.scopes] using HonMem
-                  exact (Hdisj k.1 HleftScope k.1 HctxScope) rfl
+                  exact (Hdisj k.scope HleftScope k.scope HctxScope) rfl
 
 abbrev HelpThreadTag : Type (g+1) :=
   Option ((Nat × help_state.{g} × Option (SAny.t.{g} × Option Namespace)) ⊕
@@ -4786,7 +4786,7 @@ abbrev yieldTgtState (ths : thpool.{g}) (mtid_t : Nat)
 
 theorem yieldSchedulerState_lookup_none_of_not_scope
     (ths : thpool.{g}) (mtid : Nat) (k : key)
-    (Hnot : k.1 ∉ SchI.scopes) :
+    (Hnot : k.scope ∉ SchI.scopes) :
     PartialMap.get?
         ({[SchI.v_ths # Any.upcast (T := thpool.{g}) ths ;
            SchI.v_tid # Any.upcast (T := SchNat.{g}) (ULift.up mtid)]}
@@ -4834,7 +4834,7 @@ theorem map_Forall_insert_some_state
 
 theorem yieldSrcState_insert_ctx (ths : thpool.{g}) (mtid : Nat)
     (st_ctx : GMap key (Option Any.t.{g+1})) (k : key) (v : Any.t.{g+1})
-    (Hnot : k.1 ∉ SchI.scopes) :
+    (Hnot : k.scope ∉ SchI.scopes) :
     PartialMap.insert (yieldSrcState ths mtid st_ctx) k (some v) =
       yieldSrcState ths mtid (PartialMap.insert st_ctx k (some v)) := by
   unfold yieldSrcState
@@ -4847,14 +4847,14 @@ theorem yieldSrcState_insert_ctx (ths : thpool.{g}) (mtid : Nat)
 
 theorem yieldTgtState_insert_ctx (ths : thpool.{g}) (mtid : Nat)
     (st_ctx : GMap key (Option Any.t.{g+1})) (k : key) (v : Any.t.{g+1})
-    (Hnot : k.1 ∉ SchI.scopes) :
+    (Hnot : k.scope ∉ SchI.scopes) :
     PartialMap.insert (yieldTgtState ths mtid st_ctx) k (some v) =
       yieldTgtState ths mtid (PartialMap.insert st_ctx k (some v)) := by
   exact yieldSrcState_insert_ctx ths mtid st_ctx k v Hnot
 
 theorem yieldSrcState_get_ctx (ths : thpool.{g}) (mtid : Nat)
     (st_ctx : GMap key (Option Any.t.{g+1})) (k : key)
-    (Hnot : k.1 ∉ SchI.scopes) :
+    (Hnot : k.scope ∉ SchI.scopes) :
     stateGetDefault (yieldSrcState ths mtid st_ctx) k =
       stateGetDefault st_ctx k := by
   unfold yieldSrcState
@@ -4866,7 +4866,7 @@ theorem yieldSrcState_get_ctx (ths : thpool.{g}) (mtid : Nat)
 
 theorem yieldTgtState_get_ctx (ths : thpool.{g}) (mtid : Nat)
     (st_ctx : GMap key (Option Any.t.{g+1})) (k : key)
-    (Hnot : k.1 ∉ SchI.scopes) :
+    (Hnot : k.scope ∉ SchI.scopes) :
     stateGetDefault (yieldTgtState ths mtid st_ctx) k =
       stateGetDefault st_ctx k := by
   exact yieldSrcState_get_ctx ths mtid st_ctx k Hnot
@@ -7609,8 +7609,8 @@ theorem ctx_entry_msk_ctx (ctx : Mod.t.{g+1} «Σ»)
   have Hdisj := (List.nodup_append.mp Hleft_ctx_nodup).2.2
   constructor
   · intro k Hmask Hmem
-    have HctxScope : k.1 ∈ Mod.scopes ctx := Hscope.2 k Hmask
-    have HleftScope : k.1 ∈ Mod.scopes (on ★ sch) := by
+    have HctxScope : k.scope ∈ Mod.scopes ctx := Hscope.2 k Hmask
+    have HleftScope : k.scope ∈ Mod.scopes (on ★ sch) := by
       rcases List.mem_append.mp Hmem with HschMem | HonMem
       · apply mem_scopes_add_right (m1 := on) (m2 := sch)
         simpa [sch, sch0, CFilter.filter, SchI.t, SMod.to_mod,
@@ -7618,10 +7618,10 @@ theorem ctx_entry_msk_ctx (ctx : Mod.t.{g+1} «Σ»)
       · apply mem_scopes_add_left (m1 := on) (m2 := sch)
         simpa [on, HelpingOn.t, SMod.to_mod, Mod.scopes, SMod.scopes,
           HelpingOn.Mod, HelpingOn.scopes] using HonMem
-    exact (Hdisj k.1 HleftScope k.1 HctxScope) rfl
+    exact (Hdisj k.scope HleftScope k.scope HctxScope) rfl
   · intro k v Hmask Hmem
-    have HctxScope : k.1 ∈ Mod.scopes ctx := Hscope.1 k v Hmask
-    have HleftScope : k.1 ∈ Mod.scopes (on ★ sch) := by
+    have HctxScope : k.scope ∈ Mod.scopes ctx := Hscope.1 k v Hmask
+    have HleftScope : k.scope ∈ Mod.scopes (on ★ sch) := by
       rcases List.mem_append.mp Hmem with HschMem | HonMem
       · apply mem_scopes_add_right (m1 := on) (m2 := sch)
         simpa [sch, sch0, CFilter.filter, SchI.t, SMod.to_mod,
@@ -7629,7 +7629,7 @@ theorem ctx_entry_msk_ctx (ctx : Mod.t.{g+1} «Σ»)
       · apply mem_scopes_add_left (m1 := on) (m2 := sch)
         simpa [on, HelpingOn.t, SMod.to_mod, Mod.scopes, SMod.scopes,
           HelpingOn.Mod, HelpingOn.scopes] using HonMem
-    exact (Hdisj k.1 HleftScope k.1 HctxScope) rfl
+    exact (Hdisj k.scope HleftScope k.scope HctxScope) rfl
 
 end HelpingOnOff
 

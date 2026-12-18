@@ -11,6 +11,7 @@ public import CRIS.Lib.Any
 public import CRIS.IrisSystem.Own
 public import CRIS.IrisCompat.Std.GMap
 public import CRIS.IrisCompat.Std.Decidable
+public import CRIS.IrisCompat.Std.Countable
 public import Iris.ProofMode
 public meta import Iris.Std.RocqPorting
 
@@ -57,20 +58,32 @@ inductive coreE.{g} : iEvent.{g} where
   | Take (X : Type (g+1)) : coreE X
   | IO {O I : Type (g+1)} (fn : String) (args : O) : coreE I
 
-/-- State keys are `(scope, field)` string pairs. -/
+/-- A state key identifies a field in a module scope. -/
 @[rocq_alias key]
-abbrev key := String × String
+structure key where
+  scope : String
+  field : String
 
-/-- Encoding used for Lean-side `GMap key _` order instances. -/
-def key_encode (k : key) : List String := [k.1, k.2]
+@[rocq_alias sf]
+def sf (s f : String) : key := ⟨s, f⟩
+
+@[rocq_alias scope]
+abbrev scope (k : key) : String := k.scope
+
+@[rocq_alias key_eq_dec]
+instance key_eq_dec : DecidableEq key
+  | ⟨s, f⟩, ⟨s', f'⟩ => decidable_of_iff (s = s' ∧ f = f') (by simp)
+
+@[rocq_alias key_countable]
+instance key_countable : Iris.Std.Countable key :=
+  Iris.Std.inj_countable' (fun k => (k.scope, k.field))
+    (fun p => sf p.1 p.2) (by intro k; rfl)
+
+/-- Preserve the ordering of keys in Lean's finite maps. -/
+def key_encode (k : key) : List String := [k.scope, k.field]
 
 theorem key_encode_inj : ∀ {a b : key}, key_encode a = key_encode b → a = b
-  | (a₁, a₂), (b₁, b₂), h => by
-      simp [key_encode] at h
-      rcases h with ⟨h₁, h₂⟩
-      subst h₁
-      subst h₂
-      rfl
+  | ⟨_, _⟩, ⟨_, _⟩, h => by simpa [key_encode] using h
 
 instance instOrdKey : Ord key where
   compare a b := compare (key_encode a) (key_encode b)
@@ -128,10 +141,6 @@ end callE
 @[rocq_alias lmodE]
 abbrev lmodE.{g} («Σ» : Type (g+1)) : iEvent.{g} :=
   callE.{g} +' lstateE.{g} «Σ» +' coreE.{g}
-
-/-- Build a scoped field key. -/
-@[rocq_alias sf]
-def sf (s : String) (f : String) : key := (s, f)
 
 @[rocq_alias pgE]
 inductive pgE.{g} : iEvent.{g} where
@@ -754,9 +763,9 @@ def msk_scp.{g} {«Σ» : GRA.{g+1}} (scp : List String)
   fun X e =>
     match X, e with
     | _, sum1.inr1 (sum1.inr1 (sum1.inl1 (pgE.SPut k _))) =>
-        bool_decide (k.1 ∈ scp)
+        bool_decide (k.scope ∈ scp)
     | _, sum1.inr1 (sum1.inr1 (sum1.inl1 (pgE.SGet k))) =>
-        bool_decide (k.1 ∈ scp)
+        bool_decide (k.scope ∈ scp)
     | X, e => msk X e
 
 @[rocq_alias msk_real]

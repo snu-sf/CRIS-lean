@@ -17,6 +17,14 @@ Lean port of `theories/proofmode/HNorm.v`.  The tactic follows the same
 `HNormExpand` / `HNormContext` / `HNormReduce` / `HNormFinish` chain as the
 Rocq implementation and constructs one equality proof for the normalized
 head.
+
+Rocq to Lean mapping:
+* `simpl` → `hnormSimplify` at entry to each recursive call.
+* `notypeclasses refine` followed by `tc_solve` → `hnormSynth` and the
+  corresponding class projection (Expand, Context, Reduce, Finish).
+* `HNormContextRes` → `mkCongrArg` followed by transitivity.
+* `HNormReduceRes` → inspect the synthesized Boolean before recursing.
+* `etransitivity`, `reflexivity` → `hnormTrans`, `hnormRefl` and `isDefEq`.
 -/
 
 namespace CRIS
@@ -144,44 +152,13 @@ private meta def hnormTryReduce (K a : Expr) :
     start.restore
     return none
 
-private meta partial def hnormCore (input : Expr) (fuel : Nat := 128) :
-    TacticM HNormResult := do
-  if fuel = 0 then
-    throwError "_hnorm_itr: normalization recursion exhausted its fuel"
-  let expanded ←
-    match ← hnormTryExpand input with
-    | some result => pure result
-    | none => pure { term := input, proof := ← hnormRefl input }
-  let some context ← hnormTryContext expanded.term |
-    return expanded
-  let child ← hnormCore context.b (fuel - 1)
-  let contextCongr ← mkCongrArg context.K child.proof
-  let contextProof ← hnormTrans context.proof contextCongr
-  let contextTerm := mkApp context.K child.term
-  let some reduction ← hnormTryReduce context.K child.term |
-    return {
-      term := contextTerm
-      proof := ← hnormTrans expanded.proof contextProof
-    }
-  let reduced ←
-    if reduction.continue then
-      hnormCore reduction.term (fuel - 1)
-    else
-      pure { term := reduction.term, proof := ← hnormRefl reduction.term }
-  let reductionProof ← hnormTrans reduction.proof reduced.proof
-  return {
-    term := reduced.term
-    proof := ← hnormTrans expanded.proof
-      (← hnormTrans contextProof reductionProof)
-  }
-
-/-- The `s` step between `_hnorm_itr` and `HNormFinish` in the Rocq tactic.
+/-- The initial `simpl` in Rocq’s `_hnorm_itr`.
 With an empty simp set, Lean's simplifier performs precisely the recursive
 beta/iota/zeta/projection reduction needed here without unfolding arbitrary
 project definitions. -/
 private meta def hnormSimplify (input : Expr) : TacticM HNormResult := do
   -- Typeclass-driven reduction can assign output metavariables that occur
-  -- below the head of the term.  Rocq's intervening `s` observes those
+  -- below the head of the term.  Rocq's initial `simpl` observes those
   -- assignments before reducing Boolean matches; make that substitution
   -- explicit before invoking Lean's simplifier as well.
   let input ← instantiateMVars input
@@ -192,7 +169,7 @@ private meta def hnormSimplify (input : Expr) : TacticM HNormResult := do
   -- those two definitional equations while keeping ITree constructors folded.
   let condTheorems ← ({} : SimpTheorems).addDeclToUnfold ``cond
   -- Rocq keeps these two heads transparent specifically so their concrete
-  -- `Some`/`None` cases compute during the final `s` (see `HNorm.v`).
+  -- `Some`/`None` cases compute during `simpl` (see `HNorm.v`).
   let unwrapTheorems ← ({} : SimpTheorems).addDeclToUnfold ``unwrapUK
   let unwrapTheorems ← unwrapTheorems.addDeclToUnfold ``unwrapNK
   let unwrapTheorems ← unwrapTheorems.addDeclToUnfold ``impossibleU
@@ -215,6 +192,44 @@ private meta def hnormSimplify (input : Expr) : TacticM HNormResult := do
     proof := ← result.getProof
   }
 
+/-- Fuel bounds recursion through user-supplied reduction instances. -/
+private meta partial def hnormCore (input : Expr) (fuel : Nat := 128) :
+    TacticM HNormResult := do
+  if fuel = 0 then
+    throwError "_hnorm_itr: normalization recursion exhausted its fuel"
+  let simplified ← hnormSimplify input
+  let expanded ←
+    match ← hnormTryExpand simplified.term with
+    -- Coq: try (notypeclasses refine (HNormExpand_apply _ _); [tc_solve|])
+    | some result => pure { result with proof := ← hnormTrans simplified.proof result.proof }
+    -- Coq: try falls through when expansion does not apply.
+    | none => pure simplified
+  let some context ← hnormTryContext expanded.term |
+    return expanded
+  -- Coq: | |- HNormContextRes ?K ?b ?b' ?rhs => econstructor
+  let child ← hnormCore context.b (fuel - 1)
+  let contextCongr ← mkCongrArg context.K child.proof
+  let contextProof ← hnormTrans context.proof contextCongr
+  let contextTerm := mkApp context.K child.term
+  let some reduction ← hnormTryReduce context.K child.term |
+    return {
+      term := contextTerm
+      proof := ← hnormTrans expanded.proof contextProof
+    }
+  let reduced ←
+    -- Coq: | |- HNormReduceRes ?b true ?rhs => econstructor; _hnorm_itr
+    if reduction.continue then
+      hnormCore reduction.term (fuel - 1)
+    -- Coq: | |- HNormReduceRes ?b false ?rhs => econstructor; reflexivity
+    else
+      pure { term := reduction.term, proof := ← hnormRefl reduction.term }
+  let reductionProof ← hnormTrans reduction.proof reduced.proof
+  return {
+    term := reduced.term
+    proof := ← hnormTrans expanded.proof
+      (← hnormTrans contextProof reductionProof)
+  }
+
 private meta def hnormAssign (finish : Bool) : TacticM Unit := do
   let goal ← getMainGoal
   goal.withContext do
@@ -228,18 +243,17 @@ private meta def hnormAssign (finish : Bool) : TacticM Unit := do
     let core ← hnormCore lhs
     let result ←
       if finish then
-        let simplified ← hnormSimplify core.term
-        let simplified := {
-          term := simplified.term
-          proof := ← hnormTrans core.proof simplified.proof
-        }
-        match ← hnormTryFinish simplified.term with
+        -- `HNormReduce` can introduce a fresh quotient-based ITree bind.
+        -- Realize its constructor equations before matching the finish head.
+        let reduced ← hnormSimplify core.term
+        let core := { reduced with proof := ← hnormTrans core.proof reduced.proof }
+        match ← hnormTryFinish core.term with
         | some finished =>
             pure {
               term := finished.term
-              proof := ← hnormTrans simplified.proof finished.proof
+              proof := ← hnormTrans core.proof finished.proof
             }
-        | none => pure simplified
+        | none => pure core
       else
         pure core
     unless ← isDefEq result.term rhs do

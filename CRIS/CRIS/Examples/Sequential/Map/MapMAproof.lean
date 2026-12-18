@@ -807,11 +807,11 @@ private theorem MapA_initial_state_slice :
   rintro ⟨scope, field⟩
   change PartialMap.get? (state_slice
       (LawfulSet.ofList CRIS.MapA.scopes : GSet String)
-      (CRIS.MapA.initial_st : initMap.{g+1})) (scope, field) =
+      (CRIS.MapA.initial_st : initMap.{g+1})) (sf scope field) =
     PartialMap.get?
       (PartialMap.singleton CRIS.MapA.v_map
         (((fun _ : Z.{g+1} => zOfInt 0) : Z.{g+1} → Z.{g+1})↑) :
-        GMap key (Any.t.{g+1})) (scope, field)
+        GMap key (Any.t.{g+1})) (sf scope field)
   rw [state_slice_lookup]
   simp only [CRIS.MapA.scopes, CRIS.MapA.initial_st, CRIS.MapA.v_map, sf,
     Iris.Std.LawfulPartialMap.ofList_cons,
@@ -833,13 +833,13 @@ private theorem MapM_initial_state_slice :
   rintro ⟨scope, field⟩
   change PartialMap.get? (state_slice
       (LawfulSet.ofList CRIS.MapM.scopes : GSet String)
-      (CRIS.MapM.initial_st : initMap.{g+1})) (scope, field) =
+      (CRIS.MapM.initial_st : initMap.{g+1})) (sf scope field) =
     PartialMap.get?
       (PartialMap.insert
         (PartialMap.singleton CRIS.MapM.v_map
           (((fun _ : Z.{g+1} => zOfInt 0) : Z.{g+1} → Z.{g+1})↑))
         CRIS.MapM.v_size ((zOfInt 0 : Z.{g+1})↑) :
-        GMap key (Any.t.{g+1})) (scope, field)
+        GMap key (Any.t.{g+1})) (sf scope field)
   rw [state_slice_lookup]
   simp only [CRIS.MapM.scopes, CRIS.MapM.initial_st, CRIS.MapM.v_map,
     CRIS.MapM.v_size, sf, Iris.Std.LawfulPartialMap.ofList_cons,

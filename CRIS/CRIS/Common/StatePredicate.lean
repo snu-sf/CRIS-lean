@@ -84,7 +84,7 @@ variable {«Σ» : GRA.{g+1}} [stateGS «Σ»]
 
 @[rocq_alias state_data]
 noncomputable def state_data (k : key) (v : Any.t.{g}) : stateF.{g} :=
-  discreteFunSingleton k.1
+  discreteFunSingleton k.scope
     (reservation_map_data (A := stateV.{g}) (state_key_encode k) (Excl.excl v))
 
 @[rocq_alias state_token]
@@ -109,11 +109,11 @@ noncomputable def uninit_src_scope (scope : String) (E : CoPset) : iProp «Σ» 
 
 @[rocq_alias uninit_tgt]
 noncomputable def uninit_tgt (k : key) : iProp «Σ» :=
-  uninit_tgt_scope k.1 {state_key_encode k}
+  uninit_tgt_scope k.scope {state_key_encode k}
 
 @[rocq_alias uninit_src]
 noncomputable def uninit_src (k : key) : iProp «Σ» :=
-  uninit_src_scope k.1 {state_key_encode k}
+  uninit_src_scope k.scope {state_key_encode k}
 
 @[reducible, rocq_alias state_cell_tgt]
 noncomputable def state_cell_tgt (k : key) (ov : Option (Any.t.{g})) : iProp «Σ» :=
@@ -134,12 +134,12 @@ def live_state (m : GMap key (Option (Any.t.{g}))) : GMap key (Any.t.{g}) :=
 @[rocq_alias state_slice]
 def state_slice (S : GSet String) (m : GMap key (Option (Any.t.{g}))) :
     GMap key (Any.t.{g}) :=
-  PartialMap.filter (fun k _ => decide (k.1 ∈ S)) (live_state m)
+  PartialMap.filter (fun k _ => decide (k.scope ∈ S)) (live_state m)
 
 @[rocq_alias state_entries]
 def state_entries (scope : String) (m : GMap key (Option (Any.t.{g}))) :
     GMap key (Any.t.{g}) :=
-  PartialMap.filter (fun k _ => decide (k.1 = scope)) (live_state m)
+  PartialMap.filter (fun k _ => decide (k.scope = scope)) (live_state m)
 
 @[rocq_alias state_values]
 noncomputable def state_values (scope : String) (m : GMap key (Option (Any.t.{g}))) :
@@ -242,21 +242,21 @@ theorem live_state_lookup (m : GMap key (Option (Any.t.{g}))) (k : key) :
 theorem state_slice_lookup (S : GSet String) (m : GMap key (Option (Any.t.{g})))
     (k : key) :
     PartialMap.get? (state_slice S m) k =
-      if k.1 ∈ S then (PartialMap.get? m k).join else none := by
+      if k.scope ∈ S then (PartialMap.get? m k).join else none := by
   unfold state_slice
   rw [LawfulPartialMap.get?_filter, live_state_lookup]
-  by_cases h : k.1 ∈ S <;> simp [h]
+  by_cases h : k.scope ∈ S <;> simp [h]
 
 @[rocq_alias state_slice_lookup_in]
 theorem state_slice_lookup_in (S : GSet String)
-    (m : GMap key (Option (Any.t.{g}))) (k : key) (IN : k.1 ∈ S) :
+    (m : GMap key (Option (Any.t.{g}))) (k : key) (IN : k.scope ∈ S) :
     PartialMap.get? (state_slice S m) k = (PartialMap.get? m k).join := by
   rw [state_slice_lookup]
   simp [IN]
 
 @[rocq_alias state_slice_lookup_notin]
 theorem state_slice_lookup_notin (S : GSet String)
-    (m : GMap key (Option (Any.t.{g}))) (k : key) (NIN : k.1 ∉ S) :
+    (m : GMap key (Option (Any.t.{g}))) (k : key) (NIN : k.scope ∉ S) :
     PartialMap.get? (state_slice S m) k = none := by
   rw [state_slice_lookup]
   simp [NIN]
@@ -264,11 +264,11 @@ theorem state_slice_lookup_notin (S : GSet String)
 @[rocq_alias state_data_lookup]
 theorem state_data_lookup (k : key) (v : Any.t.{g}) (scope : String) :
     state_data k v scope =
-      if k.1 = scope then
+      if k.scope = scope then
         reservation_map_data (A := stateV.{g}) (state_key_encode k) (Excl.excl v)
       else Discrete.CMRA.unit := by
   unfold state_data
-  by_cases h : k.1 = scope
+  by_cases h : k.scope = scope
   · subst scope
     rw [discreteFunLookupSingleton]
     simp
@@ -277,7 +277,7 @@ theorem state_data_lookup (k : key) (v : Any.t.{g}) (scope : String) :
 
 @[rocq_alias state_slice_insert]
 theorem state_slice_insert (S : GSet String) (m : GMap key (Option (Any.t.{g})))
-    (k : key) (v : Any.t.{g}) (IN : k.1 ∈ S) :
+    (k : key) (v : Any.t.{g}) (IN : k.scope ∈ S) :
     state_slice S (PartialMap.insert m k (some v)) =
       PartialMap.insert (state_slice S m) k v := by
   apply ExtensionalPartialMap.equiv_iff_eq.mp
@@ -308,7 +308,7 @@ theorem state_slice_delete (S : GSet String) (m : GMap key (Option (Any.t.{g})))
 @[rocq_alias state_slice_set_state_cell_eq]
 theorem state_slice_set_state_cell_eq (S : GSet String)
     (m1 m2 : GMap key (Option (Any.t.{g}))) (k : key) (ov : Option (Any.t.{g}))
-    (IN : k.1 ∈ S) (EQ : state_slice S m1 = state_slice S m2) :
+    (IN : k.scope ∈ S) (EQ : state_slice S m1 = state_slice S m2) :
     state_slice S (set_state_cell k ov m1) =
       state_slice S (set_state_cell k ov m2) := by
   cases ov with
@@ -330,7 +330,7 @@ theorem state_slice_union (S1 S2 : GSet String)
   rw [state_slice_lookup, LawfulPartialMap.get?_union,
     state_slice_lookup, state_slice_lookup]
   cases hm : (PartialMap.get? m k).join <;>
-    by_cases h1 : k.1 ∈ S1 <;> by_cases h2 : k.1 ∈ S2 <;>
+    by_cases h1 : k.scope ∈ S1 <;> by_cases h2 : k.scope ∈ S2 <;>
       simp [LawfulSet.mem_union, h1, h2, hm, Option.orElse]
 
 @[rocq_alias state_slice_disjoint]
@@ -338,23 +338,23 @@ theorem state_slice_disjoint (S1 S2 : GSet String)
     (m : GMap key (Option (Any.t.{g}))) (DISJ : S1 ## S2) :
     state_slice S1 m ##ₘ state_slice S2 m := by
   intro k hboth
-  have h1 : k.1 ∈ S1 := by
+  have h1 : k.scope ∈ S1 := by
     have hs := hboth.1
     rw [state_slice_lookup] at hs
-    by_cases hk : k.1 ∈ S1
+    by_cases hk : k.scope ∈ S1
     · exact hk
     · simp [hk] at hs
-  have h2 : k.1 ∈ S2 := by
+  have h2 : k.scope ∈ S2 := by
     have hs := hboth.2
     rw [state_slice_lookup] at hs
-    by_cases hk : k.1 ∈ S2
+    by_cases hk : k.scope ∈ S2
     · exact hk
     · simp [hk] at hs
-  exact DISJ k.1 ⟨h1, h2⟩
+  exact DISJ k.scope ⟨h1, h2⟩
 
 @[rocq_alias state_values_lookup]
 theorem state_values_lookup (m : GMap key (Option (Any.t.{g}))) (k : key) :
-    PartialMap.get? (state_values k.1 m) (state_key_encode k) =
+    PartialMap.get? (state_values k.scope m) (state_key_encode k) =
       (PartialMap.get? (live_state m) k).map Excl.excl := by
   unfold state_values
   rw [GMap.lookup_kmap state_key_encode state_key_encode_inj,
@@ -366,10 +366,10 @@ theorem state_values_lookup (m : GMap key (Option (Any.t.{g}))) (k : key) :
 private theorem state_entries_insert (m : GMap key (Option (Any.t.{g})))
     (k : key) (v : Any.t.{g}) (scope : String) :
     state_entries scope (PartialMap.insert m k (some v)) =
-      if k.1 = scope then
+      if k.scope = scope then
         PartialMap.insert (state_entries scope m) k v
       else state_entries scope m := by
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · rw [ite_eq_left EQ]
     apply ExtensionalPartialMap.equiv_iff_eq.mp
     intro k'
@@ -404,19 +404,19 @@ private theorem state_entries_insert (m : GMap key (Option (Any.t.{g})))
 theorem state_values_insert (m : GMap key (Option (Any.t.{g}))) (k : key)
     (v : Any.t.{g}) (scope : String) :
     state_values scope (PartialMap.insert m k (some v)) =
-      if k.1 = scope then
+      if k.scope = scope then
         PartialMap.insert (state_values scope m) (state_key_encode k) (Excl.excl v)
       else state_values scope m := by
   unfold state_values
   rw [state_entries_insert]
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · rw [ite_eq_left EQ, ite_eq_left EQ, GMap.map_insert,
       GMap.kmap_insert state_key_encode state_key_encode_inj]
   · rw [ite_eq_right EQ, ite_eq_right EQ]
 
 @[rocq_alias elem_of_state_fields]
 theorem elem_of_state_fields (m : GMap key (Option (Any.t.{g}))) (k : key) :
-    state_key_encode k ∈ state_fields k.1 m ↔
+    state_key_encode k ∈ state_fields k.scope m ↔
       (PartialMap.get? (live_state m) k).isSome := by
   unfold state_fields
   rw [LawfulFiniteMap.mem_dom_set, state_values_lookup]
@@ -424,11 +424,11 @@ theorem elem_of_state_fields (m : GMap key (Option (Any.t.{g}))) (k : key) :
 
 @[rocq_alias elem_of_state_uninit_set]
 theorem elem_of_state_uninit_set (m : GMap key (Option (Any.t.{g}))) (k : key) :
-    state_key_encode k ∈ state_uninit_set k.1 m ↔
+    state_key_encode k ∈ state_uninit_set k.scope m ↔
       PartialMap.get? (live_state m) k = none := by
   constructor
   · intro IN
-    have NIN : state_key_encode k ∉ set_to_coPset (state_fields k.1 m) :=
+    have NIN : state_key_encode k ∉ set_to_coPset (state_fields k.scope m) :=
       (CoPset.in_diff.mp IN).2
     rw [mem_set_to_coPset, elem_of_state_fields] at NIN
     cases LOOK : PartialMap.get? (live_state m) k
@@ -443,7 +443,7 @@ theorem elem_of_state_uninit_set (m : GMap key (Option (Any.t.{g}))) (k : key) :
 private theorem state_entries_filter_slice (S : GSet String)
     (m : GMap key (Option (Any.t.{g}))) (scope : String) (IN : scope ∈ S) :
     state_entries scope m =
-      PartialMap.filter (fun k _ => decide (k.1 = scope)) (state_slice S m) := by
+      PartialMap.filter (fun k _ => decide (k.scope = scope)) (state_slice S m) := by
   apply ExtensionalPartialMap.equiv_iff_eq.mp
   intro k
   unfold state_entries state_slice
@@ -451,7 +451,7 @@ private theorem state_entries_filter_slice (S : GSet String)
   cases LOOK : PartialMap.get? (live_state m) k with
   | none => simp [LOOK]
   | some v =>
-      by_cases EQ : k.1 = scope
+      by_cases EQ : k.scope = scope
       · simp [LOOK, EQ, IN]
       · simp [LOOK, EQ]
 
@@ -481,12 +481,12 @@ theorem state_absent_slice_ext (S : GSet String)
 theorem state_fields_insert (m : GMap key (Option (Any.t.{g}))) (k : key)
     (v : Any.t.{g}) (scope : String) :
     state_fields scope (PartialMap.insert m k (some v)) =
-      if k.1 = scope then
+      if k.scope = scope then
         {state_key_encode k} ∪ state_fields scope m
       else state_fields scope m := by
   unfold state_fields
   rw [state_values_insert]
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · rw [ite_eq_left EQ, ite_eq_left EQ]
     apply LawfulSet.ext
     intro i
@@ -504,18 +504,18 @@ theorem state_fields_insert (m : GMap key (Option (Any.t.{g}))) (k : key)
 @[rocq_alias state_absent_insert_new]
 theorem state_absent_insert_new (S : GSet String)
     (m : GMap key (Option (Any.t.{g}))) (k : key) (v : Any.t.{g})
-    (IN : k.1 ∈ S) (NONE : PartialMap.get? (live_state m) k = none) :
+    (IN : k.scope ∈ S) (NONE : PartialMap.get? (live_state m) k = none) :
     state_absent S m =
-      state_token k.1 {state_key_encode k} •
+      state_token k.scope {state_key_encode k} •
         state_absent S (PartialMap.insert m k (some v)) := by
   funext scope
   rw [discreteFunLookupOp]
   by_cases INS : scope ∈ S
-  · by_cases EQ : k.1 = scope
+  · by_cases EQ : k.scope = scope
     · subst scope
       have ABS :
-          state_uninit_set k.1 (PartialMap.insert m k (some v)) =
-            state_uninit_set k.1 m \ {state_key_encode k} := by
+          state_uninit_set k.scope (PartialMap.insert m k (some v)) =
+            state_uninit_set k.scope m \ {state_key_encode k} := by
         apply CoPset.ext
         intro i
         unfold state_uninit_set
@@ -528,7 +528,7 @@ theorem state_absent_insert_new (S : GSet String)
             fun EQI => NIN (.inl EQI)⟩
         · rintro ⟨⟨TOP, NIN⟩, NEQ⟩
           exact ⟨TOP, fun H => H.elim NEQ NIN⟩
-      have SUB : ({state_key_encode k} : CoPset) ⊆ state_uninit_set k.1 m := by
+      have SUB : ({state_key_encode k} : CoPset) ⊆ state_uninit_set k.scope m := by
         intro i INI
         have EQI : i = state_key_encode k := CoPset.in_singleton.mp INI
         subst i
@@ -540,7 +540,7 @@ theorem state_absent_insert_new (S : GSet String)
       exact reservation_map.token_difference _ _ SUB
     · simp [state_absent, state_token, INS, EQ, state_uninit_set,
         state_fields_insert]
-  · by_cases EQ : k.1 = scope
+  · by_cases EQ : k.scope = scope
     · subst scope
       exact (INS IN).elim
     · simp [state_absent, state_token, INS, EQ]
@@ -564,10 +564,10 @@ theorem state_fields_insert_existing (m : GMap key (Option (Any.t.{g})))
     (LOOK : PartialMap.get? (live_state m) k = some old) (scope : String) :
     state_fields scope (PartialMap.insert m k (some v)) = state_fields scope m := by
   rw [state_fields_insert]
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · rw [ite_eq_left EQ]
     subst scope
-    have IN : state_key_encode k ∈ state_fields k.1 m := by
+    have IN : state_key_encode k ∈ state_fields k.scope m := by
       rw [elem_of_state_fields, LOOK]
       simp
     rw [← LawfulSet.insert_union, LawfulSet.insert_idem IN]
@@ -659,7 +659,7 @@ theorem reservation_map_points (sm : GMap key (Any.t.{g})) :
 @[rocq_alias state_slice_scope]
 theorem state_slice_scope (S : GSet String)
     (m : GMap key (Option (Any.t.{g}))) (scope : String) :
-    PartialMap.filter (fun k _ => decide (k.1 = scope)) (state_slice S m) =
+    PartialMap.filter (fun k _ => decide (k.scope = scope)) (state_slice S m) =
       if scope ∈ S then state_entries scope m else ∅ := by
   apply ExtensionalPartialMap.equiv_iff_eq.mp
   intro k
@@ -671,14 +671,14 @@ theorem state_slice_scope (S : GSet String)
     cases LOOK : (PartialMap.get? m k).join with
     | none => simp [LOOK]
     | some v =>
-        by_cases EQ : k.1 = scope
+        by_cases EQ : k.scope = scope
         · simp [LOOK, EQ, IN]
         · simp [LOOK, EQ]
   · rw [ite_eq_right IN, GMap.lookup_gmap_empty]
     cases LOOK : (PartialMap.get? m k).join with
     | none => simp [LOOK]
     | some v =>
-        by_cases EQ : k.1 = scope
+        by_cases EQ : k.scope = scope
         · subst scope
           simp [LOOK, IN]
         · simp [LOOK, EQ]
@@ -686,17 +686,17 @@ theorem state_slice_scope (S : GSet String)
 @[rocq_alias state_points_filter]
 theorem state_points_filter (sm : GMap key (Any.t.{g})) (scope : String) :
     ([^ Discrete.CMRA.op map] k ↦ v ∈ sm,
-      if k.1 = scope then
+      if k.scope = scope then
         reservation_map_data (A := stateV.{g})
           (state_key_encode k) (Excl.excl v)
       else Discrete.CMRA.unit) =
     ([^ Discrete.CMRA.op map] k ↦ v ∈
-      PartialMap.filter (fun k _ => decide (k.1 = scope)) sm,
+      PartialMap.filter (fun k _ => decide (k.scope = scope)) sm,
       reservation_map_data (A := stateV.{g})
         (state_key_encode k) (Excl.excl v)) := by
   simpa using
     (BigOpM.bigOpM_filter_eq
-      (fun k (_ : Any.t.{g}) => decide (k.1 = scope))
+      (fun k (_ : Any.t.{g}) => decide (k.scope = scope))
       (fun k v => reservation_map_data (A := stateV.{g})
         (state_key_encode k) (Excl.excl v)) sm).symm
 
@@ -719,7 +719,7 @@ theorem state_points_lookup (S : GSet String)
   calc
     ([^ Discrete.CMRA.op map] k ↦ v ∈ state_slice S m, state_data k v scope) =
         ([^ Discrete.CMRA.op map] k ↦ v ∈ state_slice S m,
-          if k.1 = scope then
+          if k.scope = scope then
             reservation_map_data (A := stateV.{g})
               (state_key_encode k) (Excl.excl v)
           else Discrete.CMRA.unit) := by
@@ -727,7 +727,7 @@ theorem state_points_lookup (S : GSet String)
             intro k v _LOOK
             exact state_data_lookup k v scope
     _ = ([^ Discrete.CMRA.op map] k ↦ v ∈
-          PartialMap.filter (fun k _ => decide (k.1 = scope))
+          PartialMap.filter (fun k _ => decide (k.scope = scope))
             (state_slice S m),
           reservation_map_data (A := stateV.{g})
             (state_key_encode k) (Excl.excl v)) :=
@@ -981,12 +981,12 @@ theorem state_present_update_local
   apply discreteFunLocalUpdate
   intro scope
   unfold state_present state_data
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · subst scope
     rw [discreteFunLookupSingleton, discreteFunLookupSingleton,
       state_values_insert, ite_eq_left rfl]
     unfold state_uninit_set
-    rw [state_fields_insert_existing m k vn v LOOK k.1]
+    rw [state_fields_insert_existing m k vn v LOOK k.scope]
     apply reservation_map_replace_local_update
     rw [state_values_lookup, LOOK]
     rfl
@@ -1001,18 +1001,18 @@ theorem state_present_update_local
 theorem state_present_insert_local
     (m : GMap key (Option (Any.t.{g}))) (k : key) (v : Any.t.{g})
     (NONE : PartialMap.get? (live_state m) k = none) :
-    (state_present m, state_token k.1 {state_key_encode k}) ~l~>₀
+    (state_present m, state_token k.scope {state_key_encode k}) ~l~>₀
       (state_present (PartialMap.insert m k (some v)), state_data k v) := by
   apply discreteFunLocalUpdate
   intro scope
   unfold state_present state_token state_data
-  by_cases EQ : k.1 = scope
+  by_cases EQ : k.scope = scope
   · subst scope
     rw [discreteFunLookupSingleton, discreteFunLookupSingleton,
       state_values_insert, ite_eq_left rfl]
     have ABS :
-        state_uninit_set k.1 (PartialMap.insert m k (some v)) =
-          state_uninit_set k.1 m \ {state_key_encode k} := by
+        state_uninit_set k.scope (PartialMap.insert m k (some v)) =
+          state_uninit_set k.scope m \ {state_key_encode k} := by
       apply CoPset.ext
       intro i
       unfold state_uninit_set
@@ -1044,20 +1044,20 @@ theorem state_present_data_lookup
     PartialMap.get? (live_state m) k = some v := by
   obtain ⟨INCL, _VALID⟩ := Discrete.Auth.both_valid_discrete.mp VALID
   have INCL_SCOPE :=
-    discreteFunIncludedSpec1 (state_data k v) (state_present m) k.1 INCL
+    discreteFunIncludedSpec1 (state_data k v) (state_present m) k.scope INCL
   unfold state_data at INCL_SCOPE
   rw [discreteFunLookupSingleton] at INCL_SCOPE
   unfold state_present at INCL_SCOPE
   rw [reservation_map.included] at INCL_SCOPE
   obtain ⟨DATA, _TOKEN⟩ := INCL_SCOPE
-  have VALUES_VALID : ✓ state_values k.1 m := by
+  have VALUES_VALID : ✓ state_values k.scope m := by
     have VALID_PRESENT := state_present_valid m
-    have VALID_SCOPE := VALID_PRESENT k.1
+    have VALID_SCOPE := VALID_PRESENT k.scope
     unfold state_present at VALID_SCOPE
     rw [reservation_map.valid_eq] at VALID_SCOPE
     exact VALID_SCOPE.1
   change (PartialMap.singleton (state_key_encode k) (Excl.excl v) :
-      GMap Pos stateV.{g}) ≼ state_values k.1 m at DATA
+      GMap Pos stateV.{g}) ≼ state_values k.scope m at DATA
   have DATA_LOOK :=
     (GMap.singleton_included_exclusive_l VALUES_VALID).mp DATA
   rw [state_values_lookup] at DATA_LOOK
@@ -1076,19 +1076,19 @@ theorem state_present_uninit_lookup
     (VALID :
       ✓ (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m) •
         Discrete.Auth.frag (F := Iris.Discrete.PNat)
-          (state_token k.1 {state_key_encode k}))) :
+          (state_token k.scope {state_key_encode k}))) :
     PartialMap.get? (live_state m) k = none := by
   obtain ⟨INCL, _VALID⟩ := Discrete.Auth.both_valid_discrete.mp VALID
   have INCL_SCOPE :=
     discreteFunIncludedSpec1
-      (state_token k.1 {state_key_encode k}) (state_present m) k.1 INCL
+      (state_token k.scope {state_key_encode k}) (state_present m) k.scope INCL
   unfold state_token at INCL_SCOPE
   rw [discreteFunLookupSingleton] at INCL_SCOPE
   unfold state_present at INCL_SCOPE
   rw [reservation_map.included] at INCL_SCOPE
   obtain ⟨_DATA, TOKEN⟩ := INCL_SCOPE
   change DisjointLeibnizSet.valid ({state_key_encode k} : CoPset) ≼
-    DisjointLeibnizSet.valid (state_uninit_set k.1 m) at TOKEN
+    DisjointLeibnizSet.valid (state_uninit_set k.scope m) at TOKEN
   have SUB := (coPset_disj_included _ _).mp TOKEN
   apply (elem_of_state_uninit_set m k).mp
   exact SUB _ (CoPset.in_singleton.mpr rfl)
@@ -1251,11 +1251,11 @@ theorem SI_tgt_insert (m : GMap key (Option (Any.t.{g})))
   ihave STATE : (own (stateGS.name_tgt «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m) •
         Discrete.Auth.frag (F := Iris.Discrete.PNat)
-          (state_token k.1 {state_key_encode k})) : iProp «Σ») $$ [AUTH UNINIT]
+          (state_token k.scope {state_key_encode k})) : iProp «Σ») $$ [AUTH UNINIT]
   · iapply (BIBase.Entails.of_eq (own_op (stateGS.name_tgt «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m))
       (Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k}))).symm)
+        (state_token k.scope {state_key_encode k}))).symm)
     isplitl [AUTH]
     · iexact AUTH
     · iexact UNINIT
@@ -1281,11 +1281,11 @@ theorem SI_src_insert (m : GMap key (Option (Any.t.{g})))
   ihave STATE : (own (stateGS.name_src «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m) •
         Discrete.Auth.frag (F := Iris.Discrete.PNat)
-          (state_token k.1 {state_key_encode k})) : iProp «Σ») $$ [AUTH UNINIT]
+          (state_token k.scope {state_key_encode k})) : iProp «Σ») $$ [AUTH UNINIT]
   · iapply (BIBase.Entails.of_eq (own_op (stateGS.name_src «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m))
       (Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k}))).symm)
+        (state_token k.scope {state_key_encode k}))).symm)
     isplitl [AUTH]
     · iexact AUTH
     · iexact UNINIT
@@ -1306,11 +1306,11 @@ theorem SI_tgt_uninit_lookup (m : GMap key (Option (Any.t.{g}))) (k : key) :
   iunfold uninit_tgt, uninit_tgt_scope in UNINIT
   ihave %VALID : iprop(⌜✓ (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m) •
       Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k}))⌝) $$ [AUTH UNINIT]
+        (state_token k.scope {state_key_encode k}))⌝) $$ [AUTH UNINIT]
   · iapply (own_valid_2 (stateGS.name_tgt «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m))
       (Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k})))
+        (state_token k.scope {state_key_encode k})))
     isplitl [AUTH]
     · iexact AUTH
     · iexact UNINIT
@@ -1327,11 +1327,11 @@ theorem SI_src_uninit_lookup (m : GMap key (Option (Any.t.{g}))) (k : key) :
   iunfold uninit_src, uninit_src_scope in UNINIT
   ihave %VALID : iprop(⌜✓ (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m) •
       Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k}))⌝) $$ [AUTH UNINIT]
+        (state_token k.scope {state_key_encode k}))⌝) $$ [AUTH UNINIT]
   · iapply (own_valid_2 (stateGS.name_src «Σ»)
       (Discrete.Auth.authFull (F := Iris.Discrete.PNat) (state_present m))
       (Discrete.Auth.frag (F := Iris.Discrete.PNat)
-        (state_token k.1 {state_key_encode k})))
+        (state_token k.scope {state_key_encode k})))
     isplitl [AUTH]
     · iexact AUTH
     · iexact UNINIT
@@ -1427,7 +1427,7 @@ variable {«Σ» : GRA.{g+1}} [STATE : stateGS «Σ»]
 
 @[rocq_alias state_init_tgt_acc]
 theorem state_init_tgt_acc (S : GSet String)
-    (m : GMap key (Option (Any.t.{g}))) (k : key) (SCOPE : k.1 ∈ S) :
+    (m : GMap key (Option (Any.t.{g}))) (k : key) (SCOPE : k.scope ∈ S) :
     state_init_tgt S m STATE ⊢ iprop(
       ∃ ov, ⌜ov = (PartialMap.get? m k).join⌝ ∗ state_cell_tgt k ov ∗
         (∀ ov', ⌜state_cell_transition ov ov'⌝ -∗
@@ -1508,7 +1508,7 @@ theorem state_init_tgt_acc (S : GSet String)
 
 @[rocq_alias state_init_src_acc]
 theorem state_init_src_acc (S : GSet String)
-    (m : GMap key (Option (Any.t.{g}))) (k : key) (SCOPE : k.1 ∈ S) :
+    (m : GMap key (Option (Any.t.{g}))) (k : key) (SCOPE : k.scope ∈ S) :
     state_init_src S m STATE ⊢ iprop(
       ∃ ov, ⌜ov = (PartialMap.get? m k).join⌝ ∗ state_cell_src k ov ∗
         (∀ ov', ⌜state_cell_transition ov ov'⌝ -∗

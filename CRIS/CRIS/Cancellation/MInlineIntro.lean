@@ -1367,10 +1367,10 @@ private theorem inline_intro_fsem [STATE : stateGS «Σ»]
     (SCOPED :
       (∀ k v, f.1 EventUnit.{g}
           (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
-            EventUnit.{g} (pgE.SPut k v)) = true → k.1 ∈ Mod.scopes md) ∧
+            EventUnit.{g} (pgE.SPut k v)) = true → k.scope ∈ Mod.scopes md) ∧
       (∀ k, f.1 Any.t.{g}
           (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
-            Any.t.{g} (pgE.SGet k)) = true → k.1 ∈ Mod.scopes md)) :
+            Any.t.{g} (pgE.SGet k)) = true → k.scope ∈ Mod.scopes md)) :
     ⊢@{iProp «Σ»} isim_fsem (Γ := Γ) (α := α) (β := β)
       (sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
       (sandbox_fnsemmap (Mod.fnsems md))

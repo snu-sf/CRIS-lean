@@ -1071,7 +1071,7 @@ theorem simF_read :
               unfold lUpd
               simpa using list_take_cons_drop_eq_set l_t idx (some b) HidxLtT
             rw [HbRaw]
-            rw [SRed._core]
+            erw [SRed._core]
             rw [SBRed.bind]
             cForceS ((b↑) : Any.t.{g+1})
             cForceS ((b↑) : Any.t.{g+1})

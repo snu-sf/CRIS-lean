@@ -58,40 +58,40 @@ private theorem mod_add_scope_disjoint {«Σ» : GRA.{g+1}}
 private theorem state_slice_union_with_l
     (S1 S2 : GSet String)
     (m1 m2 : GMap key (Option (Any.t.{g})))
-    (SCOPED2 : ∀ k, k ∈ FinMapDom.dom m2 → k.1 ∈ S2)
+    (SCOPED2 : ∀ k, k ∈ FinMapDom.dom m2 → k.scope ∈ S2)
     (DISJ : S1 ## S2) :
     state_slice S1 (union_with_uwnd m1 m2) = state_slice S1 m1 := by
   apply ExtensionalPartialMap.equiv_iff_eq.mp
   intro k
   rw [state_slice_lookup, state_slice_lookup]
-  by_cases IN : k.1 ∈ S1
+  by_cases IN : k.scope ∈ S1
   · simp only [IN, ite_true]
     rw [lookup_union_with_uwnd]
     cases LOOK2 : PartialMap.get? m2 k with
     | none => cases PartialMap.get? m1 k <;> rfl
     | some v =>
         exfalso
-        exact DISJ k.1 ⟨IN, SCOPED2 k (Iris.Std.elem_of_dom_2 LOOK2)⟩
+        exact DISJ k.scope ⟨IN, SCOPED2 k (Iris.Std.elem_of_dom_2 LOOK2)⟩
   · simp [IN]
 
 @[rocq_alias state_slice_union_with_r]
 private theorem state_slice_union_with_r
     (S1 S2 : GSet String)
     (m1 m2 : GMap key (Option (Any.t.{g})))
-    (SCOPED1 : ∀ k, k ∈ FinMapDom.dom m1 → k.1 ∈ S1)
+    (SCOPED1 : ∀ k, k ∈ FinMapDom.dom m1 → k.scope ∈ S1)
     (DISJ : S1 ## S2) :
     state_slice S2 (union_with_uwnd m1 m2) = state_slice S2 m2 := by
   apply ExtensionalPartialMap.equiv_iff_eq.mp
   intro k
   rw [state_slice_lookup, state_slice_lookup]
-  by_cases IN : k.1 ∈ S2
+  by_cases IN : k.scope ∈ S2
   · simp only [IN, ite_true]
     rw [lookup_union_with_uwnd]
     cases LOOK1 : PartialMap.get? m1 k with
     | none => cases PartialMap.get? m2 k <;> rfl
     | some v =>
         exfalso
-        exact DISJ k.1 ⟨SCOPED1 k (Iris.Std.elem_of_dom_2 LOOK1), IN⟩
+        exact DISJ k.scope ⟨SCOPED1 k (Iris.Std.elem_of_dom_2 LOOK1), IN⟩
   · simp [IN]
 
 section HORIZONTAL_COMPOSITION

@@ -924,11 +924,11 @@ theorem sandbox_inline_commute.{g} {«Σ» : GRA.{g+1}}
       (∀ (k : key) (v : Any.t.{g}),
         msk _ (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
           EventUnit.{g} (pgE.SPut k v)) = true →
-        k.1 ∈ Mod.scopes ms) ∧
+        k.scope ∈ Mod.scopes ms) ∧
       (∀ (k : key),
         msk _ (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
           Any.t.{g} (pgE.SGet k)) = true →
-        k.1 ∈ Mod.scopes ms)) :
+        k.scope ∈ Mod.scopes ms)) :
     SB.sandbox_body (inline_fsem ms (msk, bd)) arg =
       inline_body (sandboxed_prog ms) (SB.sandbox_body (msk, bd) arg) := by
   let top : emask.{g} «Σ» := msk_scp (Mod.scopes ms) msk_true

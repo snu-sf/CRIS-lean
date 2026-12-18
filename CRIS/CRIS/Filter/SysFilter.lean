@@ -1068,7 +1068,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                         subevent_pg_cris_eq] using Hmask_tgt
                                     unfold msim_sput_src msim_sput_tgt
                                     have HIN :
-                                        k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                        k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                       rw [← LawfulSet.mem_ofList]
                                       exact HPUT k v Hdirect
                                     iunfold IstEq in IST
@@ -1137,7 +1137,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                       simpa [sfilter_mask_check, SB.msk_default,
                                         subevent_pg_cris_eq] using Hmask_tgt
                                     have HIN :
-                                        k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                        k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                       rw [← LawfulSet.mem_ofList]
                                       exact HGET k Hdirect
                                     iunfold IstEq in IST

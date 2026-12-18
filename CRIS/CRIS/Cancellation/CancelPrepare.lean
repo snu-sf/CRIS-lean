@@ -394,8 +394,6 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                           ipure_intro
                                           rfl
                                         · cStepsS
-                                          cNormS
-                                          cNormS
                                           iintro %empty
                                           exact False.elim empty.down.down
                                     | some f0 =>
@@ -605,8 +603,6 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                               ipure_intro
                                               rfl
                                             · cStepsS
-                                              cNormS
-                                              cNormS
                                               iintro %empty
                                               exact False.elim empty.down.down
                                         · have Hdiff :
@@ -652,8 +648,6 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                             ipure_intro
                                             rfl
                                           · cStepsS
-                                            cNormS
-                                            cNormS
                                             iintro %empty
                                             exact False.elim empty.down.down
                             | Spawn fn0 args =>
@@ -1496,6 +1490,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                               cStepsS
                               cStepsT
                               iintro POST
+                              rw [← itreeS.bind_trigger]
                               iapply wsim_guarantee_src
                               isplitl [POST]
                               · iexact POST

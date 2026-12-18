@@ -50,7 +50,7 @@ local instance cMaskPass_msk_scp_true_call (scp : List String)
       simp [msk_scp, msk_true, SB.msk_default, subevent_call_cris_eq]
 
 abbrev cMaskPass_msk_scp_true_pg_sget
-    (scp : List String) (k : key) (h : k.1 ∈ scp) :
+    (scp : List String) (k : key) (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (subevent (E := pgE.{g+1}) (F := crisE.{g+1} «Σ»)
         Any.t.{g+1} (pgE.SGet k)) where
@@ -60,7 +60,7 @@ abbrev cMaskPass_msk_scp_true_pg_sget
     exact bool_decide_eq_true_2 True True.intro
 
 abbrev cMaskPass_msk_scp_true_pg_sput
-    (scp : List String) (k : key) (v : Any.t.{g+1}) (h : k.1 ∈ scp) :
+    (scp : List String) (k : key) (v : Any.t.{g+1}) (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (subevent (E := pgE.{g+1}) (F := crisE.{g+1} «Σ»)
         EventUnit.{g+1} (pgE.SPut k v)) where
@@ -170,7 +170,7 @@ local instance cMaskPass_msk_real_scp_true_call_raw (scp : List String)
       simp [msk_real, msk_scp, msk_true, SB.msk_default]
 
 abbrev cMaskPass_msk_real_scp_true_pg_sget
-    (scp : List String) (k : key) (h : k.1 ∈ scp) :
+    (scp : List String) (k : key) (h : k.scope ∈ scp) :
     CMaskPass (msk_real (msk_scp scp msk_true))
       (subevent (E := pgE.{g+1}) (F := crisE.{g+1} «Σ»)
         Any.t.{g+1} (pgE.SGet k)) where
@@ -180,7 +180,7 @@ abbrev cMaskPass_msk_real_scp_true_pg_sget
     exact bool_decide_eq_true_2 True True.intro
 
 abbrev cMaskPass_msk_real_scp_true_pg_sput
-    (scp : List String) (k : key) (v : Any.t.{g+1}) (h : k.1 ∈ scp) :
+    (scp : List String) (k : key) (v : Any.t.{g+1}) (h : k.scope ∈ scp) :
     CMaskPass (msk_real (msk_scp scp msk_true))
       (subevent (E := pgE.{g+1}) (F := crisE.{g+1} «Σ»)
         EventUnit.{g+1} (pgE.SPut k v)) where
@@ -2212,14 +2212,14 @@ private theorem initial_Ist (STATE : stateGS «Σ») :
     rintro ⟨scope, field⟩
     change PartialMap.get? (state_slice
         (LawfulSet.ofList SchI.scopes : GSet String)
-        (SchI.initial_st : initMap.{g+1})) (scope, field) =
+        (SchI.initial_st : initMap.{g+1})) (sf scope field) =
       PartialMap.get?
         (PartialMap.insert
           (PartialMap.singleton SchI.v_tid
             (Any.upcast (T := SchNat.{g}) (ULift.up 0)))
           SchI.v_ths
             (Any.upcast (T := thpool.{g}) ([(0, none)] : thpool.{g}))
-          : GMap key (Any.t.{g+1})) (scope, field)
+          : GMap key (Any.t.{g+1})) (sf scope field)
     rw [state_slice_lookup]
     simp only [SchI.scopes, SchI.initial_st, SchI.v_ths, SchI.v_tid, sf,
       Iris.Std.LawfulPartialMap.get?_insert,

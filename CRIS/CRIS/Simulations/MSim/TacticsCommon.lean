@@ -34,7 +34,7 @@ Coq-to-Lean tactic mapping used in this file:
 * Coq `replace_s`/`replace_t` are represented by an equality subgoal followed
   by the simulation goal with the selected program replaced.
 * Coq `cNormS`/`cNormT` and their inline variants discharge that equality with
-  the generic `HNorm` class chain, exactly as in Rocq HEAD.
+  the generic `HNorm` class chain, and propagate failure of replacement or normalization.
 -/
 
 namespace CRIS
@@ -385,31 +385,22 @@ Rocq `replace_s`/`replace_t` tactics: `rel its itt` and `P ∗ rel its itt`. -/
 def cNormLocation? (side : CNormSide) (goal : Expr) :
     TacticM (Option CNormLocation) := do
   let goal := goal.consumeMData
-  if let some (srcIdx, tgtIdx) ← cNormSimArgIndices? goal then
-    let idx := match side with
-      | .source => srcIdx
-      | .target => tgtIdx
-    let oldProg := goal.getAppArgs[idx]!
-    return some {
-      oldProg
-      replace := fun newProg => cNormReplaceSimArg goal idx newProg
-    }
-  if goal.isAppOfArity ``BIBase.sep 4 then
-    let args := goal.getAppArgs
-    let P := args[2]!
-    let sim := args[3]!
-    if let some (srcIdx, tgtIdx) ← cNormSimArgIndices? sim then
-      let idx := match side with
-        | .source => srcIdx
-        | .target => tgtIdx
-      let oldProg := sim.getAppArgs[idx]!
-      return some {
-        oldProg
-        replace := fun newProg =>
-          mkAppN goal.getAppFn #[args[0]!, args[1]!, P,
-            cNormReplaceSimArg sim idx newProg]
-      }
-  return none
+  -- Coq: | |- environments.envs_entails ?env (?rel ?its ?itt) =>
+  -- Coq: | |- environments.envs_entails ?env (?P ∗ (?rel ?its ?itt))%I =>
+  let frame := goal.isAppOfArity ``BIBase.sep 4
+  let rel := if frame then goal.appArg!.consumeMData else goal
+  if rel.getAppNumArgs < 2 then return none
+  -- Changing the penultimate argument of a dependent application (e.g.
+  -- the domain of a BI universal) would invalidate the last argument.
+  let .forallE _ _ body _ ← whnf (← inferType rel.appFn!.appFn!) | return none
+  if body.hasLooseBVars then return none
+  let idx := rel.getAppNumArgs - (match side with | .source => 2 | .target => 1)
+  return some {
+    oldProg := rel.getAppArgs[idx]!
+    replace := fun prog =>
+      let updated := cNormReplaceSimArg rel idx prog
+      if frame then mkApp goal.appFn! updated else updated
+  }
 
 /-- Lean implementation of the common core of Rocq's `replace_s` and
 `replace_t`.  The equality goal is deliberately first, matching the goal order
@@ -691,7 +682,7 @@ instance cMaskPass_msk_scp_true_core_raw (scp : List String)
     cases ev <;> simp [msk_scp, msk_true, SB.msk_default]
 
 abbrev cMaskPass_msk_scp_true_pg_sget (scp : List String) (k : key)
-    (h : k.1 ∈ scp) :
+    (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
         Any.t.{g} (pgE.SGet k)) where
@@ -701,7 +692,7 @@ abbrev cMaskPass_msk_scp_true_pg_sget (scp : List String) (k : key)
     exact bool_decide_eq_true_2 True True.intro
 
 abbrev cMaskPass_msk_scp_true_pg_sget_raw (scp : List String) (k : key)
-    (h : k.1 ∈ scp) :
+    (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (sum1.inr1 (sum1.inr1 (sum1.inl1 (pgE.SGet k))) :
         crisE.{g} «Σ» Any.t.{g}) where
@@ -711,7 +702,7 @@ abbrev cMaskPass_msk_scp_true_pg_sget_raw (scp : List String) (k : key)
     exact bool_decide_eq_true_2 True True.intro
 
 abbrev cMaskPass_msk_scp_true_pg_sput (scp : List String) (k : key) (v : Any.t.{g})
-    (h : k.1 ∈ scp) :
+    (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
         EventUnit.{g} (pgE.SPut k v)) where
@@ -721,7 +712,7 @@ abbrev cMaskPass_msk_scp_true_pg_sput (scp : List String) (k : key) (v : Any.t.{
     exact bool_decide_eq_true_2 True True.intro
 
 abbrev cMaskPass_msk_scp_true_pg_sput_raw (scp : List String) (k : key)
-    (v : Any.t.{g}) (h : k.1 ∈ scp) :
+    (v : Any.t.{g}) (h : k.scope ∈ scp) :
     CMaskPass (msk_scp scp msk_true)
       (sum1.inr1 (sum1.inr1 (sum1.inl1 (pgE.SPut k v))) :
         crisE.{g} «Σ» EventUnit.{g}) where
@@ -3036,10 +3027,10 @@ elab "_cNormT" : tactic =>
   cNorm .target false
 
 macro "cNormS" : tactic =>
-  `(tactic| try _cNormS)
+  `(tactic| _cNormS)
 
 macro "cNormT" : tactic =>
-  `(tactic| try _cNormT)
+  `(tactic| _cNormT)
 
 elab "cNormInlineS" : tactic =>
   cNorm .source true

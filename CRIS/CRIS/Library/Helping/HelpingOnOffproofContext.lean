@@ -2163,10 +2163,10 @@ theorem helping_onoff_case_ctx_event
                 Hmask', subevent_pg_cris_eq, SB.msk_default,
                 crisSPut, SBRed.ret, itreeS.bind_bind,
                 itreeS.bind_ret_l] using Htid_tgt
-            have HnotScope : k.1 ∉ SchI.scopes ++
+            have HnotScope : k.scope ∉ SchI.scopes ++
                 HelpingOn.scopes mn :=
               Hmskctx.2 k v Hmask
-            have HnotSch : k.1 ∉ SchI.scopes := by
+            have HnotSch : k.scope ∉ SchI.scopes := by
               intro h
               exact HnotScope (List.mem_append.mpr (Or.inl h))
             have Hst_src' :
@@ -2329,10 +2329,10 @@ theorem helping_onoff_case_ctx_event
                 Hmask', subevent_pg_cris_eq, SB.msk_default,
                 crisSGet, SBRed.ret, itreeS.bind_bind,
                 itreeS.bind_ret_l] using Htid_tgt
-            have HnotScope : k.1 ∉ SchI.scopes ++
+            have HnotScope : k.scope ∉ SchI.scopes ++
                 HelpingOn.scopes mn :=
               Hmskctx.1 k Hmask
-            have HnotSch : k.1 ∉ SchI.scopes := by
+            have HnotSch : k.scope ∉ SchI.scopes := by
               intro h
               exact HnotScope (List.mem_append.mpr (Or.inl h))
             let vctx : Any.t.{g+1} := stateGetDefault st_ctx k

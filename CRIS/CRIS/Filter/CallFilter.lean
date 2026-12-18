@@ -1442,7 +1442,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                         subevent_pg_cris_eq] using Hmask_tgt
                                     unfold msim_sput_src msim_sput_tgt
                                     have HIN :
-                                        k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                        k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                       rw [← LawfulSet.mem_ofList]
                                       exact HPUT k v Hdirect
                                     iunfold IstEq in IST
@@ -1512,7 +1512,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                       simpa [cfilter_mask_check, SB.msk_default,
                                         subevent_pg_cris_eq] using Hmask_tgt
                                     have HIN :
-                                        k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                        k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                       rw [← LawfulSet.mem_ofList]
                                       exact HGET k Hdirect
                                     iunfold IstEq in IST
@@ -2211,7 +2211,7 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     simpa [cfilter_mask_check, SB.msk_default,
                                       subevent_pg_cris_eq] using Hmask
                                   have HIN :
-                                      k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                      k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                     rw [← LawfulSet.mem_ofList]
                                     exact HPUT k v Hdirect
                                   iunfold IstEq in IST
@@ -2275,7 +2275,7 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     simpa [cfilter_mask_check, SB.msk_default,
                                       subevent_pg_cris_eq] using Hmask
                                   have HIN :
-                                      k.1 ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
+                                      k.scope ∈ (LawfulSet.ofList (Mod.scopes m) : GSet String) := by
                                     rw [← LawfulSet.mem_ofList]
                                     exact HGET k Hdirect
                                   iunfold IstEq in IST
@@ -2777,7 +2777,7 @@ private theorem msk_scp_sput_mem
     cfilter_mask_check (msk_scp scp msk_true) (EventUnit.{g})
       (subevent (E := pgE) (F := crisE «Σ») (EventUnit.{g})
         (pgE.SPut k v)) = true →
-    k.1 ∈ scp := by
+    k.scope ∈ scp := by
   intro H
   simp [cfilter_mask_check, msk_scp, SB.msk_default, subevent_pg_cris_eq] at H
   exact bool_decide_eq_true_1 _ H
@@ -2787,7 +2787,7 @@ private theorem msk_scp_sget_mem
     cfilter_mask_check (msk_scp scp msk_true) (Any.t.{g})
       (subevent (E := pgE) (F := crisE «Σ»)
         (Any.t.{g}) (pgE.SGet k)) = true →
-    k.1 ∈ scp := by
+    k.scope ∈ scp := by
   intro H
   simp [cfilter_mask_check, msk_scp, SB.msk_default, subevent_pg_cris_eq] at H
   exact bool_decide_eq_true_1 _ H
@@ -2856,7 +2856,7 @@ private theorem introModule_stc_none_of_sput_mask
     (bl : GSet String) (m mc : Mod.t «Σ»)
     (stc : GMap key (Option (Any.t.{g})))
     (DISJ : List.Disjoint (Mod.scopes m) (Mod.scopes mc))
-    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.1 ∈ Mod.scopes mc)
+    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.scope ∈ Mod.scopes mc)
     (k : key) (v : Any.t.{g}) :
     cfilter_mask_check (introModuleTopMask bl m) (EventUnit.{g})
         (subevent (E := pgE) (F := crisE «Σ»)
@@ -2865,7 +2865,7 @@ private theorem introModule_stc_none_of_sput_mask
   intro Hmask
   apply Iris.Std.not_elem_of_dom_1
   intro Hdom
-  have Hm : k.1 ∈ Mod.scopes m := by
+  have Hm : k.scope ∈ Mod.scopes m := by
     have Hmask' := Hmask
     simp [introModuleTopMask, cfilter_mask_check, msk_filter_out, msk_scp,
       SB.msk_default, subevent_pg_cris_eq] at Hmask'
@@ -2876,7 +2876,7 @@ private theorem introModule_stc_none_of_sget_mask
     (bl : GSet String) (m mc : Mod.t «Σ»)
     (stc : GMap key (Option (Any.t.{g})))
     (DISJ : List.Disjoint (Mod.scopes m) (Mod.scopes mc))
-    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.1 ∈ Mod.scopes mc)
+    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.scope ∈ Mod.scopes mc)
     (k : key) :
     cfilter_mask_check (introModuleTopMask bl m) (Any.t.{g})
         (subevent (E := pgE) (F := crisE «Σ»)
@@ -2885,7 +2885,7 @@ private theorem introModule_stc_none_of_sget_mask
   intro Hmask
   apply Iris.Std.not_elem_of_dom_1
   intro Hdom
-  have Hm : k.1 ∈ Mod.scopes m := by
+  have Hm : k.scope ∈ Mod.scopes m := by
     have Hmask' := Hmask
     simp [introModuleTopMask, cfilter_mask_check, msk_filter_out, msk_scp,
       SB.msk_default, subevent_pg_cris_eq] at Hmask'
@@ -2999,7 +2999,7 @@ private def introModuleSchedRel
       FinMap.map_Forall (fun _ (v : Option (Any.t.{g})) => v.isSome = true)
         (union_with_uwnd st stc) ∧
       FinMap.map_Forall (fun _ (v : Option (Any.t.{g})) => v.isSome = true) st ∧
-      (∀ k : key, k ∈ FinMapDom.dom stc → k.1 ∈ Mod.scopes mc) ∧
+      (∀ k : key, k ∈ FinMapDom.dom stc → k.scope ∈ Mod.scopes mc) ∧
       (∀ (tid : Nat) (t : lmodThread «Σ»), ths[tid]? = some t →
         ∃ ht : Citree (crisE «Σ») (Any.t.{g}),
           t = ⇓cris
@@ -3112,7 +3112,7 @@ private theorem intro_module_sched_gsim
     (HstsU : FinMap.map_Forall
       (fun _ (v : Option (Any.t.{g})) => v.isSome = true) (union_with_uwnd st stc))
     (Hsts : FinMap.map_Forall (fun _ (v : Option (Any.t.{g})) => v.isSome = true) st)
-    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.1 ∈ Mod.scopes mc)
+    (SCPc : ∀ k : key, k ∈ FinMapDom.dom stc → k.scope ∈ Mod.scopes mc)
     (WFTHS : ∀ (tid : Nat) (t : lmodThread «Σ»), ths[tid]? = some t →
       ∃ ht : Citree (crisE «Σ») (Any.t.{g}),
         t = ⇓cris

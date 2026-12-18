@@ -471,7 +471,6 @@ theorem simF_new :
             (Any.downcast (T := SingleCoinUnit.{g+1}) arg)
             (none : Option SingleCoinUnit.{g+1}) := ⟨harg⟩
         cStepsS
-        cNormS
         iintro %bad
         exact False.elim bad.down.down
     | some varg =>
@@ -599,7 +598,6 @@ theorem simF_read :
             (Any.downcast (T := SingleCoinNat.{g+1}) arg)
             (none : Option SingleCoinNat.{g+1}) := ⟨harg⟩
         cStepsS
-        cNormS
         iintro %bad
         exact False.elim bad.down.down
     | some n =>

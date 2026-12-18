@@ -47,7 +47,7 @@ theorem wsim_sput_eq
     (k : key) (v' : Any.t.{ug})
     (k_s : EventUnit.{ug} → itree (crisE.{ug} «Σ») Rs)
     (k_t : EventUnit.{ug} → itree (crisE.{ug} «Σ») Rt)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (state_eq S STATE -∗
         wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
@@ -105,7 +105,7 @@ theorem wsim_sget_eq
     (k : key)
     (k_s : Any.t.{ug} → itree (crisE.{ug} «Σ») Rs)
     (k_t : Any.t.{ug} → itree (crisE.{ug} «Σ») Rt)
-    (IN : k.1 ∈ S) :
+    (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (∀ v, state_eq S STATE -∗
         wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t

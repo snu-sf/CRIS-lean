@@ -52,15 +52,15 @@ structure t.{g} («Σ» : GRA.{g+1}) : Type (g+3) where
           x.1 (EventUnit.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (EventUnit.{g}) (pgE.SPut k v)) = true →
-            k.1 ∈ scopes) ∧
+            k.scope ∈ scopes) ∧
         (∀ (k : key),
           x.1 (Any.t.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (Any.t.{g}) (pgE.SGet k)) = true →
-            k.1 ∈ scopes))
+            k.scope ∈ scopes))
       (omap_id fnsems)
   well_scoped_init :
-    ∀ k : key, k ∈ FinMapDom.dom initial_st → k.1 ∈ scopes
+    ∀ k : key, k ∈ FinMapDom.dom initial_st → k.scope ∈ scopes
   nodup_init :
     scopes.Nodup →
       FinMap.map_Forall (fun _ (v : Option (Any.t.{g})) => v.isSome = true) initial_st
@@ -76,14 +76,14 @@ abbrev mk (scopes : List String) (fnsems : fnsemmap.{g} «Σ»)
             x.1 (EventUnit.{g})
                 (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                   (EventUnit.{g}) (pgE.SPut k v)) = true →
-              k.1 ∈ scopes) ∧
+              k.scope ∈ scopes) ∧
           (∀ (k : key),
             x.1 (Any.t.{g})
                 (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                   (Any.t.{g}) (pgE.SGet k)) = true →
-              k.1 ∈ scopes))
+              k.scope ∈ scopes))
         (omap_id fnsems))
-    (well_scoped_init : ∀ k : key, k ∈ FinMapDom.dom initial_st → k.1 ∈ scopes)
+    (well_scoped_init : ∀ k : key, k ∈ FinMapDom.dom initial_st → k.scope ∈ scopes)
     (nodup_init : scopes.Nodup →
       FinMap.map_Forall (fun _ (v : Option (Any.t.{g})) => v.isSome = true) initial_st) :
     t.{g} «Σ» :=
@@ -112,18 +112,18 @@ abbrev well_scoped_fns (ms : t.{g} «Σ») :
           x.1 (EventUnit.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (EventUnit.{g}) (pgE.SPut k v)) = true →
-            k.1 ∈ scopes ms) ∧
+            k.scope ∈ scopes ms) ∧
         (∀ (k : key),
           x.1 (Any.t.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (Any.t.{g}) (pgE.SGet k)) = true →
-            k.1 ∈ scopes ms))
+            k.scope ∈ scopes ms))
       (omap_id (fnsems ms)) :=
   ms.well_scoped_fns
 
 @[rocq_alias SMod.well_scoped_init]
 abbrev well_scoped_init (ms : t.{g} «Σ») :
-    ∀ k : key, k ∈ FinMapDom.dom (initial_st ms) → k.1 ∈ scopes ms :=
+    ∀ k : key, k ∈ FinMapDom.dom (initial_st ms) → k.scope ∈ scopes ms :=
   ms.well_scoped_init
 
 @[rocq_alias SMod.nodup_init]
@@ -176,12 +176,12 @@ theorem add_well_scoped_fns (ms1 ms2 : t.{g} «Σ») :
           x.1 (EventUnit.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (EventUnit.{g}) (pgE.SPut k v)) = true →
-            k.1 ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)) ∧
+            k.scope ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)) ∧
         (∀ (k : key),
           x.1 (Any.t.{g})
               (subevent (E := pgE.{g}) (F := crisE.{g} «Σ»)
                 (Any.t.{g}) (pgE.SGet k)) = true →
-            k.1 ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)))
+            k.scope ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)))
       (omap_id (union_with_uwnd (fnsems ms1) (fnsems ms2))) := by
   intro fn x hx
   rw [lookup_omap_id, lookup_union_with_uwnd] at hx
@@ -233,9 +233,9 @@ theorem add_well_scoped_fns (ms1 ms2 : t.{g} «Σ») :
 theorem add_well_scoped_init (ms1 ms2 : t.{g} «Σ») :
     ∀ k : key,
       k ∈ FinMapDom.dom (union_with_uwnd (initial_st ms1) (initial_st ms2)) →
-        k.1 ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2) := by
+        k.scope ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2) := by
   intro k hk
-  show k.1 ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)
+  show k.scope ∈ merge_sort Iris.Std.String.le (scopes ms1 ++ scopes ms2)
   change (PartialMap.get? (union_with_uwnd (initial_st ms1) (initial_st ms2)) k).isSome =
     true at hk
   rw [lookup_union_with_uwnd] at hk
@@ -292,7 +292,7 @@ theorem add_nodup_init (ms1 ms2 : t.{g} «Σ») :
           subst v
           have hin1 := well_scoped_init ms1 k (Iris.Std.elem_of_dom_2 h1)
           have hin2 := well_scoped_init ms2 k (Iris.Std.elem_of_dom_2 h2)
-          exact False.elim ((hdisj k.1 hin1 k.1 hin2) rfl)
+          exact False.elim ((hdisj k.scope hin1 k.scope hin2) rfl)
 
 @[rocq_alias SMod.add]
 def add (ms1 ms2 : t.{g} «Σ») : t.{g} «Σ» :=

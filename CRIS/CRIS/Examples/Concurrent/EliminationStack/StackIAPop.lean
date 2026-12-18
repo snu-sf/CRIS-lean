@@ -423,7 +423,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                 · iunfold ist_with_eq
                                   isplitl []
                                   · ipure_intro
-                                    rfl
+                                    trivial
                                   · isplitl []
                                     · ipure_intro
                                       rfl
@@ -2686,7 +2686,6 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                     ULift.{g+2,0} Bool)
                                                                                 cStepsS
                                                                                 cNormS
-                                                                                cStepS
                                                                                 letI hHelpSpec :
                                                                                     COptionNorm
                                                                                       (PartialMap.get?
