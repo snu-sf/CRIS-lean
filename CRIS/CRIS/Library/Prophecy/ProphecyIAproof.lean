@@ -1662,6 +1662,8 @@ private theorem extrace_obs_stream_relation_tau_inv
       exact False.elim (extr_tau_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_tau_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.tau_ne_error ht)
   | eto_hang fn I args obs =>
       exact False.elim (extr_hang_ne_tau_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -1703,6 +1705,8 @@ private theorem extrace_obs_stream_relation_choose_inv
       exact False.elim (extr_choose_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_choose_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.choose_ne_error ht)
   | eto_hang fn I args obs =>
       exact False.elim (extr_hang_ne_choose_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -1744,6 +1748,8 @@ private theorem extrace_obs_stream_relation_take_inv
       exact False.elim (extr_take_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_take_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.take_ne_error ht)
   | eto_hang fn I args obs =>
       exact False.elim (extr_hang_ne_take_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -1788,6 +1794,8 @@ private theorem extrace_obs_stream_relation_io_normal_inv
       exact False.elim (extr_interact_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_interact_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.interact_ne_error ht)
   | eto_hang fn' I' args obs =>
       exact False.elim (extr_hang_ne_interact_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -1849,6 +1857,8 @@ private theorem extrace_obs_stream_relation_new_close_other_inv
       exact False.elim (extr_interact_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_interact_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.interact_ne_error ht)
   | eto_hang fn' I' args obs =>
       exact False.elim (extr_hang_ne_interact_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -1940,6 +1950,8 @@ private theorem extrace_obs_stream_relation_resolve_other_inv
       exact False.elim (extr_interact_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_interact_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.interact_ne_error ht)
   | eto_hang fn I args obs =>
       exact False.elim (extr_hang_ne_interact_ia ht.symm)
   | eto_tau evs obs STEP =>
@@ -2046,6 +2058,8 @@ private theorem extrace_obs_stream_relation_resolve_self_inv
       exact False.elim (extr_interact_ne_done_ia ht)
   | eto_abort obs =>
       exact False.elim (extr_abort_ne_interact_ia ht.symm)
+  | eto_error obs =>
+      exact False.elim (ExTr.interact_ne_error ht)
   | eto_hang fn I args obs =>
       exact False.elim (extr_hang_ne_interact_ia ht.symm)
   | eto_tau evs obs STEP =>

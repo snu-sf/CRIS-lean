@@ -42,6 +42,7 @@ inductive Shape.{g} : Type (g+2) where
   | spin
   | hang (e : hangE.{g})
   | interact (hd : outinE.{g})
+  | error
 
 def Children.{g} : Shape.{g} → Type (g+2)
   | .done _ => PEmpty.{g+3}
@@ -49,6 +50,7 @@ def Children.{g} : Shape.{g} → Type (g+2)
   | .spin => PEmpty.{g+3}
   | .hang _ => PEmpty.{g+3}
   | .interact _ => PUnit.{g+3}
+  | .error => PEmpty.{g+3}
 
 def P.{g} : PFunctor :=
   ⟨Shape.{g}, Children.{g}⟩
@@ -80,6 +82,17 @@ def hang (e : hangE.{g}) : t.{g} :=
 def interact (hd : outinE.{g}) (tl : t.{g}) : t.{g} :=
   mk (.interact hd) (fun _ => tl)
 
+@[rocq_alias Tr.error]
+def error : t.{g} :=
+  mk .error (fun i => nomatch i)
+
+/-- Only a finite prefix of completed I/O events can lead to an error. -/
+@[rocq_alias Tr.has_error]
+inductive has_error.{g} : t.{g} → Prop where
+  | error_here : has_error error
+  | error_interact (hd : outinE.{g}) (tl : t.{g}) (ERR : has_error tl) :
+      has_error (interact hd tl)
+
 end Tr
 
 namespace Beh
@@ -95,6 +108,17 @@ abbrev t.{g} : Type _ :=
 def improves (src tgt : t.{g}) : Prop :=
   tgt <1= src
 
+@[rocq_alias Beh.safe]
+def safe (b : t.{g}) : Prop :=
+  ∀ tr, b tr → ¬ Tr.has_error tr
+
+@[rocq_alias Beh.improves_safe]
+theorem improves_safe (src tgt : t.{g}) (INCL : improves src tgt) (SAFE : safe src) :
+    safe tgt :=
+  fun tr H => SAFE tr (INCL tr H)
+
+-- There is no unconditional rule for error. An empty Take admits every trace
+-- via sb_take, including error. An empty Choose does not.
 @[rocq_alias Beh._state_spin]
 inductive _state_spin.{g} (state_spin : L.{g} → Prop) : L.{g} → Prop where
   | state_spin_tau (t : L.{g}) (SPIN : state_spin t) :

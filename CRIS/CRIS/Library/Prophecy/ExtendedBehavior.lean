@@ -146,6 +146,7 @@ namespace ExTr
 inductive _op.{g} : Type (g+2) where
   | _done (retv : Any.t.{g})
   | _abort
+  | _error
   | _hang (e : hangE.{g})
   | _interact (hd : outinE.{g})
   | _tau
@@ -156,6 +157,7 @@ inductive _op.{g} : Type (g+2) where
 def _deg : _op.{g} → Type (g+2)
   | _op._done _ => PEmpty.{g+3}
   | _op._abort => PEmpty.{g+3}
+  | _op._error => PEmpty.{g+3}
   | _op._hang _ => PEmpty.{g+3}
   | _op._interact _ => PUnit.{g+3}
   | _op._tau => PUnit.{g+3}
@@ -183,6 +185,10 @@ def done (retv : Any.t.{g}) : t.{g} :=
 def abort : t.{g} :=
   ExCoU.cfold _t (ExCoU._co.ccons _op._abort void_recT)
 
+@[rocq_alias ExTr.error]
+def error : t.{g} :=
+  ExCoU.cfold _t (ExCoU._co.ccons _op._error void_recT)
+
 @[rocq_alias ExTr.hang]
 def hang (hange : hangE.{g}) : t.{g} :=
   ExCoU.cfold _t (ExCoU._co.ccons (_op._hang hange) void_recT)
@@ -209,6 +215,7 @@ theorem unfold_extr (extr : t.{g}) :
       match ExCoU.fromObj _t (PFunctor.M.dest extr) with
       | ExCoU._co.ccons (_op._done retv) _ => done retv
       | ExCoU._co.ccons _op._abort _ => abort
+      | ExCoU._co.ccons _op._error _ => error
       | ExCoU._co.ccons (_op._hang e) _ => hang e
       | ExCoU._co.ccons (_op._interact hd) args => interact hd (args PUnit.unit)
       | ExCoU._co.ccons _op._tau args => tau (args PUnit.unit)
@@ -231,6 +238,13 @@ theorem unfold_extr (extr : t.{g}) :
         funext idx
         cases idx
       rw [hargs]
+  | _error =>
+      unfold error ExCoU.cfold ExCoU.fromObj ExCoU.toObj
+      apply congrArg PFunctor.M.mk
+      have hargs : args = void_recT := by
+        funext idx
+        cases idx
+      rw [hargs]
   | _hang e =>
       unfold hang ExCoU.cfold ExCoU.fromObj ExCoU.toObj
       apply congrArg PFunctor.M.mk
@@ -246,6 +260,55 @@ theorem unfold_extr (extr : t.{g}) :
       rfl
   | _take P =>
       rfl
+
+theorem done_ne_error {retv : Any.t.{g}} : done retv ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold done error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem abort_ne_error : abort.{g} ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold abort error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem hang_ne_error {e : hangE.{g}} : hang e ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold hang error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem interact_ne_error {hd : outinE.{g}} {tl : t.{g}} : interact hd tl ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold interact error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem tau_ne_error {tl : t.{g}} : tau tl ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold tau error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem choose_ne_error {X : Type (g+1)} {x : X} {tl : t.{g}} : choose X x tl ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold choose error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+theorem take_ne_error {P : Type (g+1)} {tl : t.{g}} : take P tl ≠ error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold take error ExCoU.cfold ExCoU.toObj at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
 
 end ExTr
 
@@ -379,6 +442,8 @@ inductive _extrace_obs_stream_relation (mn : String)
       _extrace_obs_stream_relation mn id Pr coself (ExTr.done retv) obs
   | eto_abort (obs : stream Pr.Obs) :
       _extrace_obs_stream_relation mn id Pr coself ExTr.abort obs
+  | eto_error (obs : stream Pr.Obs) :
+      _extrace_obs_stream_relation mn id Pr coself ExTr.error obs
   | eto_hang (fn : String) (I : Type (g+2)) (args : I)
       (obs : stream Pr.Obs) :
       _extrace_obs_stream_relation mn id Pr coself
@@ -455,6 +520,8 @@ theorem extrace_obs_stream_relation_mon (id : Prophecy.ID.{g}) (Pr : Prophecy.t.
       exact _extrace_obs_stream_relation.eto_done retv obs
   | eto_abort obs =>
       exact _extrace_obs_stream_relation.eto_abort obs
+  | eto_error obs =>
+      exact _extrace_obs_stream_relation.eto_error obs
   | eto_hang fn I args obs =>
       exact _extrace_obs_stream_relation.eto_hang fn I args obs
   | eto_tau evs obs STEP =>
@@ -488,6 +555,8 @@ inductive _eto_adeq_rel (mn : String) (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g
       _eto_adeq_rel mn id Pr coself (ExTr.done retv) obs
   | eto_adeq_abort (obs : _stream Pr.Obs ExTr.t.{g+1}) :
       _eto_adeq_rel mn id Pr coself ExTr.abort obs
+  | eto_adeq_error (obs : _stream Pr.Obs ExTr.t.{g+1}) :
+      _eto_adeq_rel mn id Pr coself ExTr.error obs
   | eto_adeq_hang (fn : String) (I : Type (g+2)) (args : I)
       (obs : _stream Pr.Obs ExTr.t.{g+1}) :
       _eto_adeq_rel mn id Pr coself
@@ -540,6 +609,8 @@ theorem eto_adeq_rel_mon (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g}) :
       exact _eto_adeq_rel.eto_adeq_done retv obs
   | eto_adeq_abort obs =>
       exact _eto_adeq_rel.eto_adeq_abort obs
+  | eto_adeq_error obs =>
+      exact _eto_adeq_rel.eto_adeq_error obs
   | eto_adeq_hang fn I args obs =>
       exact _eto_adeq_rel.eto_adeq_hang fn I args obs
   | eto_adeq_tau evs obs STEP =>
@@ -608,6 +679,8 @@ inductive et_step (mn : String) (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g}) :
       et_step mn id Pr (ExTr.done retv)
   | et_step_abort :
       et_step mn id Pr ExTr.abort
+  | et_step_error :
+      et_step mn id Pr ExTr.error
   | et_step_hang (fn : String) (I : Type (g+2)) (args : I) :
       et_step mn id Pr (ExTr.hang (hangE.obs_hang fn I args))
   | et_step_tesolve_this (O : Type (g+2)) (o : Pr.Obs) (r : O)
@@ -663,6 +736,10 @@ theorem et_step_or_spin (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g}) :
           simp [ExCoU.fromObj, hdest] at hnot ⊢
           exfalso
           exact hnot et_step.et_step_abort
+      | _error =>
+          simp [ExCoU.fromObj, hdest] at hnot ⊢
+          exfalso
+          exact hnot et_step.et_step_error
       | _hang e =>
           simp [ExCoU.fromObj, hdest] at hnot ⊢
           cases e with
@@ -784,6 +861,10 @@ theorem eto_adeq_step_exists (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g}) :
           refine ⟨obs_dummy, ?_⟩
           apply paco2_fold
           exact _eto_adeq_rel.eto_adeq_abort obs_dummy
+      | et_step_error =>
+          refine ⟨obs_dummy, ?_⟩
+          apply paco2_fold
+          exact _eto_adeq_rel.eto_adeq_error obs_dummy
       | et_step_hang fn I arg =>
           refine ⟨obs_dummy, ?_⟩
           apply paco2_fold
@@ -884,6 +965,8 @@ theorem adeq_rel_sound (id : Prophecy.ID.{g}) (Pr : Prophecy.t.{g}) :
             exact _extrace_obs_stream_relation.eto_done retv (scons t s)
         | eto_adeq_abort obsD =>
             exact _extrace_obs_stream_relation.eto_abort (scons t s)
+        | eto_adeq_error obsD =>
+            exact _extrace_obs_stream_relation.eto_error (scons t s)
         | eto_adeq_hang fn I args obsD =>
             exact _extrace_obs_stream_relation.eto_hang fn I args (scons t s)
         | eto_adeq_tau evs obsD STEP =>
@@ -1029,6 +1112,8 @@ inductive _tr_extr_relationF.{g}
       _tr_extr_relationF coself self (Tr.done retv) (ExTr.done retv)
   | extr_abort :
       _tr_extr_relationF coself self Tr.abort ExTr.abort
+  | extr_error :
+      _tr_extr_relationF coself self Tr.error ExTr.error
   | extr_hang (fn : String) (I : Type (g+1)) (args : I) :
       _tr_extr_relationF coself self
         (Tr.hang (hangE.obs_hang fn I args))
@@ -1068,6 +1153,8 @@ theorem _tr_extr_relationF_mon
       exact _tr_extr_relationF.extr_done retv
   | extr_abort =>
       exact _tr_extr_relationF.extr_abort
+  | extr_error =>
+      exact _tr_extr_relationF.extr_error
   | extr_hang fn I args =>
       exact _tr_extr_relationF.extr_hang fn I args
   | extr_interact fn O I arg rv trtl extrtl TL =>
@@ -1091,6 +1178,8 @@ inductive _tr_extr_relation.{g} (coself : Tr.t.{g} → ExTr.t.{g} → Prop) :
       _tr_extr_relation coself (Tr.done retv) (ExTr.done retv)
   | extr_abort :
       _tr_extr_relation coself Tr.abort ExTr.abort
+  | extr_error :
+      _tr_extr_relation coself Tr.error ExTr.error
   | extr_hang (fn : String) (I : Type (g+1)) (args : I) :
       _tr_extr_relation coself
         (Tr.hang (hangE.obs_hang fn I args))
@@ -1129,6 +1218,8 @@ theorem _tr_extr_intro {coself : Tr.t.{g} → ExTr.t.{g} → Prop}
       exact _tr_extr_relation.extr_done retv
   | extr_abort =>
       exact _tr_extr_relation.extr_abort
+  | extr_error =>
+      exact _tr_extr_relation.extr_error
   | extr_hang fn I args =>
       exact _tr_extr_relation.extr_hang fn I args
   | extr_interact fn O I arg rv trtl extrtl TL =>
@@ -1155,6 +1246,8 @@ theorem _tr_extr_relation_tarski (coself : Tr.t.{g} → ExTr.t.{g} → Prop)
       exact SIM _ _ (_tr_extr_relationF.extr_done retv)
   | extr_abort =>
       exact SIM _ _ _tr_extr_relationF.extr_abort
+  | extr_error =>
+      exact SIM _ _ _tr_extr_relationF.extr_error
   | extr_hang fn I args =>
       exact SIM _ _ (_tr_extr_relationF.extr_hang fn I args)
   | extr_interact fn O I arg rv trtl extrtl TL =>
@@ -1429,6 +1522,8 @@ def transition (hd : ExTr._op.{g} ⊕ Prop) (cont : beh_adeq_state.{g}) :
       ExCoU._co.ccons (ExTr._op._done retv) ExTr.void_recT
   | Sum.inl ExTr._op._abort =>
       ExCoU._co.ccons ExTr._op._abort ExTr.void_recT
+  | Sum.inl ExTr._op._error =>
+      ExCoU._co.ccons ExTr._op._error ExTr.void_recT
   | Sum.inl (ExTr._op._hang hange) =>
       ExCoU._co.ccons (ExTr._op._hang hange) ExTr.void_recT
   | Sum.inl (ExTr._op._interact outine) =>
@@ -1565,6 +1660,9 @@ inductive beh_adeq_rel :
   | beh_adeq_ub_abort :
       beh_adeq_rel ([], Sum.inr Tr.abort)
         (ExCoU._co.ccons ExTr._op._abort ExTr.void_recT)
+  | beh_adeq_ub_error :
+      beh_adeq_rel ([], Sum.inr Tr.error)
+        (ExCoU._co.ccons ExTr._op._error ExTr.void_recT)
   | beh_adeq_ub_spin :
       beh_adeq_rel ([], Sum.inr Tr.spin)
         (ExCoU._co.ccons ExTr._op._tau (fun _ => ([], Sum.inr Tr.spin)))
@@ -1852,6 +1950,13 @@ private theorem tr_spin_ne_abort : Tr.spin.{g} ≠ Tr.abort := by
   intro h
   have hd := congrArg PFunctor.M.dest h
   unfold Tr.spin Tr.abort Tr.mk at hd
+  have hfst := congrArg Sigma.fst hd
+  simp at hfst
+
+private theorem tr_spin_ne_error : Tr.spin.{g} ≠ Tr.error := by
+  intro h
+  have hd := congrArg PFunctor.M.dest h
+  unfold Tr.spin Tr.error Tr.mk at hd
   have hfst := congrArg Sigma.fst hd
   simp at hfst
 
@@ -2491,6 +2596,15 @@ private theorem beh_adeq_step_ub_exists (tr : Tr.t.{g}) :
       change ∃ ext, beh_adeq_rel ([], Sum.inr Tr.abort) ext
       exact ⟨ExCoU._co.ccons ExTr._op._abort ExTr.void_recT,
         beh_adeq_rel.beh_adeq_ub_abort⟩
+  | error =>
+      have hchildren :
+          children = (fun idx : Tr.Children Tr.Shape.error => nomatch idx) := by
+        funext idx
+        cases idx
+      rw [hchildren]
+      change ∃ ext, beh_adeq_rel ([], Sum.inr Tr.error) ext
+      exact ⟨ExCoU._co.ccons ExTr._op._error ExTr.void_recT,
+        beh_adeq_rel.beh_adeq_ub_error⟩
   | spin =>
       have hchildren :
           children = (fun idx : Tr.Children Tr.Shape.spin => nomatch idx) := by
@@ -2733,6 +2847,9 @@ private theorem cclos_cont_inv
   | beh_adeq_ub_abort =>
       have hfst := congrArg Prod.fst hst
       simp at hfst
+  | beh_adeq_ub_error =>
+      have hfst := congrArg Prod.fst hst
+      simp at hfst
   | beh_adeq_ub_spin =>
       have hfst := congrArg Prod.fst hst
       simp at hfst
@@ -2767,6 +2884,14 @@ private theorem cfold_abort_eq
     ExCoU.cfold ExTr._t (ExCoU._co.ccons ExTr._op._abort args) =
       ExTr.abort := by
   unfold ExTr.abort ExCoU.cfold ExCoU.toObj
+  apply congrArg PFunctor.M.mk
+  exact Sigma.ext rfl (heq_of_eq (by funext idx; cases idx))
+
+private theorem cfold_error_eq
+    (args : ExTr._deg (ExTr._op._error : ExTr._op.{g}) → ExTr.t.{g}) :
+    ExCoU.cfold ExTr._t (ExCoU._co.ccons ExTr._op._error args) =
+      ExTr.error := by
+  unfold ExTr.error ExCoU.cfold ExCoU.toObj
   apply congrArg PFunctor.M.mk
   exact Sigma.ext rfl (heq_of_eq (by funext idx; cases idx))
 
@@ -2864,6 +2989,10 @@ theorem beh_adeq_rel_sound1_ub_spin :
         have hs := congrArg Prod.snd hst
         simp at hs
         exact False.elim (tr_spin_ne_abort hs)
+    | beh_adeq_ub_error =>
+        have hs := congrArg Prod.snd hst
+        simp at hs
+        exact False.elim (tr_spin_ne_error hs)
     | beh_adeq_ub_spin =>
         cases hext
         cases hst
@@ -3057,6 +3186,9 @@ theorem beh_adeq_rel_sound1_spin :
     | beh_adeq_ub_abort =>
         have hs := congrArg Prod.snd hst
         simp at hs
+    | beh_adeq_ub_error =>
+        have hs := congrArg Prod.snd hst
+        simp at hs
     | beh_adeq_ub_spin =>
         have hs := congrArg Prod.snd hst
         simp at hs
@@ -3129,6 +3261,13 @@ theorem beh_adeq_rel_sound1_ub :
         rw [cfold_abort_eq args]
         apply paco2_fold
         exact _tr_extr_relation.extr_abort
+    | beh_adeq_ub_error =>
+        have htr : tr = Tr.error := Sum.inr.inj (congrArg Prod.snd hst)
+        cases htr
+        cases hext
+        rw [cfold_error_eq args]
+        apply paco2_fold
+        exact _tr_extr_relation.extr_error
     | beh_adeq_ub_spin =>
         have htr : tr = Tr.spin := Sum.inr.inj (congrArg Prod.snd hst)
         cases htr
@@ -3793,6 +3932,9 @@ theorem beh_adeq_rel_sound1 :
       | beh_adeq_ub_abort =>
           have hs := congrArg Prod.snd hst
           simp at hs
+      | beh_adeq_ub_error =>
+          have hs := congrArg Prod.snd hst
+          simp at hs
       | beh_adeq_ub_spin =>
           have hs := congrArg Prod.snd hst
           simp at hs
@@ -4355,6 +4497,9 @@ private theorem beh_adeq_rel_sound2_spin :
     | beh_adeq_ub_abort =>
         have hs := congrArg Prod.snd hst
         simp at hs
+    | beh_adeq_ub_error =>
+        have hs := congrArg Prod.snd hst
+        simp at hs
     | beh_adeq_ub_spin =>
         have hs := congrArg Prod.snd hst
         simp at hs
@@ -4498,6 +4643,9 @@ theorem beh_adeq_rel_sound2 :
           have hs := congrArg Prod.snd hst
           simp at hs
       | beh_adeq_ub_abort =>
+          have hs := congrArg Prod.snd hst
+          simp at hs
+      | beh_adeq_ub_error =>
           have hs := congrArg Prod.snd hst
           simp at hs
       | beh_adeq_ub_spin =>

@@ -974,6 +974,78 @@ theorem simg_ex_adequacy_ret
     (fun h => h)
     SIM
 
+-- No target step produces error. Only source steps and progress remain
+-- until an empty Take admits the trace.
+@[rocq_alias simg_ex_adequacy_error_aux]
+theorem simg_ex_adequacy_error_aux
+    (pt' : Bool)
+    (PRE : ∀ ps pt (itr_src itr_tgt : Beh.L.{g}),
+      pt' = true ∧ pt = false →
+      simg_ex ps pt ExTr.error itr_src itr_tgt →
+      Beh.of_itree itr_src Tr.error)
+    (ps pt : Bool) (itr_src itr_tgt : Beh.L.{g})
+    (LE : pt = true → pt' = true)
+    (SIM : simg_ex ps pt ExTr.error itr_src itr_tgt) :
+    Beh.of_itree itr_src Tr.error := by
+  let P : SimGExRel.{g} := fun ps pt extr itr_src itr_tgt =>
+    (pt = true → pt' = true) →
+    extr = ExTr.error →
+    Beh.of_itree itr_src Tr.error
+  have HP : simg_ex <5= P := by
+    apply simg_ex_ind P
+    intro ps pt extr itr_src itr_tgt STEP LE' EQ
+    cases STEP with
+    | simg_ex_ret ps0 pt0 retv0 =>
+        exact False.elim (ExTr.done_ne_error EQ)
+    | simg_ex_abort ps0 pt0 itr_src0 itr_tgt0 =>
+        exact False.elim (ExTr.abort_ne_error EQ)
+    | simg_ex_hang ps0 pt0 O I ktr_src0 ktr_tgt0 fn varg =>
+        exact False.elim (ExTr.hang_ne_error EQ)
+    | simg_ex_interact_normal ps0 pt0 ps1 pt1 O I ktr_src0 ktr_tgt0 fn varg vret
+        extr0 SIM0 =>
+        exact False.elim (ExTr.interact_ne_error EQ)
+    | simg_ex_interact_proph ps0 pt0 pt1 O I itr_src0 ktr_tgt0 fn varg vret
+        extr0 SIM0 =>
+        exact False.elim (ExTr.interact_ne_error EQ)
+    | simg_ex_tauR ps0 pt0 pt1 itr_src0 itr_tgt0 extr0 SIM0 =>
+        exact False.elim (ExTr.tau_ne_error EQ)
+    | simg_ex_tauL ps0 pt0 ps1 extr0 itr_src0 itr_tgt0 SIM0 =>
+        exact of_itree_tau_simg (SIM0.2 LE' EQ)
+    | simg_ex_chooseR ps0 pt0 pt1 X x itr_src0 ktr_tgt0 extr0 SIM0 =>
+        exact False.elim (ExTr.choose_ne_error EQ)
+    | simg_ex_chooseL ps0 pt0 ps1 X ktr_src0 itr_tgt0 extr0 x SIM0 =>
+        exact of_itree_choose_simg x (SIM0.2 LE' EQ)
+    | simg_ex_takeR ps0 pt0 pt1 X itr_src0 ktr_tgt0 extr0 x SIM0 =>
+        exact False.elim (ExTr.take_ne_error EQ)
+    | simg_ex_takeL ps0 pt0 ps1 X ktr_src0 itr_tgt0 extr0 SIM0 =>
+        exact of_itree_take_simg (fun x => (SIM0 x).2 LE' EQ)
+    | simg_ex_progress itr_src0 itr_tgt0 extr0 SIM0 =>
+        exact PRE false false itr_src itr_tgt ⟨LE' rfl, rfl⟩
+          (by simpa [EQ] using SIM0)
+  exact HP ps pt ExTr.error itr_src itr_tgt SIM LE rfl
+
+@[rocq_alias simg_ex_adequacy_error]
+theorem simg_ex_adequacy_error
+    (ps pt : Bool) (itr_src itr_tgt : Beh.L.{g})
+    (SIM : simg_ex ps pt ExTr.error itr_src itr_tgt) :
+    Beh.of_itree itr_src Tr.error := by
+  exact simg_ex_adequacy_error_aux pt
+    (fun ps0 pt0 itr_src0 itr_tgt0 LE0 SIM0 => by
+      rcases LE0 with ⟨Hpt, Hfalse⟩
+      subst pt0
+      exact simg_ex_adequacy_error_aux false
+        (fun ps1 pt1 itr_src1 itr_tgt1 LE1 SIM1 => by
+          rcases LE1 with ⟨Hbad, Hfalse1⟩
+          cases Hbad)
+        ps0 false itr_src0 itr_tgt0
+        (by
+          intro h
+          cases h)
+        SIM0)
+    ps pt itr_src itr_tgt
+    (fun h => h)
+    SIM
+
 @[rocq_alias simg_ex_adequacy_hang_aux]
 theorem simg_ex_adequacy_hang_aux
     (pt' : Bool) (fn : String) (I : Type (g+1)) (i : I)
@@ -1846,6 +1918,9 @@ theorem simg_ex_adequacy
       | extr_abort =>
           intro ps pt itr_src itr_tgt SIM
           exact of_itree_abort_gen_simg itr_src
+      | extr_error =>
+          intro ps pt itr_src itr_tgt SIM
+          exact beh_of_itree_lift_simg (simg_ex_adequacy_error ps pt itr_src itr_tgt SIM)
       | extr_hang fn O arg =>
           intro ps pt itr_src itr_tgt SIM
           exact beh_of_itree_lift_simg

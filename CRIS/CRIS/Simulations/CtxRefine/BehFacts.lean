@@ -87,15 +87,15 @@ theorem Beh_elim
     (M : Mod.t.{g} «Σ») (t : Tr.t.{g}) (r : GRAUR «Σ»)
     (BEH : (Own r : iProp «Σ») ⊢
       Beh M t) :
-    forall r', ✓ r' -> r ≼ r' ->
+    ∀ r', ✓ r' → r ≼ r' →
       Beh.of_itree
-        (LMod.compile (Mod.to_lmod M r)
+        (LMod.compile (Mod.to_lmod M r')
           (Any.upcast (T := ULift.{g,0} Unit) (ULift.up ()))) t := by
   intro r' Vr' LE
   have Vr : ✓ r := valid_of_included LE Vr'
   have BEH := Own_general_soundness Vr BEH
   rw [Beh_unseal] at BEH
-  exact BEH r Vr (Discrete.CMRA.inc_refl r)
+  exact BEH r' Vr' LE
 
 end MOD_BEHAVIOR
 

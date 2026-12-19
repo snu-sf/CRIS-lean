@@ -131,13 +131,19 @@ theorem ctxr_assoc (M1 M2 M3 : Mod.t.{g} «Σ») :
   rw [mod_add_assoc]
   iapply ctxr_refl
 
+@[rocq_alias ctxr_assoc_inv]
+theorem ctxr_assoc_inv (M1 M2 M3 : Mod.t.{g} «Σ») :
+    ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
+      (M1 ★ (M2 ★ M3)) ((M1 ★ M2) ★ M3) := by
+  rw [mod_add_assoc]
+  iapply ctxr_refl
+
 @[rocq_alias ctxr_swap]
 theorem ctxr_swap (M1 M2 M3 : Mod.t.{g} «Σ») :
     ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
       (M1 ★ (M2 ★ M3)) ((M2 ★ M1) ★ M3) := by
   rw [Mod.add_comm M2 M1]
-  rw [mod_add_assoc]
-  iapply ctxr_refl
+  exact ctxr_assoc_inv M1 M2 M3
 
 /-! ## Elimination of a module -/
 
@@ -236,10 +242,7 @@ noncomputable def ctx_refines_BiProset : BiProset (iProp «Σ») where
   proset_bi_mon_proset_mixin := {
     proset_mixin_tensor_hom := ctxr_compose_hor
     proset_mixin_tensor_assoc := ctxr_assoc
-    proset_mixin_tensor_assoc_inv := by
-      intro M1 M2 M3
-      rw [mod_add_assoc]
-      exact ctxr_refl _
+    proset_mixin_tensor_assoc_inv := ctxr_assoc_inv
     proset_mixin_tensor_left_unit := by
       intro M
       rw [mod_add_empty_l]
