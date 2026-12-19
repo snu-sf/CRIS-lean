@@ -1017,39 +1017,13 @@ theorem simF_inner_spawn [STATE : stateGS «Σ»]
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
       (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr._spawn.{g})) := by
-  let ftSchI : fbody.{g+1} «Σ» :=
-    SB.sandbox_body
-      (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
-        (∅ : specmap.{g+1} «Σ»)
-        (msk_real (msk_scp SchI.scopes msk_true),
-          (none, cfunU (E := crisE.{g+1} «Σ») SchHdr._spawn.{g}
-            (SchI.inner_spawn («Σ» := «Σ»)))))
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    SchA.smod, SchA.fnsems, sandbox_fnsemmap_lookup,
-    cStart_lookup_extTreeMap_map, PartialMap.get?] at Hfs
-  cases Hfs
-  iexists ftSchI
-  isplitl []
-  · ipure_intro
-    rw [sandbox_fnsemmap_lookup]
-    simp [ftSchI, SchIMod, SchI.t, SMod.to_mod, Mod.fnsems,
-      SMod.fnsems, SchI.smod, cStart_lookup_extTreeMap_map]
-    refine ⟨_, _, _, ?_, rfl⟩
-    unfold SchI.fnsems
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_singleton]
-  · dsimp only [ftSchI]
-    letI cOptionNormEmpty (key : fname) :
-        COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
-      ⟨by
-        change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
-        exact Iris.Std.lookup_empty⟩
-    _cStart_fun_body
-    rename_i arg
+  letI cOptionNormEmpty (key : fname) :
+      COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
+    ⟨by
+      change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
+      exact Iris.Std.lookup_empty⟩
+  cStartFunSim
+  · rename_i arg
     irename: (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) STATE) => HIST
     cStepS
@@ -1406,37 +1380,13 @@ theorem simF_spawn [STATE : stateGS «Σ»]
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
       (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.spawn.{g})) := by
-  let ftSchI : fbody.{g+1} «Σ» :=
-    SB.sandbox_body
-      (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
-        (∅ : specmap.{g+1} «Σ»)
-        (msk_real (msk_scp SchI.scopes msk_true),
-          (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.spawn.{g}
-            (SchI.spawn («Σ» := «Σ»)))))
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
-  cases Hfs
-  iexists ftSchI
-  isplitl []
-  · ipure_intro
-    rw [sandbox_fnsemmap_lookup]
-    simp [ftSchI, SchIMod, SchI.t, SMod.to_mod, Mod.fnsems,
-      SMod.fnsems, SchI.smod, cStart_lookup_extTreeMap_map]
-    refine ⟨_, _, _, ?_, rfl⟩
-    unfold SchI.fnsems
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_insert]
-  · dsimp only [ftSchI]
-    letI cOptionNormEmpty (key : fname) :
-        COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
-      ⟨by
-        change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
-        exact Iris.Std.lookup_empty⟩
-    _cStart_fun_body
-    rename_i arg
+  letI cOptionNormEmpty (key : fname) :
+      COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
+    ⟨by
+      change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
+      exact Iris.Std.lookup_empty⟩
+  cStartFunSim
+  · rename_i arg
     irename: (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) STATE) => HIST
     cStepS
@@ -1633,36 +1583,13 @@ theorem simF_yield [STATE : stateGS «Σ»]
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
       (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.yield.{g})) := by
-  let ftSchI : fbody.{g+1} «Σ» :=
-    SB.sandbox_body
-      (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
-        (∅ : specmap.{g+1} «Σ»)
-        (msk_real (msk_scp SchI.scopes msk_true),
-          (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.yield.{g}
-            (SchI.yield (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)))))
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
-  cases Hfs
-  iexists ftSchI
-  isplitl []
-  · ipure_intro
-    rw [sandbox_fnsemmap_lookup]
-    simp [ftSchI, SchIMod, SchI.t, SMod.to_mod, Mod.fnsems,
-      SMod.fnsems, SchI.smod, cStart_lookup_extTreeMap_map]
-    refine ⟨_, _, _, ?_, rfl⟩
-    unfold SchI.fnsems
-    rw [Iris.Std.lookup_insert_ne (by decide)]
-    rw [Iris.Std.lookup_insert]
-  · dsimp only [ftSchI]
-    letI cOptionNormEmpty (key : fname) :
-        COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
-      ⟨by
-        change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
-        exact Iris.Std.lookup_empty⟩
-    _cStart_fun_body
-    rename_i arg
+  letI cOptionNormEmpty (key : fname) :
+      COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
+    ⟨by
+      change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
+      exact Iris.Std.lookup_empty⟩
+  cStartFunSim
+  · rename_i arg
     irename: (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) STATE) => HIST
     cStepS
@@ -1883,35 +1810,13 @@ theorem simF_join [STATE : stateGS «Σ»]
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
       (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.join.{g})) := by
-  let ftSchI : fbody.{g+1} «Σ» :=
-    SB.sandbox_body
-      (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
-        (∅ : specmap.{g+1} «Σ»)
-        (msk_real (msk_scp SchI.scopes msk_true),
-          (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.join.{g}
-            (SchI.join («Σ» := «Σ»)))))
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
-  cases Hfs
-  iexists ftSchI
-  isplitl []
-  · ipure_intro
-    rw [sandbox_fnsemmap_lookup]
-    simp [ftSchI, SchIMod, SchI.t, SMod.to_mod, Mod.fnsems,
-      SMod.fnsems, SchI.smod, cStart_lookup_extTreeMap_map]
-    refine ⟨_, _, _, ?_, rfl⟩
-    unfold SchI.fnsems
-    rw [Iris.Std.lookup_insert]
-  · dsimp only [ftSchI]
-    letI cOptionNormEmpty (key : fname) :
-        COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
-      ⟨by
-        change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
-        exact Iris.Std.lookup_empty⟩
-    _cStart_fun_body
-    rename_i arg
+  letI cOptionNormEmpty (key : fname) :
+      COptionNorm (PartialMap.get? ((∅ : specmap.{g+1} «Σ»).1) key) none :=
+    ⟨by
+      change PartialMap.get? (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) key = none
+      exact Iris.Std.lookup_empty⟩
+  cStartFunSim
+  · rename_i arg
     irename: (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) STATE) => HIST
     cStepS

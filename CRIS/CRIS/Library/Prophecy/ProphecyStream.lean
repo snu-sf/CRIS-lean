@@ -337,7 +337,7 @@ variable [prophGS «Σ»]
 variable [stateGS «Σ»]
 variable {Obs : Type g} [Inhabited Obs]
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{g+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (R_s : Type rs) (R_t : Type rt)
 variable (RR : retr_type.{g+1,rs,rt} «Σ» R_s R_t)
@@ -398,10 +398,10 @@ theorem wsim_stream_proph_new (id : Prophecy.ID.{g})
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name (Prophecy.«new».{g} mn))) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (ProphecyA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-            (fsp_some (ProphecyA.new_spec («Σ» := «Σ»)), fbody_trivial)))) →
+            (fsp_some (ProphecyA.new_spec («Σ» := «Σ»)), fbody_trivial))) →
     img_msk (ProphecyA.mask («Σ» := «Σ»)) →
     ⊢@{iProp «Σ»} iprop(free_id («Σ» := «Σ») (fun id' => id' = id) -∗
       (∀ (str : stream Obs), stream_proph («Σ» := «Σ») id str -∗
@@ -485,10 +485,10 @@ theorem wsim_stream_proph_resolve (id : Prophecy.ID.{g}) (str : stream Obs) (obs
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name (Prophecy.resolve.{g} mn))) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (ProphecyA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-            (fsp_some (ProphecyA.resolve_spec («Σ» := «Σ»)), fbody_trivial)))) →
+            (fsp_some (ProphecyA.resolve_spec («Σ» := «Σ»)), fbody_trivial))) →
     img_msk (ProphecyA.mask («Σ» := «Σ»)) →
     ⊢@{iProp «Σ»} iprop(stream_proph («Σ» := «Σ») id str -∗
       (⌜shead str = obs⌝ -∗ stream_proph («Σ» := «Σ») id (stail str) -∗

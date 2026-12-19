@@ -130,7 +130,7 @@ abbrev rel := isim_rel.{ug,rs,rt} «Σ»
 
 @[reducible, rocq_alias wsim_def]
 noncomputable def wsim_def
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (Ist : iProp «Σ») (Ep : CoPset × CoPset)
     (g : rel.{ug,rs,rt} («Σ» := «Σ»))
     (R_s : Type rs) (R_t : Type rt)
@@ -139,7 +139,7 @@ noncomputable def wsim_def
     (i_s : itree (crisE.{ug} «Σ») R_s)
     (i_t : itree (crisE.{ug} «Σ») R_t) : iProp «Σ» :=
   iprop(winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) Ep -∗
-    isim (ctx := contextuality.open) (fl_src := fl_s) (fl_tgt := fl_t)
+    isim (fl_src := fl_s) (fl_tgt := fl_t)
       (Ist := Ist) g RR ps pt i_s i_t)
 
 @[rocq_alias wsim_aux]
@@ -168,7 +168,7 @@ variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG0 : crisG Γ «Σ» α β τ]
 variable [STATE : stateGS «Σ»]
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (R_s : Type rs) (R_t : Type rt)
 
@@ -246,7 +246,7 @@ theorem wsim_inline_src (fn : String) (arg : Any.t.{ug})
     (f_s : fbody.{ug} «Σ»)
     (k_s : Any.t.{ug} → itree (crisE.{ug} «Σ») R_s)
     (i_t : itree (crisE.{ug} «Σ») R_t)
-    (FIND : PartialMap.get? fl_s (fname.funid fn) = some (some f_s)) :
+    (FIND : PartialMap.get? fl_s (fname.funid fn) = some f_s) :
     sim Ep g RR true pt (ret <- f_s arg ;; Tau (k_s ret)) i_t ⊢
     sim Ep g RR ps pt (msim_call_src (fn := fn) (varg := arg) k_s) i_t := by
   rw [wsim_eq]
@@ -260,7 +260,7 @@ theorem wsim_inline_tgt (fn : String) (arg : Any.t.{ug})
     (i_s : itree (crisE.{ug} «Σ») R_s)
     (f_t : fbody.{ug} «Σ»)
     (k_t : Any.t.{ug} → itree (crisE.{ug} «Σ») R_t)
-    (FIND : PartialMap.get? fl_t (fname.funid fn) = some (some f_t)) :
+    (FIND : PartialMap.get? fl_t (fname.funid fn) = some f_t) :
     sim Ep g RR ps true i_s (ret <- f_t arg ;; Tau (k_t ret)) ⊢
     sim Ep g RR ps pt i_s (msim_call_tgt (fn := fn) (varg := arg) k_t) := by
   rw [wsim_eq]
@@ -670,7 +670,7 @@ theorem wsim_coind
   rw [wsim_eq]
   intro a
   iintro HP Hwinv
-  iapply (isim_coind (ctx := contextuality.open) (fl_src := fl_s)
+  iapply (isim_coind (fl_src := fl_s)
     (fl_tgt := fl_t) (Ist := Ist) g A
     (fun a => iprop(P a ∗ winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) Ep))
     RsA RtA RRA psA ptA srcA tgtA)
@@ -740,7 +740,7 @@ theorem wsim_bind_ibot.{qs,qt}
   iintro Hwinv
   ihave ⟨Hwinv, Hempty⟩ := winv_split_empty (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) Ep $$ Hwinv
-  iapply (isim_bind_ibot (ctx := contextuality.open) (fl_src := fl_s)
+  iapply (isim_bind_ibot (fl_src := fl_s)
     (fl_tgt := fl_t) (Ist := Ist) (RR := RR) (QQ := QQ)
     (ps := ps) (pt := pt) (i_src := i_s) (i_tgt := i_t)
     (k_src := k_s) (k_tgt := k_t))
@@ -1290,7 +1290,7 @@ theorem wsim_isim
     sim ((∅, ∅) : CoPset × CoPset) g RR ps pt i_s i_t ⊢
     iprop(winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       ((∅, ∅) : CoPset × CoPset) -∗
-      isim (ctx := contextuality.open) (fl_src := fl_s) (fl_tgt := fl_t)
+      isim (fl_src := fl_s) (fl_tgt := fl_t)
         (Ist := Ist) g RR ps pt i_s i_t) := by
   rw [wsim_eq]
 
@@ -1300,7 +1300,7 @@ theorem isim_wsim
     (i_t : itree (crisE.{ug} «Σ») R_t) :
     iprop(winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       ((∅, ∅) : CoPset × CoPset) -∗
-      isim (ctx := contextuality.open) (fl_src := fl_s) (fl_tgt := fl_t)
+      isim (fl_src := fl_s) (fl_tgt := fl_t)
         (Ist := Ist) g RR ps pt i_s i_t) ⊢
     sim ((∅, ∅) : CoPset × CoPset) g RR ps pt i_s i_t := by
   rw [wsim_eq]
@@ -1347,7 +1347,7 @@ variable [STATE : stateGS «Σ»]
 
 @[rocq_alias wsim_consequence]
 theorem wsim_consequence
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (Ist : iProp «Σ»)
     (Ep : CoPset × CoPset)
     (g : isim_rel.{ug,rs,rt} «Σ»)
@@ -1382,7 +1382,7 @@ theorem wsim_consequence
 
 @[rocq_alias wsim_bind_strong]
 theorem wsim_bind_strong
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (Ist : iProp «Σ»)
     {R_s : Type rs} {R_t : Type rt} {Qs : Type rs} {Qt : Type rt}
     (E1 E2 : CoPset)
@@ -1436,7 +1436,7 @@ variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG0 : crisG Γ «Σ» α β τ]
 variable [STATE : stateGS «Σ»]
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (R_s : Type rs) (R_t : Type rt)
 variable (Ep : CoPset × CoPset)

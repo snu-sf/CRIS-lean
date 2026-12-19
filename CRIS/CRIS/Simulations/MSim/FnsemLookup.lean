@@ -13,6 +13,11 @@ public meta import Iris.Std.RocqPorting
 /-! # Symbolic function-semantics lookup
 
 Lean port of `theories/simulations/msim/FnsemLookup.v`.
+
+* `Hint Mode ... -` for the result becomes a `outParam`.
+* The insert hit has priority over recursive lookup. The `unify k k1`
+  and `cbn [SMod.fnsems]` operations of the Rocq extern hints are handled
+  by `LookupTactics.lean` when the instance search encounters aliases.
 -/
 
 namespace CRIS
@@ -25,7 +30,7 @@ noncomputable section
 @[rocq_alias MapLookupResult]
 class MapLookupResult {K : Type u} {A : Type v}
     [DecidableEq K] [Ord K] [Std.TransOrd K] [Std.LawfulEqOrd K]
-    (m : GMap K A) (k : K) (result : Option A) : Prop where
+    (m : GMap K A) (k : K) (result : outParam (Option A)) : Prop where
   map_lookup_result_eq : PartialMap.get? m k = result
 
 @[rocq_alias map_lookup_result_empty]
@@ -61,7 +66,7 @@ instance (priority := 1000) map_lookup_result_insert
 /-- A symbolic lookup result for a module function-semantics map. -/
 @[rocq_alias FnsemLookupResult]
 class FnsemLookupResult {A : Type u}
-    (m : GMap fname A) (fn : fname) (result : Option A) : Prop where
+    (m : GMap fname A) (fn : fname) (result : outParam (Option A)) : Prop where
   fnsem_lookup_result_eq : PartialMap.get? m fn = result
 
 @[rocq_alias fnsem_lookup_result_add]

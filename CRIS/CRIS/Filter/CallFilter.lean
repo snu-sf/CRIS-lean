@@ -1048,8 +1048,10 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
         simp [h]
   · iunfold ISim.sim_fun
     rename_i STATE Hwf fn Hfn
-    iintro %WFS %WFT %fs %Hfs
-    rw [sandbox_fnsemmap_lookup] at Hfs
+    iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+    rw [ISim.fnsem_ext_lookup _ _ _ fn EXTS (by
+      rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+      exact Hfn), sandbox_fnsemmap_lookup] at Hfs
     unfold filter Mod.fnsems at Hfs
     simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
     cases hlookup : (Mod.fnsems m)[fn]? with
@@ -1073,6 +1075,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
             iexists SB.sandbox_body (msk, bd)
             isplitl []
             · ipure_intro
+              apply ISim.fnsem_ext_weaken EXTT
               rw [sandbox_fnsemmap_lookup]
               change PartialMap.get? (Mod.fnsems m) fn = some (some (msk, bd))
                 at hlookup
@@ -1088,8 +1091,8 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
               clear hitr arg
               iapply (wsim_coind
                   (Γ := Γ) (α := α) (β := β)
-                (fl_s := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
-                (fl_t := sandbox_fnsemmap (Mod.fnsems m))
+                (fl_s := fl_src)
+                (fl_t := fl_tgt)
                 (Ist := IstEq (STATE := STATE) m) (Ep := (∅, ∅))
                 (g := (ibot («Σ» := «Σ»)))
                 (A := FilterIntroState «Σ»)
@@ -1448,11 +1451,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     iunfold IstEq in IST
                                     unfold IstEq
                                     iapply (wsim_sput_eq (STATE := STATE)
-                                      (sandbox_fnsemmap
-                                        (Std.ExtTreeMap.map
-                                          (fun _ => Option.map (filter_fnsem bl))
-                                          (Mod.fnsems m)))
-                                      (sandbox_fnsemmap (Mod.fnsems m))
+                                      fl_src fl_tgt
                                       (LawfulSet.ofList (Mod.scopes m) : GSet String) (∅, ∅) g0
                                       (ist_with_eq
                                         (state_eq
@@ -1518,11 +1517,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     iunfold IstEq in IST
                                     unfold IstEq
                                     iapply (wsim_sget_eq (STATE := STATE)
-                                      (sandbox_fnsemmap
-                                        (Std.ExtTreeMap.map
-                                          (fun _ => Option.map (filter_fnsem bl))
-                                          (Mod.fnsems m)))
-                                      (sandbox_fnsemmap (Mod.fnsems m))
+                                      fl_src fl_tgt
                                       (LawfulSet.ofList (Mod.scopes m) : GSet String) (∅, ∅) g0
                                       (ist_with_eq
                                         (state_eq
@@ -1671,7 +1666,7 @@ private theorem filter_elim_call_absent (bl : GSet String)
       (msk_filter_out bl msk) Any.t.{g}
         (subevent (E := callE.{g}) (F := crisE.{g} «Σ»)
           Any.t.{g} (callE.Call fn arg)) = false) :
-    (PartialMap.get? (sandbox_fnsemmap (Mod.fnsems m)) (fname.funid fn)).join = none := by
+    PartialMap.get? (sandbox_fnsemmap (Mod.fnsems m)) (fname.funid fn) = none := by
   have Hfn_in : fn ∈ bl := by
     by_contra Hnotin
     have Htgt_true :
@@ -1709,7 +1704,7 @@ private theorem filter_elim_spawn_absent (bl : GSet String)
       (msk_filter_out bl msk) EventNat.{g}
         (subevent (E := callE.{g}) (F := crisE.{g} «Σ»)
           EventNat.{g} (callE.Spawn fn arg)) = false) :
-    (PartialMap.get? (sandbox_fnsemmap (Mod.fnsems m)) (fname.funid fn)).join = none := by
+    PartialMap.get? (sandbox_fnsemmap (Mod.fnsems m)) (fname.funid fn) = none := by
   have Hfn_in : fn ∈ bl := by
     by_contra Hnotin
     have Htgt_true :
@@ -1777,11 +1772,13 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     | some opt => simp [h]
   · iunfold ISim.sim_fun
     rename_i STATE Hwf fn Hfn
-    iintro %WFS %WFT %fs %Hfs
+    iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+    rw [← (ISim.fnsem_ext_closed _ _).mp EXTS] at Hfs ⊢
+    rw [← (ISim.fnsem_ext_closed _ _).mp EXTT]
     rw [sandbox_fnsemmap_lookup] at Hfs
-    simp at Hfs
-    rcases Hfs with ⟨msk, bd, hlookup, Hbody⟩
-    subst fs
+    obtain ⟨v, hlookup, hmap⟩ := Option.bind_eq_some_iff.mp Hfs
+    obtain ⟨⟨msk, bd⟩, hv, Hbody⟩ := Option.map_eq_some_iff.mp hmap
+    subst v fs
     have Hscope := Mod.well_scoped_fns m fn (msk, bd) (by
       rw [lookup_omap_id]
       rw [hlookup]
@@ -1804,7 +1801,6 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
       generalize hitr : bd arg = itr
       clear hitr arg
       iapply (isim_coind
-              (ctx := contextuality.closed)
               (fl_src := sandbox_fnsemmap (Mod.fnsems m))
               (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
               (Ist := IstEq (STATE := STATE) m)
@@ -1950,7 +1946,6 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                           (callE.Call fn0 arg0)) <;> simp_all
                                   rw [sandbox_call_call_true_src msk fn0 arg0 ktr_call Hmask]
                                   iapply (isim_call_none
-                                    (ctx := contextuality.closed)
                                     (fl_src := sandbox_fnsemmap (Mod.fnsems m))
                                     (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
                                     (Ist := IstEq (STATE := STATE) m)
@@ -1967,7 +1962,7 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                             (Any.t.{g})
                                             (callE.Call fn0 arg0) ;;
                                           ktr_call ret))
-                                    (fn := fn0) (varg := arg0) rfl)
+                                    (fn := fn0) (varg := arg0))
                                   have Hmask_src_raw :
                                       msk Any.t.{g}
                                           (subevent (E := callE.{g})
@@ -2041,7 +2036,6 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                           (callE.Spawn fn0 arg0)) <;> simp_all
                                   rw [sandbox_call_spawn_true_src msk fn0 arg0 ktr_call Hmask]
                                   iapply (isim_spawn_none
-                                    (ctx := contextuality.closed)
                                     (fl_src := sandbox_fnsemmap (Mod.fnsems m))
                                     (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
                                     (Ist := IstEq (STATE := STATE) m)
@@ -2059,7 +2053,7 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                             (EventNat.{g})
                                             (callE.Spawn fn0 arg0) ;;
                                           ktr_call tid))
-                                    (fn := fn0) (varg := arg0) rfl)
+                                    (fn := fn0) (varg := arg0))
                                   have Hmask_src_raw :
                                       msk EventNat.{g}
                                           (subevent (E := callE.{g})
@@ -2217,7 +2211,6 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                   iunfold IstEq in IST
                                   unfold IstEq
                                   iapply (isim_sput_eq (STATE := STATE)
-                                    contextuality.closed
                                     (sandbox_fnsemmap (Mod.fnsems m))
                                     (sandbox_fnsemmap (Mod.fnsems (filter bl m)))
                                     (LawfulSet.ofList (Mod.scopes m) : GSet String) g0
@@ -2281,7 +2274,6 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                   iunfold IstEq in IST
                                   unfold IstEq
                                   iapply (isim_sget_eq (STATE := STATE)
-                                    contextuality.closed
                                     (sandbox_fnsemmap (Mod.fnsems m))
                                     (sandbox_fnsemmap (Mod.fnsems (filter bl m)))
                                     (LawfulSet.ofList (Mod.scopes m) : GSet String) g0

@@ -265,7 +265,7 @@ theorem ISim_adequacy
         subst fs
         have TGT : ∃ ft,
             PartialMap.get? (sandbox_fnsemmap (Mod.fnsems mt)) fn =
-              some (some ft) := by
+              some ft := by
           apply Own_pure_soundness (a := r) VALID
           iintro H
           ihave HSIM := SIM $$ H
@@ -288,6 +288,12 @@ theorem ISim_adequacy
           ispecialize FUNS $$ [#]
           · ipure_intro
             exact WFT
+          ispecialize FUNS $$ %(sandbox_fnsemmap (Mod.fnsems ms)) [#]
+          · ipure_intro
+            exact ISim.fnsem_ext_refl _ _
+          ispecialize FUNS $$ %(sandbox_fnsemmap (Mod.fnsems mt)) [#]
+          · ipure_intro
+            exact ISim.fnsem_ext_refl _ _
           ispecialize FUNS $$ %(SB.sandbox_body src_body)
           ispecialize FUNS $$ [#]
           · ipure_intro
@@ -308,72 +314,19 @@ theorem ISim_adequacy
           | some tgt_body =>
             simp [Hmt] at Hft
             subst ft
-            have FLS :
-                LMod.fnsems (Mod.to_lmod ms rs) =
+            have FL (m : Mod.t.{g} «Σ») (r : GRAUR «Σ») :
+                LMod.fnsems (Mod.to_lmod m r) =
                   Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f)
-                    (omap_id (sandbox_fnsemmap (Mod.fnsems ms))) := by
+                    (sandbox_fnsemmap (Mod.fnsems m)) := by
               apply Std.ExtTreeMap.ext_getElem?_iff.mpr
               intro fn'
-              unfold LMod.fnsems Mod.to_lmod sandbox_fnsemmap omap_id
-              cases hfn : (Mod.fnsems ms)[fn']? with
-              | none => simp [hfn, Std.ExtTreeMap.getElem?_map]
-              | some src =>
-                cases src with
-                | none => simp [hfn, Std.ExtTreeMap.getElem?_map]
-                | some body => simp [hfn, Std.ExtTreeMap.getElem?_map]
-            have FLT :
-                LMod.fnsems (Mod.to_lmod mt rt) =
-                  Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f)
-                    (omap_id (sandbox_fnsemmap (Mod.fnsems mt))) := by
-              apply Std.ExtTreeMap.ext_getElem?_iff.mpr
-              intro fn'
-              unfold LMod.fnsems Mod.to_lmod sandbox_fnsemmap omap_id
-              cases hfn : (Mod.fnsems mt)[fn']? with
-              | none => simp [hfn, Std.ExtTreeMap.getElem?_map]
-              | some tgt =>
-                cases tgt with
-                | none => simp [hfn, Std.ExtTreeMap.getElem?_map]
-                | some body => simp [hfn, Std.ExtTreeMap.getElem?_map]
-            have NODUPFS : FinMap.map_Forall
-                (fun _ (v : Option (fbody.{g} «Σ»)) => v.isSome = true)
-                (sandbox_fnsemmap (Mod.fnsems ms)) := by
-              intro fn' v Hv
-              unfold sandbox_fnsemmap at Hv
-              simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hv
-              cases hfn : (Mod.fnsems ms)[fn']? with
-              | none => simp [hfn] at Hv
-              | some src =>
-                cases src with
-                | none =>
-                  have Hbad :
-                      (none : Option (mod_fnsem.{g} «Σ»)).isSome = true :=
-                    WFS.wf_fns fn' none
-                      (by simpa [PartialMap.get?] using hfn)
-                  simp at Hbad
-                | some body =>
-                  simp [hfn] at Hv
-                  cases Hv
-                  rfl
-            have NODUPFT : FinMap.map_Forall
-                (fun _ (v : Option (fbody.{g} «Σ»)) => v.isSome = true)
-                (sandbox_fnsemmap (Mod.fnsems mt)) := by
-              intro fn' v Hv
-              unfold sandbox_fnsemmap at Hv
-              simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hv
-              cases hfn : (Mod.fnsems mt)[fn']? with
-              | none => simp [hfn] at Hv
-              | some tgt =>
-                cases tgt with
-                | none =>
-                  have Hbad :
-                      (none : Option (mod_fnsem.{g} «Σ»)).isSome = true :=
-                    WFT.wf_fns fn' none
-                      (by simpa [PartialMap.get?] using hfn)
-                  simp at Hbad
-                | some body =>
-                  simp [hfn] at Hv
-                  cases Hv
-                  rfl
+              rw [Std.ExtTreeMap.getElem?_map]
+              change PartialMap.get? (LMod.fnsems (Mod.to_lmod m r)) fn' =
+                (PartialMap.get? (sandbox_fnsemmap (Mod.fnsems m)) fn').map ModTr.trans_fnsem
+              rw [Mod.to_lmod_fnsems, sandbox_fnsemmap_lookup]
+              cases PartialMap.get? (Mod.fnsems m) fn' with
+              | none => rfl
+              | some v => cases v <;> rfl
             refine ⟨ModTr.trans_fnsem (SB.sandbox_body tgt_body), ?_, ?_⟩
             · rw [Mod.to_lmod_fnsems, Hmt]
               rfl
@@ -382,7 +335,6 @@ theorem ISim_adequacy
               | interp_inv_intro mr_src mr_tgt st_src st_tgt mr state_res
                   WF' MRS MR STATE' NODUPS' NODUPT' =>
                 apply msim_adequacy
-                  (contextual := contextual)
                   (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                   (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                   (Ist := iprop(FSIM ∗
@@ -391,7 +343,7 @@ theorem ISim_adequacy
                   (my_tid := my_tid)
                   (fl_src0 := LMod.fnsems (Mod.to_lmod ms rs))
                   (fl_tgt0 := LMod.fnsems (Mod.to_lmod mt rt))
-                  (FLS := FLS) (FLT := FLT)
+                  (FLS := FL ms rs) (FLT := FL mt rt)
                   (ps := false) (pt := false)
                   (st_src := st_src) (st_tgt := st_tgt)
                   (itr_src := SB.sandbox_body src_body arg)
@@ -402,7 +354,6 @@ theorem ISim_adequacy
                   (ctx0 := w) (ctx := w)
                   (mr_src := mr_src) (mr_tgt := mr_tgt)
                   (fmr := mr) (state_res := state_res)
-                  (NODUPFS := NODUPFS) (NODUPFT := NODUPFT)
                   (NODUPS := NODUPS') (NODUPT := NODUPT')
                   (CTXLE := le_mine_refl
                     (lw := IstWorld iprop(FSIM ∗
@@ -413,7 +364,6 @@ theorem ISim_adequacy
                     let gf : msim_rel.{g,g+1,g+1} «Σ» →
                         msim_rel.{g,g+1,g+1} «Σ» :=
                       fun rel Rs Rt RR => _msim
-                        (ctx := contextual)
                         (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                         (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                         (Ist := iprop(FSIM ∗
@@ -425,7 +375,7 @@ theorem ISim_adequacy
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
                           Ist)) ⊢
-                        isim (ctx := contextual)
+                        isim
                           (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                           (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                           (Ist := iprop(FSIM ∗
@@ -456,6 +406,12 @@ theorem ISim_adequacy
                       ispecialize FSIM $$ [#]
                       · ipure_intro
                         exact WFT
+                      ispecialize FSIM $$ %(sandbox_fnsemmap (Mod.fnsems ms)) [#]
+                      · ipure_intro
+                        exact ISim.fnsem_ext_refl _ _
+                      ispecialize FSIM $$ %(sandbox_fnsemmap (Mod.fnsems mt)) [#]
+                      · ipure_intro
+                        exact ISim.fnsem_ext_refl _ _
                       ispecialize FSIM $$ %(SB.sandbox_body src_body)
                       ispecialize FSIM $$ [#]
                       · ipure_intro
@@ -470,7 +426,6 @@ theorem ISim_adequacy
                       icases ISPLIT with ⟨I, I'⟩
                       ispecialize Hsim $$ %arg HIST I
                       iapply (isim_mono
-                        (ctx := contextual)
                         (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                         (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                         (Ist := iprop(FSIM ∗
@@ -506,7 +461,6 @@ theorem ISim_adequacy
                             iexact FUNS
                           · iexact I'
                         iapply (isim_ist_acc
-                          (ctx := contextual)
                           (P := Ist)
                           (Q := iprop(FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
@@ -541,7 +495,6 @@ theorem ISim_adequacy
                         (SB.sandbox_body src_body arg)
                         (SB.sandbox_body tgt_body arg) mr :=
                       isim_init
-                        (ctx := contextual)
                         (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                         (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                         (Ist := iprop(FSIM ∗
@@ -565,7 +518,6 @@ theorem ISim_adequacy
                         (iunlift_ibot («Σ» := «Σ»))
                     exact gpaco8_init gf (cpn8 gf)
                       (_msim_mon
-                        (ctx := contextual)
                         (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                         (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                         (Ist := iprop(FSIM ∗
@@ -574,7 +526,6 @@ theorem ISim_adequacy
                           Ist)))
                       (cpn8_wcompat gf
                         (_msim_mon
-                          (ctx := contextual)
                           (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                           (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                           (Ist := iprop(FSIM ∗

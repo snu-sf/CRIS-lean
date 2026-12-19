@@ -164,10 +164,11 @@ private theorem MapA_sandbox_lookup_init :
         (sandbox_fnsemmap (Mod.fnsems (MapA (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_s)))
         (fname.funid (fn_name MapHdr.init.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_s
           (msk_scp CRIS.MapA.scopes msk_true,
-            (fsp_some (CRIS.MapA.init_spec («Σ» := «Σ»)), fbody_trivial))))) := by
+            (fsp_some (CRIS.MapA.init_spec («Σ» := «Σ»)), fbody_trivial)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapM_sandbox_lookup_init :
@@ -175,11 +176,12 @@ private theorem MapM_sandbox_lookup_init :
         (sandbox_fnsemmap (Mod.fnsems (MapM (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_t)))
         (fname.funid (fn_name MapHdr.init.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
           (msk_scp CRIS.MapM.scopes msk_true,
             (fsp_some (CRIS.MapM.init_spec («Σ» := «Σ»)),
-              cfunU (E := crisE.{g+1} «Σ») MapHdr.init.{g+1} CRIS.MapM.init))))) := by
+              cfunU (E := crisE.{g+1} «Σ») MapHdr.init.{g+1} CRIS.MapM.init)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapA_sandbox_lookup_get :
@@ -187,11 +189,12 @@ private theorem MapA_sandbox_lookup_get :
         (sandbox_fnsemmap (Mod.fnsems (MapA (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_s)))
         (fname.funid (fn_name MapHdr.get.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_s
           (msk_scp CRIS.MapA.scopes msk_true,
             (fsp_some (CRIS.MapA.get_spec («Σ» := «Σ»)),
-              cfunN (E := crisE.{g+1} «Σ») MapHdr.get.{g+1} CRIS.MapA.get))))) := by
+              cfunN (E := crisE.{g+1} «Σ») MapHdr.get.{g+1} CRIS.MapA.get)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapM_sandbox_lookup_get :
@@ -199,11 +202,12 @@ private theorem MapM_sandbox_lookup_get :
         (sandbox_fnsemmap (Mod.fnsems (MapM (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_t)))
         (fname.funid (fn_name MapHdr.get.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
           (msk_scp CRIS.MapM.scopes msk_true,
             (fsp_some (CRIS.MapM.get_spec («Σ» := «Σ»)),
-              cfunU (E := crisE.{g+1} «Σ») MapHdr.get.{g+1} CRIS.MapM.get))))) := by
+              cfunU (E := crisE.{g+1} «Σ») MapHdr.get.{g+1} CRIS.MapM.get)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapA_sandbox_lookup_set :
@@ -211,11 +215,12 @@ private theorem MapA_sandbox_lookup_set :
         (sandbox_fnsemmap (Mod.fnsems (MapA (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_s)))
         (fname.funid (fn_name MapHdr.set.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_s
           (msk_scp CRIS.MapA.scopes msk_true,
             (fsp_some (CRIS.MapA.set_spec («Σ» := «Σ»)),
-              cfunN (E := crisE.{g+1} «Σ») MapHdr.set.{g+1} CRIS.MapA.set))))) := by
+              cfunN (E := crisE.{g+1} «Σ») MapHdr.set.{g+1} CRIS.MapA.set)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapM_sandbox_lookup_set :
@@ -223,11 +228,12 @@ private theorem MapM_sandbox_lookup_set :
         (sandbox_fnsemmap (Mod.fnsems (MapM (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_t)))
         (fname.funid (fn_name MapHdr.set.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
           (msk_scp CRIS.MapM.scopes msk_true,
             (fsp_some (CRIS.MapM.set_spec («Σ» := «Σ»)),
-              cfunU (E := crisE.{g+1} «Σ») MapHdr.set.{g+1} CRIS.MapM.set))))) := by
+              cfunU (E := crisE.{g+1} «Σ») MapHdr.set.{g+1} CRIS.MapM.set)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapA_sandbox_lookup_set_by_user :
@@ -235,12 +241,13 @@ private theorem MapA_sandbox_lookup_set_by_user :
         (sandbox_fnsemmap (Mod.fnsems (MapA (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_s)))
         (fname.funid (fn_name MapHdr.set_by_user.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_s
           (msk_scp CRIS.MapA.scopes msk_true,
             (fsp_some (CRIS.MapA.set_by_user_spec («Σ» := «Σ»)),
               cfunN (E := crisE.{g+1} «Σ») MapHdr.set_by_user.{g+1}
-                CRIS.MapA.set_by_user))))) := by
+                CRIS.MapA.set_by_user)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 private theorem MapM_sandbox_lookup_set_by_user :
@@ -248,12 +255,13 @@ private theorem MapM_sandbox_lookup_set_by_user :
         (sandbox_fnsemmap (Mod.fnsems (MapM (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_t)))
         (fname.funid (fn_name MapHdr.set_by_user.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
           (msk_scp CRIS.MapM.scopes msk_true,
             (fsp_some (CRIS.MapM.set_by_user_spec («Σ» := «Σ»)),
               cfunU (E := crisE.{g+1} «Σ») MapHdr.set_by_user.{g+1}
-                CRIS.MapM.set_by_user))))) := by
+                CRIS.MapM.set_by_user)))) := by
+  rw [sandbox_fnsemmap_lookup]
   rfl
 
 @[rocq_alias MapMA.simF_init]
@@ -264,9 +272,9 @@ theorem simF_init [STATE : stateGS «Σ»]
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
       (Ist STATE) (fname.funid (fn_name MapHdr.init.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MapA_sandbox_lookup_init (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) sp_s] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MapA_sandbox_lookup_init (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) sp_s)] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
@@ -275,6 +283,7 @@ theorem simF_init [STATE : stateGS «Σ»]
           cfunU (E := crisE.{g+1} «Σ») MapHdr.init.{g+1} CRIS.MapM.init))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MapM_sandbox_lookup_init (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_t
   _cStart_fun_body
@@ -372,9 +381,9 @@ theorem simF_get [STATE : stateGS «Σ»]
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
       (Ist STATE) (fname.funid (fn_name MapHdr.get.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MapA_sandbox_lookup_get (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) sp_s] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MapA_sandbox_lookup_get (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) sp_s)] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
@@ -383,6 +392,7 @@ theorem simF_get [STATE : stateGS «Σ»]
           cfunU (E := crisE.{g+1} «Σ») MapHdr.get.{g+1} CRIS.MapM.get))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MapM_sandbox_lookup_get (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_t
   _cStart_fun_body
@@ -494,9 +504,9 @@ theorem simF_set [STATE : stateGS «Σ»]
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
       (Ist STATE) (fname.funid (fn_name MapHdr.set.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MapA_sandbox_lookup_set (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) sp_s] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MapA_sandbox_lookup_set (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) sp_s)] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
@@ -505,6 +515,7 @@ theorem simF_set [STATE : stateGS «Σ»]
           cfunU (E := crisE.{g+1} «Σ») MapHdr.set.{g+1} CRIS.MapM.set))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MapM_sandbox_lookup_set (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_t
   _cStart_fun_body
@@ -629,9 +640,9 @@ theorem simF_set_by_user [STATE : stateGS «Σ»]
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
       (Ist STATE) (fname.funid (fn_name MapHdr.set_by_user.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MapA_sandbox_lookup_set_by_user (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) sp_s] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MapA_sandbox_lookup_set_by_user (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) sp_s)] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β) sp_t
@@ -641,6 +652,7 @@ theorem simF_set_by_user [STATE : stateGS «Σ»]
             CRIS.MapM.set_by_user))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MapM_sandbox_lookup_set_by_user (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_t
   _cStart_fun_body

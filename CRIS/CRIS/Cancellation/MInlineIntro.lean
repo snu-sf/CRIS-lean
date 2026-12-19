@@ -1374,7 +1374,7 @@ private theorem inline_intro_fsem [STATE : stateGS «Σ»]
     ⊢@{iProp «Σ»} isim_fsem (Γ := Γ) (α := α) (β := β)
       (sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
       (sandbox_fnsemmap (Mod.fnsems md))
-      (IstEq (STATE := STATE) md) contextuality.closed
+      (IstEq (STATE := STATE) md)
       (SB.sandbox_body (inline_fsem md f))
       (SB.sandbox_body f) := by
   iunfold isim_fsem
@@ -1387,7 +1387,7 @@ private theorem inline_intro_fsem [STATE : stateGS «Σ»]
   let A : Type _ := Bool × Bool × emask.{g} «Σ» ×
     Citree.{g} (crisE.{g} «Σ») Any.t.{g}
   let P : A → iProp «Σ» := fun _ => iprop(IstEq (STATE := STATE) md ∗ winv (∅, ∅))
-  refine (isim_coind (ctx := contextuality.closed)
+  refine (isim_coind
     (fl_src := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
     (fl_tgt := sandbox_fnsemmap (Mod.fnsems md))
     (Ist := IstEq (STATE := STATE) md) (grel := ibot)
@@ -1713,7 +1713,6 @@ private theorem inline_intro_fsem [STATE : stateGS «Σ»]
                       unfold msim_sput_src msim_sput_tgt
                       iapply (isim_sput_eq
                         (STATE := STATE)
-                        (ctx := contextuality.closed)
                         (fl_s := sandbox_fnsemmap
                           (Mod.fnsems (MInline.inline md)))
                         (fl_t := sandbox_fnsemmap (Mod.fnsems md))
@@ -1978,7 +1977,9 @@ theorem inline_intro (md : Mod.t.{g} «Σ») :
           Std.ExtTreeMap.getElem?_map] using Hfn
     · iintro %fn %Hfn
       iunfold ISim.sim_fun
-      iintro %WFS %WFT %fs %Hfs
+      iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+      rw [← (ISim.fnsem_ext_closed _ _).mp EXTS] at Hfs ⊢
+      rw [← (ISim.fnsem_ext_closed _ _).mp EXTT]
       rw [sandbox_fnsemmap_lookup] at Hfs
       unfold MInline.inline Mod.fnsems at Hfs
       simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
@@ -1997,9 +1998,8 @@ theorem inline_intro (md : Mod.t.{g} «Σ») :
               isplitl []
               · ipure_intro
                 rw [sandbox_fnsemmap_lookup]
-                change Option.map (Option.map SB.sandbox_body)
-                  ((Mod.fnsems md)[fn]?) =
-                    some (some (SB.sandbox_body (msk, body)))
+                change ((Mod.fnsems md)[fn]?).bind (Option.map SB.sandbox_body) =
+                  some (SB.sandbox_body (msk, body))
                 simp [Hfind]
               · have Hlookup :
                     PartialMap.get? (omap_id (Mod.fnsems md)) fn =

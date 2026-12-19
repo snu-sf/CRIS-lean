@@ -146,8 +146,8 @@ variable {Γ : HRA.{g+1}} {«Σ» : GRA.{g+1}}
 variable {α : GAT.t.{g+1}} {β : GATIntp.t (iProp «Σ») α}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α]
 variable [STATE : stateGS «Σ»]
-variable {fl_s : GMap fname (Option (fbody.{g} «Σ»))}
-variable {fl_t : GMap fname (Option (fbody.{g} «Σ»))}
+variable {fl_s : GMap fname (fbody.{g} «Σ»)}
+variable {fl_t : GMap fname (fbody.{g} «Σ»)}
 variable {Ist : iProp «Σ»}
 variable {Ep : CoPset × CoPset}
 variable {g : isim_rel.{g,rs,rt} «Σ»}
@@ -1112,8 +1112,8 @@ theorem wsim_bind_src_ret_ibot.{g,rs,rt,qs,qt}
     {Γ : HRA.{g+1}} {«Σ» : GRA.{g+1}} {α : GAT.t.{g+1}}
     {β : GATIntp.t (iProp «Σ») α} [subHG Γ «Σ»] [invGS Γ «Σ» α]
     [stateGS «Σ»]
-    {fl_s : GMap fname (Option (fbody.{g} «Σ»))}
-    {fl_t : GMap fname (Option (fbody.{g} «Σ»))}
+    {fl_s : GMap fname (fbody.{g} «Σ»)}
+    {fl_t : GMap fname (fbody.{g} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {Rs : Type rs} {Rt : Type rt} {Qs : Type qs} {Qt : Type qt}
     {RR : retr_type.{g,rs,rt} «Σ» Rs Rt}

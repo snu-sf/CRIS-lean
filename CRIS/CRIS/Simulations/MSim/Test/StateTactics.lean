@@ -26,9 +26,8 @@ universe rs rt
 section ISim
 
 variable {«Σ» : GRA.{1}} [stateGS «Σ»]
-variable (ctx : contextuality)
-variable (fls : GMap fname (Option (fbody.{0} «Σ»)))
-variable (flt : GMap fname (Option (fbody.{0} «Σ»)))
+variable (fls : GMap fname (fbody.{0} «Σ»))
+variable (flt : GMap fname (fbody.{0} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (grel : isim_rel.{0,rs,rt} «Σ»)
 variable {Rs : Type rs} {Rt : Type rt}
@@ -45,9 +44,9 @@ variable (kPutT : EventUnit.{0} → itree (crisE.{0} «Σ») Rt)
 example :
     iprop((k ↦src v) ∗
       ((k ↦src v) -∗
-        isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+        isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
           grel RR true pt (kGetS v) iT)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_sget_src k kGetS) iT := by
   iintro ⟨H, CONT⟩
   cGetS H
@@ -57,9 +56,9 @@ example :
 example :
     iprop((k ↦src v) ∗
       ((k ↦src v') -∗
-        isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+        isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
           grel RR true pt (kPutS PUnit.unit) iT)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_sput_src k v' kPutS) iT := by
   iintro ⟨H, CONT⟩
   cPutS H
@@ -69,9 +68,9 @@ example :
 example :
     iprop((k ↦tgt v) ∗
       ((k ↦tgt v) -∗
-        isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+        isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
           grel RR ps true iS (kGetT v))) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt iS (msim_sget_tgt k kGetT) := by
   iintro ⟨H, CONT⟩
   cGetT H
@@ -81,9 +80,9 @@ example :
 example :
     iprop((k ↦tgt v) ∗
       ((k ↦tgt v') -∗
-        isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+        isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
           grel RR ps true iS (kPutT PUnit.unit))) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt iS (msim_sput_tgt k v' kPutT) := by
   iintro ⟨H, CONT⟩
   cPutT H
@@ -98,8 +97,8 @@ variable {Γ : HRA.{1}} {«Σ» : GRA.{1}}
 variable {α : GAT.t.{1}} {β : GATIntp.t (iProp «Σ») α} {τ : TypG.t.{1}}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [stateGS «Σ»]
-variable (fls : GMap fname (Option (fbody.{0} «Σ»)))
-variable (flt : GMap fname (Option (fbody.{0} «Σ»)))
+variable (fls : GMap fname (fbody.{0} «Σ»))
+variable (flt : GMap fname (fbody.{0} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (Ep : CoPset × CoPset)
 variable (grel : isim_rel.{0,rs,rt} «Σ»)

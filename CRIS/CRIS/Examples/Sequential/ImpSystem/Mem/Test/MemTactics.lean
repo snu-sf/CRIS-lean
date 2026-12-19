@@ -38,7 +38,7 @@ noncomputable abbrev nestedMemA : Mod.t.{g+1} «Σ» :=
     (Mod.empty.{g+1} «Σ» ★
       MemA.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
 
-variable (fl_s : GMap fname (Option (fbody.{g+1} «Σ»)))
+variable (fl_s : GMap fname (fbody.{g+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable {R_s : Type rs} {R_t : Type rt}
 variable (RR : retr_type.{g+1,rs,rt} «Σ» R_s R_t)
@@ -90,21 +90,51 @@ example (Hwf : Mod.wf (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp
   iapply K
   iexact Hpt
 
--- Pins the `mLoad H as Hnew` arm, including the requested resource renaming.
+-- A lookup on an abstract target fails until the extension is exposed.
+-- Failure must also restore the original points-to hypothesis.
 example (Hwf : Mod.wf (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp))
+    (ctx : contextuality) (fl_t : GMap fname (fbody.{g+1} «Σ»))
+    (EXTT : ISim.fnsem_ext ctx
+      (sandbox_fnsemmap (Mod.fnsems
+        (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp))) fl_t)
     (b : mblock) (ofs : ptrofs) (q : Qp) (v : val.{g+1}) :
     iprop(
       mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v ∗
       (mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v -∗
-        wsim (Γ := Γ) (α := α) (β := β) fl_s
-          (sandbox_fnsemmap (Mod.fnsems
-            (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp)))
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
           Ist (E1, E2) grel R_s R_t RR ps true
           k_s
           (k_t ((v↑) : Any.t.{g+1})))) ⊢
-    wsim (Γ := Γ) (α := α) (β := β) fl_s
-      (sandbox_fnsemmap (Mod.fnsems
-        (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp)))
+    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
+      Ist (E1, E2) grel R_s R_t RR ps pt
+      k_s
+      (x <- MemTactics.mem_call («Σ» := «Σ») MemHdr.load.{g+1}
+        [Vptr (b, ofs)] ;;
+      k_t x) := by
+  iintro ⟨Hpt, K⟩
+  fail_if_success (clear EXTT; mLoad Hpt)
+  mLoad Hpt
+  cStepsT
+  iapply K
+  iexact Hpt
+
+-- A direct lookup assumption suffices without a module or wf proof.
+-- Also pins the requested resource renaming in `mLoad H as Hnew`.
+example (fl_t : GMap fname (fbody.{g+1} «Σ»))
+    (Hlookup : PartialMap.get? fl_t (fname.funid (fn_name MemHdr.load.{g+1})) =
+      some (SB.sandbox_body
+        (MemA.mask («Σ» := «Σ»),
+          SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
+            (fsp_some (MemA.load («Σ» := «Σ»)), fbody_trivial))))
+    (b : mblock) (ofs : ptrofs) (q : Qp) (v : val.{g+1}) :
+    iprop(
+      mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v ∗
+      (mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
+          Ist (E1, E2) grel R_s R_t RR ps true
+          k_s
+          (k_t ((v↑) : Any.t.{g+1})))) ⊢
+    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
       Ist (E1, E2) grel R_s R_t RR ps pt
       k_s
       (x <- MemTactics.mem_call («Σ» := «Σ») MemHdr.load.{g+1}
@@ -144,23 +174,23 @@ example (Hwf : Mod.wf (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp
   iapply K
   iexact Hpt
 
--- Pins the `mCas H as Hnew` arm and exposes the updated cell under a fresh name.
+-- Pins the `mCas H as Hnew` arm under an ordinary submap (no fnsem_ext)
+-- and exposes the updated cell under a fresh name.
 example (Hwf : Mod.wf (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp))
+    (fl_t : GMap fname (fbody.{g+1} «Σ»))
+    (SUB : sandbox_fnsemmap (Mod.fnsems
+      (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp)) ⊆ fl_t)
     (b : mblock) (ofs : ptrofs) (cur old new : Int) :
     iprop(
       mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp))
         (Vint cur) ∗
       (mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp))
           (if cur = old then (Vint new : val.{g+1}) else Vint cur) -∗
-        wsim (Γ := Γ) (α := α) (β := β) fl_s
-          (sandbox_fnsemmap (Mod.fnsems
-            (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp)))
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
           Ist (E1, E2) grel R_s R_t RR ps true
           k_s
           (k_t (((Vint cur : val.{g+1})↑) : Any.t.{g+1})))) ⊢
-    wsim (Γ := Γ) (α := α) (β := β) fl_s
-      (sandbox_fnsemmap (Mod.fnsems
-        (nestedMemA (Γ := Γ) (α := α) (β := β) (τ := τ) sp)))
+    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t
       Ist (E1, E2) grel R_s R_t RR ps pt
       k_s
       (x <- MemTactics.mem_call («Σ» := «Σ») MemHdr.cas.{g+1}

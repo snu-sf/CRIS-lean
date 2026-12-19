@@ -279,7 +279,7 @@ private theorem bind_trigger_eq_msim_guarantee_tgt.{r}
 
 local instance (priority := default + 25) wsimStepS_assume_src_WP_winv_sep.{rs, rt}
     [hstate : stateGS «Σ»]
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {g : isim_rel.{u+1,rs,rt} «Σ»} {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t} {ps pt : Bool}
@@ -309,7 +309,7 @@ local instance (priority := default + 25) wsimStepS_assume_src_WP_winv_sep.{rs, 
 
 abbrev wsimForceS_guarantee_src_WP_winv_sep.{rs, rt}
     [hstate : stateGS «Σ»]
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {g : isim_rel.{u+1,rs,rt} «Σ»}
     {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t} {ps pt : Bool}
@@ -341,7 +341,7 @@ abbrev wsimForceS_guarantee_src_WP_winv_sep.{rs, rt}
 
 abbrev wsimForceT_assume_tgt_WP_winv_sep.{rs, rt}
     [hstate : stateGS «Σ»]
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {g : isim_rel.{u+1,rs,rt} «Σ»}
     {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t} {ps pt : Bool}
@@ -372,7 +372,7 @@ abbrev wsimForceT_assume_tgt_WP_winv_sep.{rs, rt}
 
 local instance (priority := default + 25) wsimStepT_guarantee_tgt_WP_winv_sep.{rs, rt}
     [hstate : stateGS «Σ»]
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {g : isim_rel.{u+1,rs,rt} «Σ»} {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t} {ps pt : Bool}
@@ -406,7 +406,7 @@ theorem atomic_fun_src.{rt} [hstate : stateGS «Σ»]
     (P : Namespace → X → iProp «Σ»)
     (body : Namespace → X → itree (crisE.{u+1} «Σ») (Any.t.{u+1} × X2))
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
-    (fls flt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fls flt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (E1 E2 : CoPset)
     (g : isim_rel.{u+1,u+2,rt} «Σ») {R_t : Type rt}
@@ -499,7 +499,7 @@ theorem atomic_fun_tgt.{rs, rt} [hstate : stateGS «Σ»]
     (P : Namespace → X → iProp «Σ»)
     (body : Namespace → X → itree (crisE.{u+1} «Σ») (Any.t.{u+1} × X2))
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
-    (fls flt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fls flt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») (E : CoPset)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
     (RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t)
@@ -557,7 +557,7 @@ theorem atomic_fun_tgt.{rs, rt} [hstate : stateGS «Σ»]
 
 private theorem wsim_bind_src_ret.{rs, rt}
     [hstate : stateGS «Σ»]
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {g : isim_rel.{u+1,rs,rt} «Σ»}
     {R_s : Type rs} {Q_t R_t : Type rt}
@@ -589,7 +589,7 @@ theorem lais_triple_tgt_sem.{rs} [hstate : stateGS «Σ»]
     (P : Namespace → X → iProp «Σ»)
     (body : Namespace → X → itree (crisE.{u+1} «Σ») (Any.t.{u+1} × X2))
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
-    (fls flt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fls flt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») (E : CoPset)
     (g : isim_rel.{u+1,rs,u+2} «Σ») {R_s : Type rs}
     (RR : retr_type.{u+1,rs,u+2} «Σ» R_s Any.t.{u+1})
@@ -654,7 +654,7 @@ theorem atomic_i_funsem.{rs, rt}
     (αQ : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (N : Namespace) (x_t : X)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (E : CoPset) (mtid stid : Nat)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -910,7 +910,7 @@ theorem atomic_i_sem.{rs, rt}
     (αP : X → iProp «Σ»)
     (αQ : X → Any.t.{u+1} → iProp «Σ»)
     (N : Namespace)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (E : CoPset) (mtid stid : Nat)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -1121,7 +1121,7 @@ theorem atomic_N_funsem.{rs, rt}
     (αQ : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (N N_t : Namespace)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -1373,7 +1373,7 @@ theorem atomic_N_sem.{rs, rt}
     (αP : X → iProp «Σ»)
     (αQ : X → Any.t.{u+1} → iProp «Σ»)
     (N N_s : Namespace)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -1589,7 +1589,7 @@ theorem atomic_N_inv_sem.{rs, rt}
     (I : GTerm.t α n)
     (αP αQ : X → iProp «Σ»)
     (N N_s N_inv : Namespace)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -1859,7 +1859,7 @@ theorem atomic_sem_funsem.{rs, rt}
     (αQ : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
     (N N_s : Namespace)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -2212,7 +2212,7 @@ theorem atomic_sem_sem.{rs, rt}
     (αQ_s : X_s → Any.t.{u+1} → iProp «Σ»)
     (αP : X_t → iProp «Σ»)
     (αQ : X_t → Any.t.{u+1} → iProp «Σ»)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (E : CoPset)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
@@ -2504,7 +2504,7 @@ theorem atomic_update_src_sem.{rt}
     {X : Type (u+2)} {R_mid : Type rt}
     (N : Namespace)
     (αP : X → iProp «Σ») (αQ : X → Any.t.{u+1} → iProp «Σ»)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (E : CoPset)
     (g : isim_rel.{u+1,u+2,rt} «Σ») {R_s : Type (u+2)} {R_t : Type rt}
@@ -2632,7 +2632,7 @@ theorem yield_iter_prepend_yield_src.{qi, qr}
     [hstate : stateGS «Σ»]
     {I : Type qi} {R : Type qr}
     (body : I → itree (crisE.{u+1} «Σ») (I ⊕ R)) (arg : I)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (Es : CoPset)
     (g : isim_rel.{u+1,u+2,u+2} «Σ»)
@@ -2674,7 +2674,7 @@ theorem yield_namespace_iter_prepend_yield_src.{qi, qr}
     (N : Option Namespace)
     {I : Type qi} {R : Type qr}
     (body : I → itree (crisE.{u+1} «Σ») (I ⊕ R)) (arg : I)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (Es : CoPset)
     (g : isim_rel.{u+1,u+2,u+2} «Σ»)
@@ -2719,7 +2719,7 @@ theorem atomic_update_sem_prepend_yield_src
     {X2 : Type (u+2)}
     (N : Namespace)
     (αP : X2 → iProp «Σ») (αQ : X2 → Any.t.{u+1} → iProp «Σ»)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool) (Es : CoPset)
     (g : isim_rel.{u+1,u+2,u+2} «Σ»)
@@ -2788,7 +2788,7 @@ theorem tac_atomic_fun_tgt.{rs, rt}
     (body : Namespace → X →
       itree (crisE.{u+1} «Σ») (Any.t.{u+1} × X2))
     (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
-    (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») (E : CoPset)
     (g : isim_rel.{u+1,rs,rt} «Σ») {R_s : Type rs} {R_t : Type rt}
     (RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t)

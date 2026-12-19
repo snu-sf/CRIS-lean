@@ -244,12 +244,12 @@ private theorem MI_sandbox_lookup_load (sp_m : specmap.{g+1} «Σ») :
         (sandbox_fnsemmap (Mod.fnsems (MI (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_m)))
         (fname.funid (fn_name MemHdr.load.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (memA_mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_m
             (fsp_some (fspec_to_rel
               (memA_load (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   rw [sandbox_fnsemmap_lookup, MI_fnsems_lookup_load (Γ := Γ)
     («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m]
   rfl
@@ -324,12 +324,12 @@ private theorem MI_sandbox_lookup_cas (sp_m : specmap.{g+1} «Σ») :
         (sandbox_fnsemmap (Mod.fnsems (MI (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_m)))
         (fname.funid (fn_name MemHdr.cas.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (memA_mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_m
             (fsp_some (fspec_to_rel
               (memA_cas (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   rw [sandbox_fnsemmap_lookup, MI_fnsems_lookup_cas (Γ := Γ)
     («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m]
   rfl
@@ -339,12 +339,12 @@ private theorem MA_sandbox_lookup_incr (sp_m : specmap.{g+1} «Σ») :
         (sandbox_fnsemmap (Mod.fnsems (MA (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_m)))
         (fname.funid (fn_name IncrHdr.incr.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk_scp IncrA.scopes msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β)
             (∅ : specmap.{g+1} «Σ»)
             (none, IncrA.incr (Γ := Γ) («Σ» := «Σ») (α := α)
-              (β := β))))) := by
+              (β := β)))) := by
   rw [sandbox_fnsemmap_lookup, MA_fnsems_lookup_incr (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) (τ := τ) sp_m]
   rfl
@@ -354,12 +354,12 @@ private theorem MI_sandbox_lookup_incr (sp_m : specmap.{g+1} «Σ») :
         (sandbox_fnsemmap (Mod.fnsems (MI (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) sp_m)))
         (fname.funid (fn_name IncrHdr.incr.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk_scp IncrI.scopes msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β)
             (∅ : specmap.{g+1} «Σ»)
             (none, cfunU (E := crisE.{g+1} «Σ») IncrHdr.incr.{g+1}
-              IncrI.incr)))) := by
+              IncrI.incr))) := by
   rw [sandbox_fnsemmap_lookup, MI_fnsems_lookup_incr (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) (τ := τ) sp_m]
   rfl
@@ -373,9 +373,9 @@ theorem incr_simF [STATE : stateGS «Σ»] (sp_m : specmap.{g+1} «Σ») :
         (τ := τ) sp_m STATE)
       (fname.funid (fn_name IncrHdr.incr.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MA_sandbox_lookup_incr (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) sp_m] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MA_sandbox_lookup_incr (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) sp_m)] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (msk_scp IncrI.scopes msk_true,
@@ -385,8 +385,8 @@ theorem incr_simF [STATE : stateGS «Σ»] (sp_m : specmap.{g+1} «Σ») :
           IncrI.incr)))
   isplitl []
   · ipure_intro
-    exact MI_sandbox_lookup_incr (Γ := Γ) («Σ» := «Σ») (α := α)
-      (β := β) (τ := τ) sp_m
+    exact ISim.fnsem_ext_weaken EXTT (MI_sandbox_lookup_incr (Γ := Γ) («Σ» := «Σ») (α := α)
+      (β := β) (τ := τ) sp_m)
   · iunfold isim_fsem
     imodintro
     iintro %arg IST
@@ -457,8 +457,8 @@ theorem incr_simF [STATE : stateGS «Σ»] (sp_m : specmap.{g+1} «Σ») :
       (sp := sp_m)
       (b := blk) (ofs := ofs) (q := (1 : Qp))
       (v := Vint vU.down.down)) $$ %?_ Hpt
-    · exact MI_sandbox_lookup_load (Γ := Γ) («Σ» := «Σ») (α := α)
-        (β := β) (τ := τ) sp_m
+    · exact ISim.fnsem_ext_weaken EXTT (MI_sandbox_lookup_load (Γ := Γ) («Σ» := «Σ») (α := α)
+        (β := β) (τ := τ) sp_m)
     iintro Hpt
     cForceS (Sum.inl PUnit.unit :
       EventUnit.{g+1} ⊕ Any.t.{g+1})
@@ -503,8 +503,8 @@ theorem incr_simF [STATE : stateGS «Σ»] (sp_m : specmap.{g+1} «Σ») :
         (sp := sp_m) (b := blk) (ofs := ofs)
         (cur := vU2.down.down) (old := vU.down.down)
         (new := vU.down.down + 1)) $$ %?_ Hpt2
-      · exact MI_sandbox_lookup_cas (Γ := Γ) («Σ» := «Σ») (α := α)
-          (β := β) (τ := τ) sp_m
+      · exact ISim.fnsem_ext_weaken EXTT (MI_sandbox_lookup_cas (Γ := Γ) («Σ» := «Σ») (α := α)
+          (β := β) (τ := τ) sp_m)
       iintro HptNew
       · letI hCasDown : COptionNorm
             (Any.downcast (T := val.{g+1})

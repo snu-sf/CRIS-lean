@@ -6,6 +6,7 @@ module
 
 public import CRIS.Examples.Sequential.ImpSystem.Mem.MemA
 public import CRIS.Simulations.MSim.TacticsInit
+public import CRIS.Simulations.MSim.LookupTactics
 public import CRIS.Simulations.MSim.SimNotations
 public meta import Iris.Std.RocqPorting
 
@@ -18,7 +19,7 @@ Lean port of `sequential/imp_system/mem/MemTactics.v`.
 `mLoad H` preserves the selected points-to hypothesis, and `mCas H` handles
 the integer/full-fraction/empty-resource CAS pattern. Both tactics recover the
 current simulation arguments and discharge the target function lookup through
-the linked-module search used by `cStartFunSim`.
+the linked-module search used by `cStartFunSim`, including under extensions.
 
 Coq-to-Lean tactic mapping:
 
@@ -26,8 +27,11 @@ Coq-to-Lean tactic mapping:
 * `tac_wsim_mem_cas` / `mCas` → `wsim_mem_cas_int_emp_memA` / `mCas H`
   for the integer, full-fraction, `E = emp` case used by Incr.
 * `eapply` → specialize the rule from the current `wsim` goal, then `iapply`.
-* `simpl_map` → `solveSandboxFnsemLookup` with the same left-to-right linked
-  module search as `cStartFunSim`.
+* `simpl_map` → rewrite with `sandbox_fnsemmap_lookup` at each leaf of
+  `solveSandboxFnsemLookup`, in the same left-to-right order as `cStartFunSim`.
+* `prove_inline_cond` → `Lookup.transport?` for the `fnsem_ext` and `⊆` hints,
+  with linked-module search to infer the memory specmap from a concrete leaf.
+  Other targets use `Lookup.proveInlineCond`.
 * `ss` on `img_msk` → the public theorem `MemA.mask_img`.
 * `iAssumptionCore` → an explicit points-to hypothesis argument, which resolves
   contexts containing multiple matching resources deterministically.
@@ -59,7 +63,7 @@ variable [β : GATIntp.t (iProp «Σ») α] {τ : TypG.t.{g+2}}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [memGS «Σ»] [stateGS «Σ»]
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{g+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable {R_s : Type rs} {R_t : Type rt}
 variable (RR : retr_type.{g+1,rs,rt} «Σ» R_s R_t)
@@ -78,9 +82,9 @@ theorem wsim_mem_alloc (sz : Int) (msk : emask.{g+1} «Σ»)
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.alloc.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.alloc («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.alloc («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     (0 ≤ 8 * sz ∧ 8 * sz < modulus_64) →
     iprop(∀ blk,
@@ -174,9 +178,9 @@ theorem wsim_mem_free (b : mblock) (ofs : ptrofs) (v' : val.{g+1})
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.free.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.free («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.free («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     ⊢@{iProp «Σ»} iprop(
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp)) v' -∗
@@ -258,9 +262,9 @@ theorem wsim_mem_store (b : mblock) (ofs : ptrofs) (v v' : val.{g+1})
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.store.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.store («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.store («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     ⊢@{iProp «Σ»} iprop(
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp)) v' -∗
@@ -347,9 +351,9 @@ theorem wsim_mem_load (b : mblock) (ofs : ptrofs) (q : Qp) (v : val.{g+1})
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.load.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.load («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.load («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     ⊢@{iProp «Σ»} iprop(
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v -∗
@@ -433,10 +437,10 @@ theorem wsim_mem_load_memA (b : mblock) (ofs : ptrofs) (q : Qp)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     ⊢@{iProp «Σ»} iprop(
     ⌜PartialMap.get? fl_t (fname.funid (fn_name MemHdr.load.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-            (fsp_some (MemA.load («Σ» := «Σ»)), fbody_trivial))))⌝ -∗
+            (fsp_some (MemA.load («Σ» := «Σ»)), fbody_trivial)))⌝ -∗
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v -∗
     (mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own q) v -∗
       wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2)
@@ -465,9 +469,9 @@ theorem wsim_mem_cas (b : mblock) (ofs : ptrofs)
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.cas.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     MemA.compare_val v v_old = Vint succ →
     ⊢@{iProp «Σ»} iprop(
@@ -573,9 +577,9 @@ theorem wsim_mem_cas_int_emp (b : mblock) (ofs : ptrofs)
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.cas.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     ⊢@{iProp «Σ»} iprop(
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp))
@@ -639,10 +643,10 @@ theorem wsim_mem_cas_int_emp_memA (b : mblock) (ofs : ptrofs)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     ⊢@{iProp «Σ»} iprop(
     ⌜PartialMap.get? fl_t (fname.funid (fn_name MemHdr.cas.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-            (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial))))⌝ -∗
+            (fsp_some (MemA.cas («Σ» := «Σ»)), fbody_trivial)))⌝ -∗
     mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp))
         (Vint cur) -∗
     (mem_points_to_singleton («Σ» := «Σ») (b, ofs) (DFrac.own (1 : Qp))
@@ -674,9 +678,9 @@ theorem wsim_mem_cmp (v1 v2 : val.{g+1}) (succ : Int) (E : iProp «Σ»)
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.cmp.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.cmp («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.cmp («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     MemA.compare_val v1 v2 = Vint succ →
     ⊢@{iProp «Σ»} iprop(
@@ -770,9 +774,9 @@ theorem wsim_mem_cmp_int (n1 n2 : Int) (msk : emask.{g+1} «Σ»)
     (k_t : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_t)
     (E1 E2 : CoPset) (grel : isim_rel.{g+1,rs,rt} «Σ») :
     PartialMap.get? fl_t (fname.funid (fn_name MemHdr.cmp.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk, SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-          (fsp_some (MemA.cmp («Σ» := «Σ»)), fbody_trivial)))) →
+          (fsp_some (MemA.cmp («Σ» := «Σ»)), fbody_trivial))) →
     img_msk msk →
     ⊢@{iProp «Σ»} iprop(
     wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2)
@@ -894,7 +898,7 @@ def memoryTrySolveLookupLeaf (goal : MVarId) : TacticM Bool := do
     evalTactic (← `(tactic|
       (first
        | rfl
-       | (_cStart_simpl_map; try rfl))))
+       | (rw [sandbox_fnsemmap_lookup]; _cStart_simpl_map; try rfl))))
     let remaining ← getUnsolvedGoals
     if remaining.isEmpty then
       setGoals originalGoals
@@ -905,14 +909,39 @@ def memoryTrySolveLookupLeaf (goal : MVarId) : TacticM Bool := do
     saved.restore
     return false
 
+/-- The memory rules leave the specmap as a metavariable. Linked-module
+search instantiates it from the concrete leaf under an extension. -/
 def memorySolveLookupGoal (goal : MVarId) : TacticM Unit :=
   goal.withContext do
     let some fl ← memoryLookupMap? (← goal.getType) |
       throwError "memory tactic: expected a function lookup goal"
-    let some m ← memoryModuleFromFl? fl |
-      throwError "memory tactic: could not recover the target module"
-    let hwf ← memoryFindWfProof m
-    solveSandboxFnsemLookup goal m hwf memoryTrySolveLookupLeaf 32
+    -- Coq: first [eassumption | ...]
+    if ← tryTactic goal.assumption then return
+    -- Concrete targets use the existing linked-module search.
+    if let some m ← memoryModuleFromFl? fl then
+      let hwf ← memoryFindWfProof m
+      return ← solveSandboxFnsemLookup goal m hwf memoryTrySolveLookupLeaf 32
+    -- Coq: solve [eauto with inline_cond] before SUB : ?fl0 ⊆ ?fl.
+    -- Both hints can backtrack if the smaller map lacks the memory call.
+    for isExt in [true, false] do
+      for id in (← getLCtx).getFVarIds.reverse do
+        if (← id.getDecl).isImplementationDetail then continue
+        let ty ← instantiateMVars (← id.getType)
+        let some (sm, lg, sub) ← Lookup.transport? ty (mkFVar id) isExt | continue
+        -- Coq: first [constr_eq fl0 fl; fail 1 | idtac]
+        unless lg == fl && sm != fl do continue
+        let some m ← memoryModuleFromFl? sm | continue
+        if ← tryTactic (do
+          let hwf ← memoryFindWfProof m
+          let some (_, lhs, rhs) := (← instantiateMVars (← goal.getType)).eq? | failure
+          let lookup ← mkAppM ``PartialMap.get? #[sm, lhs.appArg!]
+          let child ← mkFreshExprSyntheticOpaqueMVar (← mkEq lookup rhs)
+          solveSandboxFnsemLookup child.mvarId! m hwf memoryTrySolveLookupLeaf 32
+          -- Coq: eapply (lookup_weaken fl0 fl fn); [prove_inline_cond | exact SUB]
+          let proof ← mkAppM ``Iris.Std.lookup_weaken #[child, sub]
+          unless ← goal.checkedAssign proof do failure) then return
+    -- Coq: prove_inline_cond on symbolic maps without a concrete memory leaf.
+    Lookup.proveInlineCond goal
 
 structure MemoryWsimArgs where
   Γ : Expr

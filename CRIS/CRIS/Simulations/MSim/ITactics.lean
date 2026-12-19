@@ -14,6 +14,12 @@ public meta import Iris.Std.RocqPorting
 /-! # Iris-level MSim tactics
 
 Lean tactic shorthands mirroring `theories/simulations/msim/ITactics.v`.
+
+* `_istep_s`, `_istep_t`, `_istep`, `_iforce_s`, and `_iforce_t` read the last
+  two arguments of `isim`, which are independent of contextuality.
+* `ibind` uses the named `QQ` parameter of `isim_bind`.
+* `iIst` extracts the invariant from the goal and translates `iAssert` to
+  `ihave` with the same proof-mode selection.
 -/
 
 namespace CRIS
@@ -486,8 +492,13 @@ macro "ibind" RR:term " as " "("
      _isim_norm
      _isim_norm))
 
-macro "iIst " ist:ident " with " h:specPat : tactic =>
-  `(tactic| ihave $ist:ident : Ist $$ $h:specPat)
+elab "iIst " ist:ident " with " h:specPat : tactic => withMainContext do
+  let (_, irisGoal) ← Iris.ProofMode.startProofMode (← getMainGoal)
+  -- Coq: | |- environments.envs_entails _ (isim _ _ ?Ist _ _ _ _ _ _) =>
+  let_expr isim _ _ _ _ inv _ _ _ _ _ _ _ _ := ← instantiateMVars irisGoal.goal
+    | throwError "iIst: expected an isim goal"
+  let assertion ← exprToTermSyntax inv
+  evalITactic (← `(tactic| ihave $ist:ident : $assertion $$ $h:specPat))
 
 end
 

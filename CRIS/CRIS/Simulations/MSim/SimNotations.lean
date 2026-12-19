@@ -185,9 +185,9 @@ def matchPair? (e : Expr) : Option (Expr × Expr) := do
 
 def matchISimFull? (e : Expr) : Option SimGoalView := do
   let e := e.consumeMData
-  guard <| e.isAppOfArity ``isim 14
+  guard <| e.isAppOfArity ``isim 13
   let args := e.getAppArgs
-  some <| .isimFull args[12]! args[13]! args[9]!
+  some <| .isimFull args[11]! args[12]! args[8]!
 
 def matchWSimFull? (e : Expr) : Option SimGoalView := do
   let e := e.consumeMData

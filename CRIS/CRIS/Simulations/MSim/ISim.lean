@@ -34,9 +34,8 @@ universe g rs rt u
 
 variable {«Σ» : GRA.{g+1}}
 variable [stateGS «Σ»]
-variable (ctx : contextuality)
-variable (fl_src : GMap fname (Option (fbody.{g} «Σ»)))
-variable (fl_tgt : GMap fname (Option (fbody.{g} «Σ»)))
+variable (fl_src : GMap fname (fbody.{g} «Σ»))
+variable (fl_tgt : GMap fname (fbody.{g} «Σ»))
 variable (Ist : iProp «Σ»)
 
 /-- Iris-level module-simulation relation. -/
@@ -78,17 +77,17 @@ def isim
     (i_tgt : itree (crisE.{g} «Σ») Rt) : iProp «Σ» where
   holds res :=
     gpaco8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
       Bot8 (iunlift grel) Rs Rt RR ps pt i_src i_tgt res
   invalid res Hinvalid := by
-    guclo (msim_wfC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    guclo (msim_wfC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
     exact msim_wfC.msim_wfC_intro RR ps pt i_src i_tgt res (fun WF =>
       False.elim (Hinvalid WF))
   mono := by
     intro res res' SIM EXT
-    guclo (msim_extendC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    guclo (msim_extendC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
     exact msim_extendC.msim_extendC_intro RR ps pt i_src i_tgt res res' SIM EXT
 
@@ -110,24 +109,24 @@ theorem isim_init
     (sti_src : itree (crisE.{g} «Σ») Rs)
     (sti_tgt : itree (crisE.{g} «Σ») Rt)
     (iP : iProp «Σ») (fmr : GRAUR «Σ»)
-    (ENTAIL : iP ⊢ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (ENTAIL : iP ⊢ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt sti_src sti_tgt)
     (CUR : (Own fmr : iProp «Σ») ⊢ iP)
     (LEG : iunlift grel <8= grel') :
     gpaco8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
       Bot8 grel' Rs Rt RR ps pt sti_src sti_tgt fmr := by
-  guclo (msim_wfC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_wfC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine msim_wfC.msim_wfC_intro RR ps pt sti_src sti_tgt fmr ?_
   intro WF
   have SIMent :
-      (Own fmr : iProp «Σ») ⊢ isim (ctx := ctx) (fl_src := fl_src)
+      (Own fmr : iProp «Σ») ⊢ isim (fl_src := fl_src)
         (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt sti_src sti_tgt :=
     CUR.trans ENTAIL
   exact gpaco8_mon
-    (Own_general_soundness (a := fmr) (P := isim (ctx := ctx) (fl_src := fl_src)
+    (Own_general_soundness (a := fmr) (P := isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt sti_src sti_tgt) WF SIMent)
     (fun Rs Rt RR ps pt sti_src sti_tgt fmr h => False.elim h)
     LEG
@@ -142,10 +141,10 @@ theorem isim_final
     (sti_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
     (SIM : gpaco8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)))
       Bot8 (iunlift grel) Rs Rt RR ps pt sti_src sti_tgt fmr) :
-    (Own fmr : iProp «Σ») ⊢ isim (ctx := ctx) (fl_src := fl_src)
+    (Own fmr : iProp «Σ») ⊢ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt sti_src sti_tgt := by
   apply Own_general_completeness
   exact SIM
@@ -175,9 +174,9 @@ theorem isim_mono_knowledge
     (MON1 : ∀ Rs Rt RR ps pt sti_src sti_tgt,
       g0 Rs Rt RR ps pt sti_src sti_tgt ⊢
         iprop(|==> g1 Rs Rt RR ps pt sti_src sti_tgt)) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) g0 RR ps pt sti_src sti_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) g1 RR ps pt sti_src sti_tgt := by
   intro fmr WF SIM
   exact gpaco8_mon SIM
@@ -194,13 +193,13 @@ theorem isim_mono
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (MONO : ∀ ret_src ret_tgt,
       RR0 ret_src ret_tgt ⊢ RR1 ret_src ret_tgt) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR0 ps pt i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR1 ps pt i_src i_tgt := by
   intro fmr WF SIM
   rw [← itreeS.bind_ret_r i_src, ← itreeS.bind_ret_r i_tgt]
-  guclo (msim_bindC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_bindC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine msim_bindC.msim_bindC_intro (QQ := RR0) (ps := ps) (pt := pt)
     (i_src := i_src) (i_tgt := i_tgt) (fmr := fmr) (RR := RR1)
@@ -208,7 +207,7 @@ theorem isim_mono
     (k_tgt := fun ret_tgt => Ret (E := crisE.{g} «Σ») ret_tgt)
     SIM ?_
   intro ret_src ret_tgt fmr0 «RET»
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_ret True.intro false false fmr0 ret_src ret_tgt
     («RET».trans (BIUpdate.mono (MONO ret_src ret_tgt))))
@@ -221,17 +220,17 @@ theorem isim_upd
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt := by
   intro fmr WF SIM
-  guclo (msim_updateC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_updateC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact msim_updateC.msim_updateC_intro RR ps pt i_src i_tgt fmr
     (by
       intro WF'
-      have SIM' : (UPred.bupd (isim (ctx := ctx) (fl_src := fl_src)
+      have SIM' : (UPred.bupd (isim (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt i_src i_tgt) : iProp «Σ»).holds fmr :=
         SIM
       rw [UPred.bupd_apply] at SIM'
@@ -256,19 +255,19 @@ instance isim_elim_upd
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (P : iProp «Σ») (p : Bool) :
     Iris.ProofMode.ElimModal True p io false (iprop(|==> P) : iProp «Σ») P
-      (isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt i_src i_tgt)
-      (isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt i_src i_tgt) where
   elim_modal _ :=
     (BI.sep_mono_left (P := iprop(□?p (|==> P))) (P' := iprop(|==> P))
       (Q := iprop((P : iProp «Σ») -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps pt i_src i_tgt))
       BI.intuitionisticallyIf_elim).trans <|
     Iris.bupd_frame_right.trans <|
     (BIUpdate.mono BI.wand_elim_right).trans
-      (isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel ps pt RR i_src i_tgt)
 
 abbrev isim_wand_ctx
@@ -286,29 +285,29 @@ theorem isim_wand
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(isim_wand_ctx (RR := RR) (RR' := RR') ∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR' ps pt i_src i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt := by
   intro fmrc WF H
   let CTX : iProp «Σ» := isim_wand_ctx (RR := RR) (RR' := RR')
   have Hsep :
-      (UPred.sep CTX (isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (UPred.sep CTX (isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR' ps pt i_src i_tgt)).holds fmrc := H
   rw [UPred.sep_apply] at Hsep
   rcases Hsep WF with ⟨fctx, fsim, hfmrc, HCTX, HSIM⟩
   have WFsim : ✓ fsim := by
     rw [hfmrc] at WF
     exact Discrete.CMRA.valid_op_right WF
-  guclo (msim_frameC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_frameC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine msim_frameC.msim_frameC_intro RR ps pt i_src i_tgt fsim fmrc CTX ?_ ?_
   · have SIMent :
         (Own fsim : iProp «Σ») ⊢
-          isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          isim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) grel (fun s t => iprop(CTX -∗ RR s t)) ps pt i_src i_tgt := by
       refine (Own_general_completeness HSIM).trans ?_
-      apply isim_mono (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      apply isim_mono (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel ps pt RR' (fun s t => iprop(CTX -∗ RR s t))
         i_src i_tgt
       intro ret_src ret_tgt
@@ -317,7 +316,7 @@ theorem isim_wand
           CTX ⊢ iprop(RR' ret_src ret_tgt -∗ RR ret_src ret_tgt) := by
         exact (forall_elim ret_src).trans (forall_elim ret_tgt)
       exact BI.sep_symm.trans (BI.wand_elim Hctx)
-    exact Own_general_soundness (a := fsim) (P := isim (ctx := ctx)
+    exact Own_general_soundness (a := fsim) (P := isim
       (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) grel
       (fun s t => iprop(CTX -∗ RR s t)) ps pt i_src i_tgt) WFsim SIMent
   · refine (Own_general_completeness ?_).trans BIUpdate.intro
@@ -342,9 +341,9 @@ theorem isim_frame
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (P : iProp «Σ») :
-    iprop(P ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(P ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (fun ret_src ret_tgt => iprop(P ∗ RR ret_src ret_tgt))
       ps pt i_src i_tgt := by
   have HPctx : P ⊢
@@ -361,9 +360,9 @@ theorem isim_frame
   exact (BI.sep_mono_left (P := P)
     (P' := isim_wand_ctx
       (RR := fun ret_src ret_tgt => iprop(P ∗ RR ret_src ret_tgt)) (RR' := RR))
-    (Q := isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (Q := isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt) HPctx).trans
-    (isim_wand (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (isim_wand (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps pt
       (fun ret_src ret_tgt => iprop(P ∗ RR ret_src ret_tgt))
       RR i_src i_tgt)
@@ -379,14 +378,14 @@ theorem isim_bind
     (i_tgt : itree (crisE.{g} «Σ») Qt)
     (k_src : Qs -> itree (crisE.{g} «Σ») Rs)
     (k_tgt : Qt -> itree (crisE.{g} «Σ») Rt) :
-    iprop(isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel QQ ps pt i_src i_tgt ∗
       (∀ ret_src ret_tgt,
         QQ ret_src ret_tgt -∗
-          isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          isim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) grel RR false false
             (k_src ret_src) (k_tgt ret_tgt))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (ret_src <- i_src ;; k_src ret_src)
       (ret_tgt <- i_tgt ;; k_tgt ret_tgt) := by
@@ -394,12 +393,12 @@ theorem isim_bind
   let CONT : iProp «Σ» :=
     iprop(∀ ret_src ret_tgt,
       QQ ret_src ret_tgt -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR false false
           (k_src ret_src) (k_tgt ret_tgt))
   have Hsep :
       (UPred.sep
-        (isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel QQ ps pt i_src i_tgt)
         CONT).holds fmrc := H
   rw [UPred.sep_apply] at Hsep
@@ -408,16 +407,16 @@ theorem isim_bind
     Own_general_completeness HCONT
   let QQf : retr_type.{g,rs,rt} «Σ» Qs Qt :=
     fun ret_src ret_tgt => iprop(Own fcont ∗ QQ ret_src ret_tgt)
-  guclo (msim_bindC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_bindC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine msim_bindC.msim_bindC_intro (QQ := QQf) (ps := ps) (pt := pt)
     (i_src := i_src) (i_tgt := i_tgt) (fmr := fmrc) (RR := RR)
     (k_src := k_src) (k_tgt := k_tgt) ?_ ?_
-  · apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (iunlift grel) ps pt QQf i_src i_tgt
-      iprop(Own fcont ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(Own fcont ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel QQ ps pt i_src i_tgt) fmrc
-    · exact isim_frame (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · exact isim_frame (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel QQ ps pt i_src i_tgt (Own fcont)
     · rw [hfmrc, Own_op]
       iintro ⟨Hsim, Hcont⟩
@@ -428,18 +427,18 @@ theorem isim_bind
     · intro Rs Rt RR ps pt i_src i_tgt fmr h
       exact h
   · intro ret_src ret_tgt fmr0 «RET»
-    apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (iunlift grel) false false RR
       (k_src ret_src) (k_tgt ret_tgt)
-      iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR false false
         (k_src ret_src) (k_tgt ret_tgt)) fmr0
-    · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel false false RR
         (k_src ret_src) (k_tgt ret_tgt)
     · have HCONTspec : (Own fcont : iProp «Σ») ⊢
           iprop(QQ ret_src ret_tgt -∗
-            isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            isim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) grel RR false false
               (k_src ret_src) (k_tgt ret_tgt)) := by
         exact HCONTent.trans
@@ -465,25 +464,25 @@ theorem isim_bind_ibot.{qs,qt}
     (i_tgt : itree (crisE.{g} «Σ») Qt)
     (k_src : Qs → itree (crisE.{g} «Σ») Rs)
     (k_tgt : Qt → itree (crisE.{g} «Σ») Rt) :
-    iprop(isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) (ibot («Σ» := «Σ»)) QQ ps pt i_src i_tgt ∗
       (∀ ret_src ret_tgt, QQ ret_src ret_tgt -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) (ibot («Σ» := «Σ»)) RR false false
           (k_src ret_src) (k_tgt ret_tgt))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (ibot («Σ» := «Σ»)) RR ps pt
       (ret_src <- i_src ;; k_src ret_src)
       (ret_tgt <- i_tgt ;; k_tgt ret_tgt) := by
   intro fmrc WF H
   let CONT : iProp «Σ» :=
     iprop(∀ ret_src ret_tgt, QQ ret_src ret_tgt -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) (ibot («Σ» := «Σ»)) RR false false
         (k_src ret_src) (k_tgt ret_tgt))
   have Hsep :
       (UPred.sep
-        (isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) (ibot («Σ» := «Σ»)) QQ ps pt i_src i_tgt)
         CONT).holds fmrc := H
   rw [UPred.sep_apply] at Hsep
@@ -493,21 +492,21 @@ theorem isim_bind_ibot.{qs,qt}
   let QQf : retr_type.{g,qs,qt} «Σ» Qs Qt :=
     fun ret_src ret_tgt ↦ iprop(Own fcont ∗ QQ ret_src ret_tgt)
   let gfQ : msim_rel.{g,qs,qt} «Σ» → msim_rel.{g,qs,qt} «Σ» :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   let gfR : msim_rel.{g,rs,rt} «Σ» → msim_rel.{g,rs,rt} «Σ» :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   have HSIMbot :
       gpaco8 gfQ (cpn8 gfQ) Bot8 Bot8 Qs Qt QQf ps pt
         i_src i_tgt fmrc := by
-    apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (grel := ibot («Σ» := «Σ»)) (grel' := Bot8)
       (ps := ps) (pt := pt) (RR := QQf)
       (sti_src := i_src) (sti_tgt := i_tgt)
       (iP := iprop(Own fcont ∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) (ibot («Σ» := «Σ»)) QQ ps pt i_src i_tgt))
       (fmr := fmrc)
-    · exact isim_frame (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · exact isim_frame (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) (grel := ibot («Σ» := «Σ»)) QQ ps pt
         i_src i_tgt (Own fcont)
     · rw [hfmrc, Own_op]
@@ -518,31 +517,31 @@ theorem isim_bind_ibot.{qs,qt}
         iexact Hsim
     · exact iunlift_ibot («Σ» := «Σ»)
   have HSIMmsim :
-      msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) QQf ps pt i_src i_tgt fmrc :=
     gpaco8_init gfQ (cpn8 gfQ)
-      (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
       (cpn8_wcompat gfQ
-        (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist)))
       Qs Qt QQf ps pt i_src i_tgt fmrc HSIMbot
   have HCONTmsim :
       ∀ vret_src vret_tgt fmr0,
         ((Own fmr0 : iProp «Σ») ⊢ iprop(|==> QQf vret_src vret_tgt)) →
-        msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) RR false false
           (k_src vret_src) (k_tgt vret_tgt) fmr0 := by
     intro vret_src vret_tgt fmr0 «RET»
     have HCONTspec : (Own fcont : iProp «Σ») ⊢
         iprop(QQ vret_src vret_tgt -∗
-          isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          isim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) (ibot («Σ» := «Σ»)) RR false false
             (k_src vret_src) (k_tgt vret_tgt)) := by
       exact HCONTent.trans
         ((forall_elim vret_src).trans (forall_elim vret_tgt))
     have Hupd : (Own fmr0 : iProp «Σ») ⊢
-        iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) (ibot («Σ» := «Σ»)) RR false false
           (k_src vret_src) (k_tgt vret_tgt)) := by
       iintro Hown
@@ -554,32 +553,32 @@ theorem isim_bind_ibot.{qs,qt}
     have Hbot :
         gpaco8 gfR (cpn8 gfR) Bot8 Bot8 Rs Rt RR false false
           (k_src vret_src) (k_tgt vret_tgt) fmr0 := by
-      apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) (grel := ibot («Σ» := «Σ»)) (grel' := Bot8)
         (ps := false) (pt := false) (RR := RR)
         (sti_src := k_src vret_src) (sti_tgt := k_tgt vret_tgt)
-        (iP := iprop(|==> isim (ctx := ctx) (fl_src := fl_src)
+        (iP := iprop(|==> isim (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) (ibot («Σ» := «Σ»)) RR
           false false (k_src vret_src) (k_tgt vret_tgt)))
         (fmr := fmr0)
-      · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) (grel := ibot («Σ» := «Σ»)) false false RR
           (k_src vret_src) (k_tgt vret_tgt)
       · exact Hupd
       · exact iunlift_ibot («Σ» := «Σ»)
     exact gpaco8_init gfR (cpn8 gfR)
-      (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
       (cpn8_wcompat gfR
-        (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist)))
       Rs Rt RR false false (k_src vret_src) (k_tgt vret_tgt) fmr0 Hbot
   have HSIMbind :
-      msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) RR ps pt
         (ret_src <- i_src ;; k_src ret_src)
         (ret_tgt <- i_tgt ;; k_tgt ret_tgt) fmrc :=
-    msim_bind (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    msim_bind (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (QQ := QQf) (ps := ps) (pt := pt)
       (i_src := i_src) (i_tgt := i_tgt) (fmr := fmrc)
       (RR := RR) (k_src := k_src) (k_tgt := k_tgt) HSIMmsim HCONTmsim
@@ -593,13 +592,13 @@ theorem isim_bind_ibot.{qs,qt}
       Bot8 (iunlift (ibot.{g,rs,rt} («Σ» := «Σ»))) HSIMbind
       (fun _ _ _ _ _ _ _ _ h ↦ False.elim h)
   exact Own_general_soundness (a := fmrc) WF
-    (isim_final (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (isim_final (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (grel := ibot («Σ» := «Σ»)) (ps := ps) (pt := pt)
       (RR := RR)
       (sti_src := ret_src <- i_src ;; k_src ret_src)
       (sti_tgt := ret_tgt <- i_tgt ;; k_tgt ret_tgt) (fmr := fmrc)
       (gpaco8_final gfR (cpn8 gfR)
-        (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist))
         Bot8 (iunlift (ibot.{g,rs,rt} («Σ» := «Σ»))) Rs Rt RR ps pt
         (ret_src <- i_src ;; k_src ret_src)
@@ -615,12 +614,12 @@ theorem isim_ret
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (v_src : Rs) (v_tgt : Rt) :
     RR v_src v_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (Ret (E := crisE.{g} «Σ») v_src)
       (Ret (E := crisE.{g} «Σ») v_tgt) := by
   intro fmr WF «RET»
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_ret True.intro ps pt fmr
     v_src v_tgt ((Own_general_completeness «RET»).trans BIUpdate.intro))
@@ -633,12 +632,12 @@ theorem isim_tau_src
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (Tau i_src) i_tgt := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_tau_src True.intro ps pt fmr
     i_src i_tgt SIM)
@@ -651,12 +650,12 @@ theorem isim_tau_tgt
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (Tau i_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_tau_tgt True.intro ps pt fmr
     i_src i_tgt SIM)
@@ -672,23 +671,23 @@ theorem isim_io
     (k_tgt : O -> itree (crisE.{g} «Σ») Rt)
     (fn : String) (varg : I) :
     iprop(∀ (vret : O),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_io_src (I := I) (O := O) (fn := fn) (varg := varg) k_src)
       (msim_io_tgt (I := I) (O := O) (fn := fn) (varg := varg) k_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_io True.intro ps pt fmr
     I O fn varg k_src k_tgt ?_)
   intro vret
   have Hent :
       iprop(∀ (vret : O),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret)) ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret) :=
     forall_elim vret
   exact Hent fmr WF SIM
@@ -703,21 +702,21 @@ theorem isim_take_src
     (k_src : X -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (x : X),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src x) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_take_src (X := X) k_src) i_tgt := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_take_src True.intro ps pt
     fmr X k_src i_tgt ?_)
   intro x
   have Hent :
       iprop(∀ (x : X),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src x) i_tgt) ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src x) i_tgt :=
     forall_elim x
   exact Hent fmr WF SIM
@@ -732,22 +731,22 @@ theorem isim_take_src_fspec
     (k_src : FSpec.{g} «Σ» (fspec_to_rel fsp) -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (x : fsp.«meta»),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt
         (k_src (FSpec_mk (fsp.precond x) (fsp.postcond x)
           (fspec_to_rel_satisfy fsp x))) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_take_src (X := FSpec.{g} «Σ» (fspec_to_rel fsp)) k_src)
       i_tgt := by
   have Hprem :
       iprop(∀ (x : fsp.«meta»),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt
           (k_src (FSpec_mk (fsp.precond x) (fsp.postcond x)
             (fspec_to_rel_satisfy fsp x))) i_tgt) ⊢
       iprop(∀ (x : FSpec.{g} «Σ» (fspec_to_rel fsp)),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src x) i_tgt) := by
     apply forall_intro
     intro x
@@ -765,7 +764,7 @@ theorem isim_take_src_fspec
           congr
         rw [hx]
         exact forall_elim m
-  exact Hprem.trans (isim_take_src (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_take_src (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist)
     (X := FSpec.{g} «Σ» (fspec_to_rel fsp))
     grel ps pt RR k_src i_tgt)
@@ -780,23 +779,23 @@ theorem isim_take_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : X -> itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (x : X),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt x)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_take_tgt (X := X) k_tgt) := by
   intro fmr WF SIM
   have SIM' :
       (iprop(∃ (x : X),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt x)) : iProp «Σ»).holds fmr :=
     SIM
   change (UPred.sExists (fun P : iProp «Σ» =>
       ∃ x : X,
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt x) = P)).holds fmr at SIM'
   rcases SIM' WF with ⟨P, ⟨x, hP⟩, HP⟩
   subst P
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_take_tgt True.intro ps pt
     fmr X x i_src k_tgt HP)
@@ -811,15 +810,15 @@ theorem isim_take_tgt_fspec
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : FSpec.{g} «Σ» (fspec_to_rel fsp) -> itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (x : fsp.«meta»),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src
         (k_tgt (FSpec_mk (fsp.precond x) (fsp.postcond x)
           (fspec_to_rel_satisfy fsp x)))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (msim_take_tgt (X := FSpec.{g} «Σ» (fspec_to_rel fsp)) k_tgt) := by
   iintro ⟨%x, H⟩
-  iapply (isim_take_tgt (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_take_tgt (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (X := FSpec.{g} «Σ» (fspec_to_rel fsp))
     grel ps pt RR i_src)
   iexists (FSpec_mk (fsp.precond x) (fsp.postcond x) (fspec_to_rel_satisfy fsp x))
@@ -835,23 +834,23 @@ theorem isim_choose_src
     (k_src : X -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (x : X),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src x) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_choose_src (X := X) k_src) i_tgt := by
   intro fmr WF SIM
   have SIM' :
       (iprop(∃ (x : X),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src x) i_tgt) : iProp «Σ»).holds fmr :=
     SIM
   change (UPred.sExists (fun P : iProp «Σ» =>
       ∃ x : X,
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src x) i_tgt = P)).holds fmr at SIM'
   rcases SIM' WF with ⟨P, ⟨x, hP⟩, HP⟩
   subst P
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_choose_src True.intro ps pt
     fmr X x k_src i_tgt HP)
@@ -866,16 +865,16 @@ theorem isim_choose_src_fspec
     (k_src : FSpec.{g} «Σ» (fspec_to_rel fsp) -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (x : fsp.«meta»),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt
         (k_src (FSpec_mk (fsp.precond x) (fsp.postcond x)
           (fspec_to_rel_satisfy fsp x))) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_choose_src (X := FSpec.{g} «Σ» (fspec_to_rel fsp)) k_src)
       i_tgt := by
   iintro ⟨%x, H⟩
-  iapply (isim_choose_src (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_choose_src (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (X := FSpec.{g} «Σ» (fspec_to_rel fsp))
     grel ps pt RR)
   iexists (FSpec_mk (fsp.precond x) (fsp.postcond x) (fspec_to_rel_satisfy fsp x))
@@ -891,21 +890,21 @@ theorem isim_choose_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : X -> itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (x : X),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt x)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_choose_tgt (X := X) k_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_choose_tgt True.intro ps pt
     fmr X i_src k_tgt ?_)
   intro x
   have Hent :
       iprop(∀ (x : X),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt x)) ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt x) :=
     forall_elim x
   exact Hent fmr WF SIM
@@ -920,21 +919,21 @@ theorem isim_choose_tgt_fspec
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : FSpec.{g} «Σ» (fspec_to_rel fsp) -> itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (x : fsp.«meta»),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src
         (k_tgt (FSpec_mk (fsp.precond x) (fsp.postcond x)
           (fspec_to_rel_satisfy fsp x)))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (msim_choose_tgt (X := FSpec.{g} «Σ» (fspec_to_rel fsp)) k_tgt) := by
   have Hprem :
       iprop(∀ (x : fsp.«meta»),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src
           (k_tgt (FSpec_mk (fsp.precond x) (fsp.postcond x)
             (fspec_to_rel_satisfy fsp x)))) ⊢
       iprop(∀ (x : FSpec.{g} «Σ» (fspec_to_rel fsp)),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt x)) := by
     apply forall_intro
     intro x
@@ -952,7 +951,7 @@ theorem isim_choose_tgt_fspec
           congr
         rw [hx]
         exact forall_elim m
-  exact Hprem.trans (isim_choose_tgt (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_choose_tgt (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist)
     (X := FSpec.{g} «Σ» (fspec_to_rel fsp))
     grel ps pt RR i_src k_tgt)
@@ -967,24 +966,24 @@ theorem isim_asm_src
     (k_src : Unit -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (_ : P),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src ()) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- assume (E := crisE.{g} «Σ») P ;; k_src u) i_tgt := by
   unfold assume
   simp only [itreeS.bind_bind, itreeS.bind_ret_l]
   have Hprem :
       iprop(∀ (_ : P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src ()) i_tgt) ⊢
       iprop(∀ (_ : EventProp.{g} P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src ()) i_tgt) := by
     apply forall_intro
     intro x
     exact forall_elim x.down.down
-  exact Hprem.trans (isim_take_src (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_take_src (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} P)
     grel ps pt RR (fun _ => k_src ()) i_tgt)
 
@@ -998,23 +997,23 @@ theorem isim_asm_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : Unit -> itree (crisE.{g} «Σ») Rt)
     (HP : P) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt ()) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (u <- assume (E := crisE.{g} «Σ») P ;; k_tgt u) := by
   unfold assume
   simp only [itreeS.bind_bind, itreeS.bind_ret_l]
   have Hprem :
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt ()) ⊢
       iprop(∃ (_ : EventProp.{g} P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt ())) := by
     iintro H
     iexists ULift.up (PLift.up HP)
     iexact H
-  exact Hprem.trans (isim_take_tgt (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_take_tgt (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} P)
     grel ps pt RR i_src (fun _ => k_tgt ()))
 
@@ -1027,23 +1026,23 @@ theorem isim_guar_src
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (k_src : Unit -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    iprop(⌜P⌝ ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(⌜P⌝ ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src ()) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- guarantee (E := crisE.{g} «Σ») P ;; k_src u) i_tgt := by
   unfold guarantee
   simp only [itreeS.bind_bind, itreeS.bind_ret_l]
   have Hprem :
-      iprop(⌜P⌝ ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(⌜P⌝ ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src ()) i_tgt) ⊢
       iprop(∃ (_ : EventProp.{g} P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt (k_src ()) i_tgt) := by
     iintro ⟨%HP, H⟩
     iexists ULift.up (PLift.up HP)
     iexact H
-  exact Hprem.trans (isim_choose_src (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_choose_src (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} P)
     grel ps pt RR (fun _ => k_src ()) i_tgt)
 
@@ -1057,24 +1056,24 @@ theorem isim_guar_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : Unit -> itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (_ : P),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt ())) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (u <- guarantee (E := crisE.{g} «Σ») P ;; k_tgt u) := by
   unfold guarantee
   simp only [itreeS.bind_bind, itreeS.bind_ret_l]
   have Hprem :
       iprop(∀ (_ : P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt ())) ⊢
       iprop(∀ (_ : EventProp.{g} P),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src (k_tgt ())) := by
     apply forall_intro
     intro x
     exact forall_elim x.down.down
-  exact Hprem.trans (isim_choose_tgt (ctx := ctx) (fl_src := fl_src)
+  exact Hprem.trans (isim_choose_tgt (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} P)
     grel ps pt RR i_src (fun _ => k_tgt ()))
 
@@ -1088,26 +1087,26 @@ theorem isim_sput_src
     (k_src : EventUnit.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop((k ↦src v) ∗
-      ((k ↦src v') -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦src v') -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_sput_src k v' k_src) i_tgt := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦src v') -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦src v') -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt)
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sput_src True.intro ps pt fmr FMR
     k_src i_tgt k v v' (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src PUnit.unit) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src PUnit.unit) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1127,26 +1126,26 @@ theorem isim_sput_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt) :
     iprop((k ↦tgt v) ∗
-      ((k ↦tgt v') -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦tgt v') -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_sput_tgt k v' k_tgt) := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦tgt v') -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦tgt v') -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit))
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sput_tgt True.intro ps pt fmr FMR
     i_src k_tgt k v v' (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt PUnit.unit)
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt PUnit.unit)
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1166,26 +1165,26 @@ theorem isim_sget_src
     (k_src : Any.t.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop((k ↦src v) ∗
-      ((k ↦src v) -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦src v) -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src v) i_tgt)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_sget_src k k_src) i_tgt := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦src v) -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦src v) -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR true pt (k_src v) i_tgt)
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sget_src True.intro ps pt fmr FMR
     k_src i_tgt k v (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src v) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src v) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src v) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1205,26 +1204,26 @@ theorem isim_sget_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : Any.t.{g} -> itree (crisE.{g} «Σ») Rt) :
     iprop((k ↦tgt v) ∗
-      ((k ↦tgt v) -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦tgt v) -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt v))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_sget_tgt k k_tgt) := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦tgt v) -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦tgt v) -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt v))
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sget_tgt True.intro ps pt fmr FMR
     i_src k_tgt k v (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt v)
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt v)) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt v)
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1244,26 +1243,26 @@ theorem isim_sput_src_uninit
     (k_src : EventUnit.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(uninit_src k ∗
-      ((k ↦src v') -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦src v') -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_sput_src k v' k_src) i_tgt := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦src v') -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦src v') -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt)
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sput_src_uninit True.intro ps pt fmr FMR
     k_src i_tgt k v' (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src PUnit.unit) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src PUnit.unit) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1283,26 +1282,26 @@ theorem isim_sput_tgt_uninit
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt) :
     iprop(uninit_tgt k ∗
-      ((k ↦tgt v') -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((k ↦tgt v') -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_sput_tgt k v' k_tgt) := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let FMR : iProp «Σ» :=
-    iprop((k ↦tgt v') -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop((k ↦tgt v') -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit))
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sput_tgt_uninit True.intro ps pt fmr FMR
     i_src k_tgt k v' (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt PUnit.unit)
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt PUnit.unit)
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1323,28 +1322,28 @@ theorem isim_sget_src_uninit
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(uninit_src k ∗
       (uninit_src k -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true pt
           (k_src (Any.upcast (T := ULift.{g,0} Unit) (ULift.up ()))) i_tgt)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_sget_src k k_src) i_tgt := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let unitAny : Any.t.{g} := Any.upcast (T := ULift.{g,0} Unit) (ULift.up ())
   let FMR : iProp «Σ» :=
-    iprop(uninit_src k -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop(uninit_src k -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR true pt (k_src unitAny) i_tgt)
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sget_src_uninit True.intro ps pt fmr FMR
     k_src i_tgt k (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src unitAny) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src unitAny) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src unitAny) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1365,28 +1364,28 @@ theorem isim_sget_tgt_uninit
     (k_tgt : Any.t.{g} -> itree (crisE.{g} «Σ») Rt) :
     iprop(uninit_tgt k ∗
       (uninit_tgt k -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_src
           (k_tgt (Any.upcast (T := ULift.{g,0} Unit) (ULift.up ()))))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_sget_tgt k k_tgt) := by
   apply entails_pointwise
   intro fmr WF Hx
   apply Own_general_completeness
   let unitAny : Any.t.{g} := Any.upcast (T := ULift.{g,0} Unit) (ULift.up ())
   let FMR : iProp «Σ» :=
-    iprop(uninit_tgt k -∗ isim (ctx := ctx) (fl_src := fl_src)
+    iprop(uninit_tgt k -∗ isim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt unitAny))
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_sget_tgt_uninit True.intro ps pt fmr FMR
     i_src k_tgt k (Hx.trans BIUpdate.intro) ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt unitAny)
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt unitAny)) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt unitAny)
   · iintro Hown
     imod NEW $$ Hown with ⟨Hnew, Hcont⟩
@@ -1405,25 +1404,25 @@ theorem isim_assume_src
     (iP : iProp «Σ»)
     (k_src : EventUnit.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    iprop(iP -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(iP -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_assume_src iP k_src) i_tgt := by
   intro fmr WF H
   have HWand : (Own fmr : iProp «Σ») ⊢
-      iprop(iP -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(iP -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) :=
     Own_general_completeness H
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_assume_src True.intro ps pt
     fmr iP k_src i_tgt (Own fmr) BIUpdate.intro ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src PUnit.unit) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src PUnit.unit) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨HP, HF⟩
@@ -1443,25 +1442,25 @@ theorem isim_assume_res_src
     (a : GRAUR «Σ»)
     (k_src : EventUnit.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    iprop(Own a -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(Own a -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_assume_res_src a k_src) i_tgt := by
   intro fmr WF H
   have HWand : (Own fmr : iProp «Σ») ⊢
-      iprop(Own a -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(Own a -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) :=
     Own_general_completeness H
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_assume_res_src True.intro ps pt
     fmr a k_src i_tgt (Own fmr) BIUpdate.intro ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src PUnit.unit) i_tgt
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src PUnit.unit) i_tgt
   · iintro Hown
     imod NEW $$ Hown with ⟨HA, HF⟩
@@ -1481,24 +1480,24 @@ theorem isim_assume_tgt
     (iP : iProp «Σ»)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt) :
-    iprop(iP ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(iP ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_assume_tgt iP k_tgt) := by
   intro fmr WF H
-  let SIM : iProp «Σ» := isim (ctx := ctx) (fl_src := fl_src)
+  let SIM : iProp «Σ» := isim (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)
   have HCUR : (Own fmr : iProp «Σ») ⊢ iprop(|==> (iP ∗ SIM)) :=
     (Own_general_completeness H).trans BIUpdate.intro
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_assume_tgt True.intro ps pt
     fmr iP i_src k_tgt SIM HCUR ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt PUnit.unit)
     iprop(|==> SIM) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt PUnit.unit)
   · exact NEW
   · intro Rs Rt RR ps pt i_src i_tgt fmr h
@@ -1513,24 +1512,24 @@ theorem isim_assume_res_tgt
     (a : GRAUR «Σ»)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt) :
-    iprop(Own a ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(Own a ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_assume_res_tgt a k_tgt) := by
   intro fmr WF H
-  let SIM : iProp «Σ» := isim (ctx := ctx) (fl_src := fl_src)
+  let SIM : iProp «Σ» := isim (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)
   have HCUR : (Own fmr : iProp «Σ») ⊢ iprop(|==> (Own a ∗ SIM)) :=
     (Own_general_completeness H).trans BIUpdate.intro
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_assume_res_tgt True.intro ps pt
     fmr a i_src k_tgt SIM HCUR ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt PUnit.unit)
     iprop(|==> SIM) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt PUnit.unit)
   · exact NEW
   · intro Rs Rt RR ps pt i_src i_tgt fmr h
@@ -1545,24 +1544,24 @@ theorem isim_guarantee_src
     (iP : iProp «Σ»)
     (k_src : EventUnit.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    iprop(iP ∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(iP ∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_guarantee_src iP k_src) i_tgt := by
   intro fmr WF H
-  let SIM : iProp «Σ» := isim (ctx := ctx) (fl_src := fl_src)
+  let SIM : iProp «Σ» := isim (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) grel RR true pt (k_src PUnit.unit) i_tgt
   have HCUR : (Own fmr : iProp «Σ») ⊢ iprop(|==> (iP ∗ SIM)) :=
     (Own_general_completeness H).trans BIUpdate.intro
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_guarantee_src True.intro ps pt
     fmr iP k_src i_tgt SIM HCUR ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) true pt RR (k_src PUnit.unit) i_tgt
     iprop(|==> SIM) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel true pt RR (k_src PUnit.unit) i_tgt
   · exact NEW
   · intro Rs Rt RR ps pt i_src i_tgt fmr h
@@ -1577,25 +1576,25 @@ theorem isim_guarantee_tgt
     (iP : iProp «Σ»)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt) :
-    iprop(iP -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(iP -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src (msim_guarantee_tgt iP k_tgt) := by
   intro fmr WF H
   have HWand : (Own fmr : iProp «Σ») ⊢
-      iprop(iP -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(iP -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) :=
     Own_general_completeness H
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_guarantee_tgt True.intro ps pt
     fmr iP i_src k_tgt (Own fmr) BIUpdate.intro ?_)
   intro fmr0 WF0 NEW
-  apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel (iunlift grel) ps true RR i_src (k_tgt PUnit.unit)
-    iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src (k_tgt PUnit.unit)) fmr0
-  · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR i_src (k_tgt PUnit.unit)
   · iintro Hown
     imod NEW $$ Hown with ⟨HP, HF⟩
@@ -1615,13 +1614,13 @@ theorem isim_triggerUB_src
     (X : Type u)
     (k_src : X -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (x <- triggerUB (E := crisE.{g} «Σ») (A := X) ;; k_src x)
       i_tgt := by
   unfold triggerUB unwrapU impossibleU
   simp only [itreeS.bind_bind]
-  refine BIBase.Entails.trans ?_ (isim_take_src (ctx := ctx) (fl_src := fl_src)
+  refine BIBase.Entails.trans ?_ (isim_take_src (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} False) grel ps pt RR _ i_tgt)
   exact BI.forall_intro fun h => False.elim h.down.down
 
@@ -1632,11 +1631,11 @@ theorem isim_triggerUB_src_trigger
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (ps pt : Bool)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (triggerUB (E := crisE.{g} «Σ») (A := Rs)) i_tgt := by
   rw [← itreeS.bind_ret_r (triggerUB (E := crisE.{g} «Σ») (A := Rs))]
-  exact isim_triggerUB_src (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  exact isim_triggerUB_src (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel RR ps pt Rs
     (fun x => Ret (E := crisE.{g} «Σ») x) i_tgt
 
@@ -1649,12 +1648,12 @@ theorem isim_triggerNB_tgt
     (X : Type u)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : X -> itree (crisE.{g} «Σ») Rt) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (x <- triggerNB (E := crisE.{g} «Σ») (A := X) ;; k_tgt x) := by
   unfold triggerNB unwrapN impossibleN
   simp only [itreeS.bind_bind]
-  refine BIBase.Entails.trans ?_ (isim_choose_tgt (ctx := ctx) (fl_src := fl_src)
+  refine BIBase.Entails.trans ?_ (isim_choose_tgt (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (X := EventProp.{g} False) grel ps pt RR i_src _)
   exact BI.forall_intro fun h => False.elim h.down.down
 
@@ -1665,11 +1664,11 @@ theorem isim_triggerNB_trigger
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (ps pt : Bool)
     (i_src : itree (crisE.{g} «Σ») Rs) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (triggerNB (E := crisE.{g} «Σ») (A := Rt)) := by
   rw [← itreeS.bind_ret_r (triggerNB (E := crisE.{g} «Σ») (A := Rt))]
-  exact isim_triggerNB_tgt (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  exact isim_triggerNB_tgt (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel RR ps pt Rt i_src
     (fun x => Ret (E := crisE.{g} «Σ») x)
 
@@ -1683,9 +1682,9 @@ theorem isim_unwrapU_src
     (k_src : X -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∀ x', ⌜x = some x'⌝ -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt (k_src x') i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (x' <- unwrapU (E := crisE.{g} «Σ») x ;; k_src x') i_tgt := by
   cases x with
@@ -1697,7 +1696,7 @@ theorem isim_unwrapU_src
       rfl
   | none =>
       simp [unwrapU]
-      exact BI.Affine.affine.trans (isim_triggerUB_src (ctx := ctx) (fl_src := fl_src)
+      exact BI.Affine.affine.trans (isim_triggerUB_src (fl_src := fl_src)
         (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt X k_src i_tgt)
 
 @[rocq_alias isim_unwrapN_src]
@@ -1710,9 +1709,9 @@ theorem isim_unwrapN_src
     (k_src : X -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ x', ⌜x = some x'⌝ ∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt (k_src x') i_tgt) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (x' <- unwrapN (E := crisE.{g} «Σ») x ;; k_src x') i_tgt := by
   cases x with
@@ -1735,9 +1734,9 @@ theorem isim_unwrapU_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : X -> itree (crisE.{g} «Σ») Rt) :
     iprop(∃ x', ⌜x = some x'⌝ ∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt i_src (k_tgt x')) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (x' <- unwrapU (E := crisE.{g} «Σ») x ;; k_tgt x') := by
   cases x with
@@ -1760,9 +1759,9 @@ theorem isim_unwrapN_tgt
     (i_src : itree (crisE.{g} «Σ») Rs)
     (k_tgt : X -> itree (crisE.{g} «Σ») Rt) :
     iprop(∀ x', ⌜x = some x'⌝ -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps pt i_src (k_tgt x')) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (x' <- unwrapN (E := crisE.{g} «Σ») x ;; k_tgt x') := by
   cases x with
@@ -1774,7 +1773,7 @@ theorem isim_unwrapN_tgt
       rfl
   | none =>
       simp [unwrapN]
-      exact BI.Affine.affine.trans (isim_triggerNB_tgt (ctx := ctx) (fl_src := fl_src)
+      exact BI.Affine.affine.trans (isim_triggerNB_tgt (fl_src := fl_src)
         (fl_tgt := fl_tgt) (Ist := Ist) grel RR ps pt X i_src k_tgt)
 
 @[rocq_alias isim_call]
@@ -1788,23 +1787,23 @@ theorem isim_call
     (fn : String) (varg : Any.t.{g}) :
     iprop(Ist ∗
       (∀ vret, Ist -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_call_src (fn := fn) (varg := varg) k_src)
       (msim_call_tgt (fn := fn) (varg := varg) k_tgt) := by
   intro fmrc WF H
   let CONT : iProp «Σ» :=
     iprop(∀ vret, Ist -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret))
   have Hsep : (UPred.sep Ist CONT).holds fmrc := H
   rw [UPred.sep_apply] at Hsep
   rcases Hsep WF with ⟨fist, fcont, hfmrc, HIst, HCONT⟩
   have HCONTent : (Own fcont : iProp «Σ») ⊢ CONT :=
     Own_general_completeness HCONT
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_call True.intro ps pt
     fmrc fn varg k_src k_tgt (Own fcont) ?_ ?_)
@@ -1816,16 +1815,16 @@ theorem isim_call
       iexact Hfist
     · iexact Hcont
   · intro vret fmr0 WF0 INV
-    apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (iunlift grel) true true RR
       (k_src vret) (k_tgt vret)
-      iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret)) fmr0
-    · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel true true RR (k_src vret) (k_tgt vret)
     · have HCONTspec : (Own fcont : iProp «Σ») ⊢
           iprop(Ist -∗
-            isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            isim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) grel RR true true (k_src vret) (k_tgt vret)) := by
         exact HCONTent.trans (forall_elim vret)
       iintro Hown
@@ -1847,15 +1846,15 @@ theorem isim_inline_src
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (f : fbody.{g} «Σ»)
     (fn : String) (varg : Any.t.{g})
-    (FIND : PartialMap.get? fl_src (fname.funid fn) = some (some f)) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (FIND : PartialMap.get? fl_src (fname.funid fn) = some f) :
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true pt
       (ret <- f varg ;; Tau (k_src ret)) i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_call_src (fn := fn) (varg := varg) k_src) i_tgt := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_inline_src True.intro ps pt
     fmr fn f varg k_src i_tgt FIND SIM)
@@ -1870,15 +1869,15 @@ theorem isim_inline_tgt
     (k_tgt : Any.t.{g} -> itree (crisE.{g} «Σ») Rt)
     (f : fbody.{g} «Σ»)
     (fn : String) (varg : Any.t.{g})
-    (FIND : PartialMap.get? fl_tgt (fname.funid fn) = some (some f)) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (FIND : PartialMap.get? fl_tgt (fname.funid fn) = some f) :
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps true i_src
       (ret <- f varg ;; Tau (k_tgt ret)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src
       (msim_call_tgt (fn := fn) (varg := varg) k_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_inline_tgt True.intro ps pt
     fmr fn f varg i_src k_tgt FIND SIM)
@@ -1893,23 +1892,23 @@ theorem isim_spawn
     (k_tgt : EventNat.{g} -> itree (crisE.{g} «Σ») Rt)
     (fn : String) (arg : Any.t.{g}) :
     iprop(∀ (tid : EventNat.{g}),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_spawn_src (fn := fn) (varg := arg) k_src)
       (msim_spawn_tgt (fn := fn) (varg := arg) k_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_spawn True.intro ps pt
     fmr fn arg k_src k_tgt ?_)
   intro tid
   have Hent :
       iprop(∀ (tid : EventNat.{g}),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid)) ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid) :=
     forall_elim tid
   exact Hent fmr WF SIM
@@ -1924,23 +1923,23 @@ theorem isim_yield
     (k_tgt : EventUnit.{g} -> itree (crisE.{g} «Σ») Rt)
     (tid : Nat) :
     iprop(Ist ∗ (Ist -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src PUnit.unit) (k_tgt PUnit.unit))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_yield_src (tid := tid) k_src)
       (msim_yield_tgt (tid := tid) k_tgt) := by
   intro fmrc WF H
   let CONT : iProp «Σ» :=
     iprop(Ist -∗
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src PUnit.unit) (k_tgt PUnit.unit))
   have Hsep : (UPred.sep Ist CONT).holds fmrc := H
   rw [UPred.sep_apply] at Hsep
   rcases Hsep WF with ⟨fist, fcont, hfmrc, HIst, HCONT⟩
   have HCONTent : (Own fcont : iProp «Σ») ⊢ CONT :=
     Own_general_completeness HCONT
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_yield True.intro ps pt
     fmrc tid k_src k_tgt (Own fcont) ?_ ?_)
@@ -1952,12 +1951,12 @@ theorem isim_yield
       iexact Hfist
     · iexact Hcont
   · intro fmr0 WF0 INV
-    apply isim_init (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    apply isim_init (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (iunlift grel) true true RR
       (k_src PUnit.unit) (k_tgt PUnit.unit)
-      iprop(|==> isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      iprop(|==> isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src PUnit.unit) (k_tgt PUnit.unit)) fmr0
-    · exact isim_upd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · exact isim_upd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel true true RR (k_src PUnit.unit) (k_tgt PUnit.unit)
     · iintro Hown
       imod INV $$ Hown with ⟨HIst, Hcont⟩
@@ -1977,21 +1976,21 @@ theorem isim_gettid
     (k_src : EventNat.{g} -> itree (crisE.{g} «Σ») Rs)
     (k_tgt : EventNat.{g} -> itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (tid : EventNat.{g}),
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt (msim_gettid_src k_src) (msim_gettid_tgt k_tgt) := by
   intro fmr WF SIM
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   refine hsupd_incl _ _ (_msim'.msim_gettid True.intro ps pt
     fmr k_src k_tgt ?_)
   intro tid
   have Hent :
       iprop(∀ (tid : EventNat.{g}),
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid)) ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true true (k_src tid) (k_tgt tid) :=
     forall_elim tid
   exact Hent fmr WF SIM
@@ -2005,16 +2004,15 @@ theorem isim_call_none
     (k_src : Any.t.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (fn : String) (varg : Any.t.{g})
-    (CLOSED : ctx = contextuality.closed)
-    (FIND : (PartialMap.get? fl_src (fname.funid fn)).join = none) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (FIND : PartialMap.get? fl_src (fname.funid fn) = none) :
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_call_src (fn := fn) (varg := varg) k_src) i_tgt := by
   intro fmr WF _
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_call_none True.intro ps pt
-    fmr fn varg k_src i_tgt CLOSED FIND)
+    fmr fn varg k_src i_tgt FIND)
 
 @[rocq_alias isim_spawn_none]
 theorem isim_spawn_none
@@ -2025,16 +2023,15 @@ theorem isim_spawn_none
     (k_src : EventNat.{g} -> itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (fn : String) (varg : Any.t.{g})
-    (CLOSED : ctx = contextuality.closed)
-    (FIND : (PartialMap.get? fl_src (fname.funid fn)).join = none) :
-    ⊢@{iProp «Σ»} isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (FIND : PartialMap.get? fl_src (fname.funid fn) = none) :
+    ⊢@{iProp «Σ»} isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (msim_spawn_src (fn := fn) (varg := varg) k_src) i_tgt := by
   intro fmr WF _
-  guclo (msimC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msimC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact hsupd_incl _ _ (_msim'.msim_spawn_none True.intro ps pt
-    fmr fn varg k_src i_tgt CLOSED FIND)
+    fmr fn varg k_src i_tgt FIND)
 
 @[rocq_alias isim_progress]
 theorem isim_progress
@@ -2044,20 +2041,20 @@ theorem isim_progress
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
     grel Rs Rt RR false false i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR true true i_src i_tgt := by
   intro fmr WF SIM
   have Hbase : iunlift grel Rs Rt RR false false i_src i_tgt fmr :=
     iunlift.unlift_intro WF ((Own_general_completeness SIM).trans BIUpdate.intro)
   have Hprog :
       gpaco8
-        (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-        (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+        (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist)))
         (iunlift grel) (iunlift grel) Rs Rt RR false false i_src i_tgt fmr := by
     gbase
     exact Hbase
-  exact msim_progress_flag (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  exact msim_progress_flag (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) RR Bot8 (iunlift grel) i_src i_tgt fmr Hprog
 
 @[rocq_alias isim_flag_mon]
@@ -2070,12 +2067,12 @@ theorem isim_flag_mon
     (ps pt ps' pt' : Bool)
     (PSLE : ps' = true -> ps = true)
     (PTLE : pt' = true -> pt = true) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps' pt' i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt := by
   intro fmr WF SIM
-  guclo (msim_flagC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_flagC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact msim_flagC.msim_flagC_intro ps' ps pt' pt i_src i_tgt
     fmr SIM PSLE PTLE
@@ -2088,12 +2085,12 @@ theorem isim_reset
     (ps pt : Bool)
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt) :
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR false false i_src i_tgt ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_src i_tgt := by
   intro fmr WF SIM
-  exact msim_flag_down (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  exact msim_flag_down (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) RR Bot8 (iunlift grel) ps pt i_src i_tgt fmr SIM
 
 @[rocq_alias isim_coind]
@@ -2110,9 +2107,9 @@ theorem isim_coind
         grel Rs Rt RR ps pt src tgt ⊢ g0 Rs Rt RR ps pt src tgt) →
       (∀ a, P a ⊢ g0 (RsA a) (RtA a) (RRA a) (psA a) (ptA a)
         (srcA a) (tgtA a)) →
-      ∀ a, P a ⊢ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ∀ a, P a ⊢ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) g0 (RRA a) (psA a) (ptA a) (srcA a) (tgtA a)) :
-    ∀ a, P a ⊢ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    ∀ a, P a ⊢ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel (RRA a) (psA a) (ptA a) (srcA a) (tgtA a) := by
   let pack :
       {Rs : Type rs} → {Rt : Type rt} →
@@ -2122,19 +2119,19 @@ theorem isim_coind
           retr_type.{g,rs,rt} «Σ» p.1 p.2 × Bool × Bool ×
             itree (crisE.{g} «Σ») p.1 × itree (crisE.{g} «Σ») p.2) :=
     fun {Rs} {Rt} RR ps pt src tgt => ⟨(Rs, Rt), (RR, ps, pt, src, tgt)⟩
-  let gf := _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  let gf := _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   let clo := cpn8 gf
   let l : msim_rel.{g,rs,rt} «Σ» := fun Rs Rt RR ps pt src tgt res =>
     ∃ a, (iprop(|==> P a) : iProp «Σ»).holds res ∧
       pack RR ps pt src tgt = pack (RRA a) (psA a) (ptA a) (srcA a) (tgtA a)
   have Hcofix : l <8= gpaco8 gf clo Bot8 (iunlift grel) := by
     apply gpaco8_cofix gf clo
-      (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       Bot8 (iunlift grel) l
     intro rr INC CIH Rs Rt RR ps pt src tgt res HL
     rcases HL with ⟨a, HPupd, Hpack⟩
     cases Hpack
-    guclo (msim_updateC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    guclo (msim_updateC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
     refine msim_updateC.msim_updateC_intro (RRA a) (psA a) (ptA a) (srcA a)
       (tgtA a) res ?_
@@ -2153,7 +2150,7 @@ theorem isim_coind
             ⌜pack RR ps pt src tgt =
               pack (RRA a) (psA a) (ptA a) (srcA a) (tgtA a)⌝)
       have Hsim : (P a : iProp «Σ») ⊢
-          isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          isim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) g' (RRA a) (psA a) (ptA a) (srcA a) (tgtA a) := by
         apply COIND
         · intro Rs Rt RR ps pt src tgt
@@ -2172,7 +2169,7 @@ theorem isim_coind
           gpaco8 gf clo Bot8 (iunlift g') (RsA a) (RtA a) (RRA a) (psA a)
             (ptA a) (srcA a) (tgtA a) res' :=
         Own_general_soundness (a := res')
-          (P := isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          (P := isim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) g' (RRA a) (psA a) (ptA a) (srcA a) (tgtA a))
           WFres' ((Own_general_completeness Hunit.2).trans Hsim)
       refine gpaco8_mon Hsim'
@@ -2276,9 +2273,8 @@ universe g rs rt u
 
 variable {«Σ» : GRA.{g+1}}
 variable [stateGS «Σ»]
-variable (ctx : contextuality)
-variable (fl_src : GMap fname (Option (fbody.{g} «Σ»)))
-variable (fl_tgt : GMap fname (Option (fbody.{g} «Σ»)))
+variable (fl_src : GMap fname (fbody.{g} «Σ»))
+variable (fl_tgt : GMap fname (fbody.{g} «Σ»))
 variable (Ist : iProp «Σ»)
 
 abbrev real_update_spec
@@ -2320,9 +2316,9 @@ theorem isim_ru_src_advanced_general
     (i_t : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (I P : iProp «Σ»), I ∗ precise P ∗
       real_update_src_advanced_spec pp I P ∗
-      (I -∗ P -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (I -∗ P -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_s ()) i_t)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- RealUpdate pp ;; k_s u) i_t := by
   unfold RealUpdate
@@ -2333,7 +2329,7 @@ theorem isim_ru_src_advanced_general
       msim_guarantee_src (real_update_spec pp pr)
         (fun _ : EventUnit.{g} =>
           msim_assume_res_src pr (fun _ : EventUnit.{g} => k_s ()))
-  change _ ⊢ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  change _ ⊢ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel RR ps pt
     (msim_choose_src (X := EventResource.{g} «Σ») k_choose) i_t
   iintro ⟨%I, %P, HI, Hprec, Hsplit, Hsim⟩
@@ -2343,10 +2339,10 @@ theorem isim_ru_src_advanced_general
   apply entails_pointwise
   intro res _ Hres
   iintro Hown Hsplit Hsim #Hpre1 #Hpre2
-  iapply (isim_choose_src (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_choose_src (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (X := EventResource.{g} «Σ») grel ps pt RR)
   iexists (pr • res)
-  iapply (isim_guarantee_src (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_guarantee_src (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel true pt RR (real_update_spec pp (pr • res)))
   isplitl [Hown Hsplit]
   · iintro %pre %post %VS Hpre
@@ -2370,7 +2366,7 @@ theorem isim_ru_src_advanced_general
       · iexact Hpr
       · iexact Hown
     · iexact Hpost
-  · iapply (isim_assume_res_src (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  · iapply (isim_assume_res_src (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel true pt RR (pr • res))
     iintro HownAll
     ieval (rewrite [Own_op]) in HownAll
@@ -2392,13 +2388,13 @@ theorem isim_ru_src_advanced {X : Type u}
     (i_t : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ (I P : iProp «Σ»), I ∗ precise P ∗
       idx_real_update_src_advanced_spec pre post I P ∗
-      (I -∗ P -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (I -∗ P -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_s ()) i_t)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- RealUpdate (idx_to_rel pre post) ;; k_s u) i_t := by
   iintro ⟨%I, %P, HI, Hprec, Hsplit, Hsim⟩
-  iapply (isim_ru_src_advanced_general (ctx := ctx) (fl_src := fl_src)
+  iapply (isim_ru_src_advanced_general (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (pp := idx_to_rel pre post)
     grel ps pt RR k_s i_t)
   iexists I, P
@@ -2421,13 +2417,13 @@ theorem isim_ru_src_general
     (i_t : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ P : iProp «Σ», precise P ∗
       real_update_src_simple_spec pp P ∗
-      (P -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (P -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_s ()) i_t)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- RealUpdate pp ;; k_s u) i_t := by
   iintro ⟨%P, Hprec, Hsplit, Hsim⟩
-  iapply (isim_ru_src_advanced_general (ctx := ctx) (fl_src := fl_src)
+  iapply (isim_ru_src_advanced_general (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (pp := pp)
     grel ps pt RR k_s i_t)
   iexists iprop(True), P
@@ -2464,13 +2460,13 @@ theorem isim_ru_src {X : Type u}
     (i_t : itree (crisE.{g} «Σ») Rt) :
     iprop(∃ P : iProp «Σ», precise P ∗
       idx_real_update_src_simple_spec pre post P ∗
-      (P -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (P -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR true pt (k_s ()) i_t)) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt
       (u <- RealUpdate (idx_to_rel pre post) ;; k_s u) i_t := by
   iintro ⟨%P, Hprec, Hsplit, Hsim⟩
-  iapply (isim_ru_src_general (ctx := ctx) (fl_src := fl_src)
+  iapply (isim_ru_src_general (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (pp := idx_to_rel pre post)
     grel ps pt RR k_s i_t)
   iexists P
@@ -2493,10 +2489,10 @@ theorem isim_ru_tgt_general
     (k_t : Unit → itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (pr : GRAUR «Σ»),
       real_update_spec pp pr -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_s
           (msim_assume_res_tgt pr (fun _ : EventUnit.{g} => k_t ()))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_s
       (u <- RealUpdate pp ;; k_t u) := by
   unfold RealUpdate
@@ -2507,14 +2503,14 @@ theorem isim_ru_tgt_general
       msim_guarantee_tgt (real_update_spec pp pr)
         (fun _ : EventUnit.{g} =>
           msim_assume_res_tgt pr (fun _ : EventUnit.{g} => k_t ()))
-  change _ ⊢ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  change _ ⊢ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel RR ps pt i_s
     (msim_choose_tgt (X := EventResource.{g} «Σ») k_choose)
   refine (forall_intro (fun pr : EventResource.{g} «Σ» => ?_)).trans
-    (isim_choose_tgt (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (isim_choose_tgt (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (X := EventResource.{g} «Σ») grel ps pt RR i_s k_choose)
   refine Entails.trans ?_
-    (isim_guarantee_tgt (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (isim_guarantee_tgt (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel ps true RR (real_update_spec pp pr) i_s
       (fun _ : EventUnit.{g} =>
         msim_assume_res_tgt pr (fun _ : EventUnit.{g} => k_t ())))
@@ -2534,14 +2530,14 @@ theorem isim_ru_tgt {X : Type u}
     (k_t : Unit → itree (crisE.{g} «Σ») Rt) :
     iprop(∀ (pr : GRAUR «Σ»),
       idx_real_update_spec pre post pr -∗
-        isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        isim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) grel RR ps true i_s
             (msim_assume_res_tgt pr (fun _ : EventUnit.{g} => k_t ()))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_s
       (u <- RealUpdate (idx_to_rel pre post) ;; k_t u) := by
   iintro H
-  iapply (isim_ru_tgt_general (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_ru_tgt_general (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (pp := idx_to_rel pre post) grel ps pt RR i_s k_t)
   iintro %pr UPD
   ihave Hpr := H $$ %pr
@@ -2563,13 +2559,13 @@ theorem isim_ru_tgt_simple_general
     (i_s : itree (crisE.{g} «Σ») Rs)
     (k_t : Unit → itree (crisE.{g} «Σ») Rt) :
     iprop(∃ pre post : iProp «Σ», ⌜pp pre post⌝ ∗ pre ∗
-      (post -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (post -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_s (k_t ()))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_s
       (u <- RealUpdate pp ;; k_t u) := by
   iintro ⟨%pre, %post, %VS, Hpre, Hsim⟩
-  iapply (isim_ru_tgt_general (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_ru_tgt_general (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (pp := pp) grel ps pt RR i_s k_t)
   iintro %pr U
   ihave Upre := U $$ %pre %post
@@ -2579,7 +2575,7 @@ theorem isim_ru_tgt_simple_general
       exact VS
     · iexact Hpre
   imod Hupd with ⟨Hown, Hpost⟩
-  iapply (isim_assume_res_tgt (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  iapply (isim_assume_res_tgt (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) grel ps true RR pr)
   iframe
   iapply Hsim
@@ -2595,13 +2591,13 @@ theorem isim_ru_tgt_simple {X : Type u}
     (i_s : itree (crisE.{g} «Σ») Rs)
     (k_t : Unit → itree (crisE.{g} «Σ») Rt) :
     iprop(∃ x : X, pre x ∗
-      (post x -∗ isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (post x -∗ isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) grel RR ps true i_s (k_t ()))) ⊢
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) grel RR ps pt i_s
       (u <- RealUpdate (idx_to_rel pre post) ;; k_t u) := by
   iintro ⟨%x, Hpre, Hsim⟩
-  iapply (isim_ru_tgt_simple_general (ctx := ctx) (fl_src := fl_src)
+  iapply (isim_ru_tgt_simple_general (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) (pp := idx_to_rel pre post)
     grel ps pt RR i_s k_t)
   iexists pre x, post x
@@ -2625,14 +2621,14 @@ variable [stateGS «Σ»]
 
 @[rocq_alias isim_fsem]
 noncomputable def isim_fsem
-    (fl_src : GMap fname (Option (fbody.{g} «Σ»)))
-    (fl_tgt : GMap fname (Option (fbody.{g} «Σ»)))
-    (Ist : iProp «Σ») (ctx : contextuality)
+    (fl_src : GMap fname (fbody.{g} «Σ»))
+    (fl_tgt : GMap fname (fbody.{g} «Σ»))
+    (Ist : iProp «Σ»)
     (fs ft : fbody.{g} «Σ») : iProp «Σ» :=
   iprop(□ ∀ arg,
     Ist -∗
     winv (Γ := Γ) (α := α) (β := β) (∅, ∅) -∗
-    isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (ibot («Σ» := «Σ»)) (ist_with_eq Ist)
       false false (fs arg) (ft arg))
 
@@ -2640,8 +2636,31 @@ end FSEM
 
 @[rocq_alias sandbox_fnsemmap]
 noncomputable def sandbox_fnsemmap.{g} {«Σ» : GRA.{g+1}}
-    (fns : fnsemMap.{g} «Σ») : GMap fname (Option (fbody.{g} «Σ»)) :=
-  Std.ExtTreeMap.map (fun _ => Option.map SB.sandbox_body) fns
+    (fns : fnsemMap.{g} «Σ») : GMap fname (fbody.{g} «Σ») :=
+  Std.ExtTreeMap.filterMap (fun _ => Option.map SB.sandbox_body) fns
+
+@[simp, rocq_alias sandbox_fnsemmap_lookup]
+theorem sandbox_fnsemmap_lookup.{g} {«Σ» : GRA.{g+1}}
+    (fns : fnsemMap.{g} «Σ») (fn : fname) :
+    PartialMap.get? (sandbox_fnsemmap («Σ» := «Σ») fns) fn =
+      (PartialMap.get? fns fn).bind (Option.map SB.sandbox_body) := by
+  simp [sandbox_fnsemmap, PartialMap.get?]
+
+@[rocq_alias dom_sandbox_fnsemmap]
+theorem dom_sandbox_fnsemmap.{g} {«Σ» : GRA.{g+1}}
+    (fns : fnsemMap.{g} «Σ»)
+    (WF : FinMap.map_Forall (fun _ v => v.isSome = true) fns) :
+    FinMapDom.dom (sandbox_fnsemmap fns) = FinMapDom.dom fns := by
+  funext fn
+  apply propext
+  change (PartialMap.get? (sandbox_fnsemmap fns) fn).isSome ↔ (PartialMap.get? fns fn).isSome
+  rw [sandbox_fnsemmap_lookup]
+  cases LOOK : PartialMap.get? fns fn with
+  | none => simp
+  | some v =>
+    cases v with
+    | none => exact False.elim (by simpa using WF fn none LOOK)
+    | some f => simp
 
 @[rocq_alias fnsem_lookup_result_sandbox]
 instance fnsem_lookup_result_sandbox.{g} {«Σ» : GRA.{g+1}}
@@ -2649,23 +2668,62 @@ instance fnsem_lookup_result_sandbox.{g} {«Σ» : GRA.{g+1}}
     (result : Option (Option (mod_fnsem.{g} «Σ»)))
     [Hlookup : FnsemLookupResult (Mod.fnsems m) fn result] :
     FnsemLookupResult (sandbox_fnsemmap (Mod.fnsems m)) fn
-      (Option.map (Option.map SB.sandbox_body) result) where
+      (result.bind (Option.map SB.sandbox_body)) where
   fnsem_lookup_result_eq := by
-    rw [sandbox_fnsemmap]
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map]
-    change Option.map (Option.map SB.sandbox_body)
-      (PartialMap.get? (Mod.fnsems m) fn) =
-      Option.map (Option.map SB.sandbox_body) result
-    rw [Hlookup.fnsem_lookup_result_eq]
-
-@[simp, rocq_alias sandbox_fnsemmap_lookup]
-theorem sandbox_fnsemmap_lookup.{g} {«Σ» : GRA.{g+1}}
-    (fns : fnsemMap.{g} «Σ») (fn : fname) :
-    PartialMap.get? (sandbox_fnsemmap («Σ» := «Σ») fns) fn =
-      Option.map (Option.map SB.sandbox_body) (PartialMap.get? fns fn) := by
-  simp [sandbox_fnsemmap, PartialMap.get?, Std.ExtTreeMap.getElem?_map]
+    rw [sandbox_fnsemmap_lookup, Hlookup.fnsem_lookup_result_eq]
 
 namespace ISim
+
+section Extension
+variable {A : Type u}
+
+@[rocq_alias ISim.fnsem_ext]
+def fnsem_ext (ctx : contextuality) (fl fl' : GMap fname A) : Prop :=
+  match ctx with
+  | .open => fl ⊆ fl'
+  | .closed => fl = fl'
+
+@[rocq_alias ISim.fnsem_ext_open]
+theorem fnsem_ext_open (fl fl' : GMap fname A) :
+    fnsem_ext .open fl fl' ↔ fl ⊆ fl' := Iff.rfl
+
+@[rocq_alias ISim.fnsem_ext_closed]
+theorem fnsem_ext_closed (fl fl' : GMap fname A) :
+    fnsem_ext .closed fl fl' ↔ fl = fl' := Iff.rfl
+
+@[rocq_alias ISim.fnsem_ext_refl]
+theorem fnsem_ext_refl (ctx : contextuality) (fl : GMap fname A) :
+    fnsem_ext ctx fl fl := by
+  cases ctx
+  · exact fun _ _ h => h
+  · rfl
+
+@[rocq_alias ISim.fnsem_ext_subseteq]
+theorem fnsem_ext_subseteq (ctx : contextuality) (fl fl' : GMap fname A)
+    (EXT : fnsem_ext ctx fl fl') : fl ⊆ fl' := by
+  cases ctx with
+  | «open» => exact EXT
+  | closed =>
+    rw [← (fnsem_ext_closed _ _).mp EXT]
+
+@[rocq_alias ISim.fnsem_ext_lookup]
+theorem fnsem_ext_lookup (ctx : contextuality) (fl fl' : GMap fname A) (fn : fname)
+    (EXT : fnsem_ext ctx fl fl') (IN : fn ∈ FinMapDom.dom fl) :
+    PartialMap.get? fl' fn = PartialMap.get? fl fn := by
+  obtain ⟨f, LOOK⟩ := Option.isSome_iff_exists.mp (Iris.Std.elem_of_dom.mp IN)
+  rw [LOOK]
+  exact fnsem_ext_subseteq ctx fl fl' EXT fn f LOOK
+
+/-- A successful lookup is preserved by either kind of extension. -/
+theorem fnsem_ext_weaken {ctx : contextuality} {fl fl' : GMap fname A}
+    {fn : fname} {f : A} (EXT : fnsem_ext ctx fl fl')
+    (LOOK : PartialMap.get? fl fn = some f) :
+    PartialMap.get? fl' fn = some f :=
+  fnsem_ext_subseteq ctx fl fl' EXT fn f LOOK
+
+attribute [irreducible] fnsem_ext
+
+end Extension
 
 section ISim
 
@@ -2700,14 +2758,14 @@ noncomputable def sim_fun
     (Ks Kt : Mod.t.{g} «Σ»)
     (Ist : iProp «Σ»)
     (fn : fname) : iProp «Σ» :=
-  let fl_src := sandbox_fnsemmap (Mod.fnsems Ks)
-  let fl_tgt := sandbox_fnsemmap (Mod.fnsems Kt)
   iprop(⌜Mod.wf Ks⌝ →
     ⌜Mod.wf Kt⌝ →
-    ∀ fs, ⌜PartialMap.get? fl_src fn = some (some fs)⌝ →
-    ∃ ft, ⌜PartialMap.get? fl_tgt fn = some (some ft)⌝ ∧
+    ∀ fl_src, ⌜fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems Ks)) fl_src⌝ →
+    ∀ fl_tgt, ⌜fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems Kt)) fl_tgt⌝ →
+    ∀ fs, ⌜PartialMap.get? fl_src fn = some fs⌝ →
+    ∃ ft, ⌜PartialMap.get? fl_tgt fn = some ft⌝ ∧
       isim_fsem (Γ := Γ) (α := α) (β := β)
-        fl_src fl_tgt Ist ctx fs ft)
+        fl_src fl_tgt Ist fs ft)
 
 @[rocq_alias ISim.sim_funs]
 noncomputable def sim_funs

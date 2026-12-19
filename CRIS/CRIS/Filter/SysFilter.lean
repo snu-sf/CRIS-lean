@@ -742,8 +742,10 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
         simp [h]
   · iunfold ISim.sim_fun
     rename_i STATE Hwf fn Hfn
-    iintro %WFS %WFT %fs %Hfs
-    rw [sandbox_fnsemmap_lookup] at Hfs
+    iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+    rw [ISim.fnsem_ext_lookup _ _ _ fn EXTS (by
+      rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+      exact Hfn), sandbox_fnsemmap_lookup] at Hfs
     unfold filter Mod.fnsems at Hfs
     simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
     cases hlookup : (Mod.fnsems m)[fn]? with
@@ -767,6 +769,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
             iexists SB.sandbox_body (msk, bd)
             isplitl []
             · ipure_intro
+              apply ISim.fnsem_ext_weaken EXTT
               rw [sandbox_fnsemmap_lookup]
               change PartialMap.get? (Mod.fnsems m) fn = some (some (msk, bd))
                 at hlookup
@@ -782,8 +785,8 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
               clear hitr arg
               iapply (wsim_coind
                   (Γ := Γ) (α := α) (β := β)
-                (fl_s := sandbox_fnsemmap (Mod.fnsems (filter m)))
-                (fl_t := sandbox_fnsemmap (Mod.fnsems m))
+                (fl_s := fl_src)
+                (fl_t := fl_tgt)
                 (Ist := IstEq (STATE := STATE) m) (Ep := (∅, ∅))
                 (g := (ibot («Σ» := «Σ»)))
                 (A := FilterIntroState «Σ»)
@@ -1074,11 +1077,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     iunfold IstEq in IST
                                     unfold IstEq
                                     iapply (wsim_sput_eq (STATE := STATE)
-                                      (sandbox_fnsemmap
-                                        (Std.ExtTreeMap.map
-                                          (fun _ => Option.map filter_fnsem)
-                                          (Mod.fnsems m)))
-                                      (sandbox_fnsemmap (Mod.fnsems m))
+                                      fl_src fl_tgt
                                       (LawfulSet.ofList (Mod.scopes m) : GSet String) (∅, ∅) g0
                                       (ist_with_eq
                                         (state_eq
@@ -1143,11 +1142,7 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     iunfold IstEq in IST
                                     unfold IstEq
                                     iapply (wsim_sget_eq (STATE := STATE)
-                                      (sandbox_fnsemmap
-                                        (Std.ExtTreeMap.map
-                                          (fun _ => Option.map filter_fnsem)
-                                          (Mod.fnsems m)))
-                                      (sandbox_fnsemmap (Mod.fnsems m))
+                                      fl_src fl_tgt
                                       (LawfulSet.ofList (Mod.scopes m) : GSet String) (∅, ∅) g0
                                       (ist_with_eq
                                         (state_eq

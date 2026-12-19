@@ -769,7 +769,7 @@ local instance cProgNormS_bind_impossibleU
 @[rocq_alias wsim_spawn_f_src]
 theorem wsim_spawn_f_src.{rs, rt}
     (fn : String) (arg : SAny.t.{g}) (fsp : fspec.{g+1} «Σ») (Q : SchPost.{g} α)
-    (fl_s fl_t : GMap fname (Option (fbody.{g+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
     (Ist : iProp «Σ») (Es : CoPset)
     (grel : isim_rel.{g+1, rs, rt} «Σ») {R_s : Type rs} {R_t : Type rt}
     (RR : retr_type.{g+1, rs, rt} «Σ» R_s R_t) (p_s p_t : Bool)
@@ -888,7 +888,7 @@ theorem wsim_spawn_f_src.{rs, rt}
 theorem wsim_spawn_f_tgt.{rs, rt}
     (fn : String) (arg : SAny.t.{g}) (fsp : fspec.{g+1} «Σ»)
     (sp_user : specmap.{g+1} «Σ»)
-    (fl_s fl_t : GMap fname (Option (fbody.{g+1} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
     (Ist : iProp «Σ») (Es : CoPset)
     (grel : isim_rel.{g+1, rs, rt} «Σ») {R_s : Type rs} {R_t : Type rt}
     (RR : retr_type.{g+1, rs, rt} «Σ» R_s R_t) (p_s p_t : Bool)

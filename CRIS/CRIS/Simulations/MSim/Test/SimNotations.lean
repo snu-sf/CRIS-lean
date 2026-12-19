@@ -45,9 +45,8 @@ universe g rs rt
 
 variable {sigma : GRA.{g+1}}
 variable [stateGS sigma]
-variable (ctx : contextuality)
-variable (fls : GMap fname (Option (fbody.{g} sigma)))
-variable (flt : GMap fname (Option (fbody.{g} sigma)))
+variable (fls : GMap fname (fbody.{g} sigma))
+variable (flt : GMap fname (fbody.{g} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{g,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}
@@ -59,8 +58,7 @@ variable (P : iProp sigma)
 
 /-- trace: sigma : GRA
 inst✝ : stateGS sigma
-ctx : contextuality
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -71,7 +69,7 @@ iS : itree (crisE sigma) Rs
 iT : itree (crisE sigma) Rt
 P : iProp sigma
 ⊢ 
-  ∗H : isim ctx fls flt Ist grel RR ps pt iS iT
+  ∗H : isim fls flt Ist grel RR ps pt iS iT
   ⊢∗
   ⊢isim
   iS
@@ -80,9 +78,9 @@ P : iProp sigma
   { RR } -/
 #guard_msgs (whitespace := lax) in
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT) := by
   iintro H
   trace_state
@@ -90,8 +88,7 @@ example :
 
 /-- trace: sigma : GRA
 inst✝ : stateGS sigma
-ctx : contextuality
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -104,7 +101,7 @@ P : iProp sigma
 ⊢ 
   □HT : True
   ⊢□
-  ∗H : isim ctx fls flt Ist grel RR ps pt iS iT
+  ∗H : isim fls flt Ist grel RR ps pt iS iT
   ⊢∗
   ⊢isim
   iS
@@ -113,9 +110,9 @@ P : iProp sigma
   { RR } -/
 #guard_msgs (whitespace := lax) in
 example :
-    iprop(⌜True⌝ ∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(⌜True⌝ ∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT) := by
   iintro ⟨#HT, H⟩
   trace_state
@@ -123,8 +120,7 @@ example :
 
 /-- trace: sigma : GRA
 inst✝ : stateGS sigma
-ctx : contextuality
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -135,15 +131,15 @@ iS : itree (crisE sigma) Rs
 iT : itree (crisE sigma) Rt
 P : iProp sigma
 ⊢ 
-  ∗H : P ∗ isim ctx fls flt Ist grel RR ps pt iS iT
+  ∗H : P ∗ isim fls flt Ist grel RR ps pt iS iT
   ⊢∗
   ⊢isim
   P ∗ ISIM -/
 #guard_msgs in
 example :
-    iprop(P ∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P ∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT)) ⊢
-    iprop(P ∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P ∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT)) := by
   iintro H
   trace_state
@@ -151,8 +147,7 @@ example :
 
 /-- trace: sigma : GRA
 inst✝ : stateGS sigma
-ctx : contextuality
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -163,15 +158,15 @@ iS : itree (crisE sigma) Rs
 iT : itree (crisE sigma) Rt
 P : iProp sigma
 ⊢ 
-  ∗H : P -∗ isim ctx fls flt Ist grel RR ps pt iS iT
+  ∗H : P -∗ isim fls flt Ist grel RR ps pt iS iT
   ⊢∗
   ⊢isim
   P -∗ ISIM -/
 #guard_msgs in
 example :
-    iprop(P -∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P -∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT)) ⊢
-    iprop(P -∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P -∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (iT)) := by
   iintro H
   trace_state
@@ -189,8 +184,8 @@ variable {α : GAT.t.{2}} {β : GATIntp.t (iProp sigma) α} {τ : TypG.t.{2}}
 variable [subHG Γ sigma] [invGS Γ sigma α] [crisG Γ sigma α β τ]
 variable [stateGS sigma]
 
-variable (fls : GMap fname (Option (fbody.{1} sigma)))
-variable (flt : GMap fname (Option (fbody.{1} sigma)))
+variable (fls : GMap fname (fbody.{1} sigma))
+variable (flt : GMap fname (fbody.{1} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{1,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}
@@ -210,7 +205,7 @@ inst✝³ : subHG Γ sigma
 inst✝² : invGS Γ sigma α
 inst✝¹ : crisG Γ sigma α β τ
 inst✝ : stateGS sigma
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -250,7 +245,7 @@ inst✝³ : subHG Γ sigma
 inst✝² : invGS Γ sigma α
 inst✝¹ : crisG Γ sigma α β τ
 inst✝ : stateGS sigma
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -290,7 +285,7 @@ inst✝³ : subHG Γ sigma
 inst✝² : invGS Γ sigma α
 inst✝¹ : crisG Γ sigma α β τ
 inst✝ : stateGS sigma
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs
@@ -325,7 +320,7 @@ inst✝³ : subHG Γ sigma
 inst✝² : invGS Γ sigma α
 inst✝¹ : crisG Γ sigma α β τ
 inst✝ : stateGS sigma
-fls flt : GMap fname (Option (fbody sigma))
+fls flt : GMap fname (fbody sigma)
 Ist : iProp sigma
 grel : isim_rel sigma
 Rs : Type rs

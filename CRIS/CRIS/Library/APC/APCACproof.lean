@@ -50,11 +50,11 @@ private theorem is_Some_proj_spec.{u} {α : Type u} {mx : Option α}
 omit Γ α β τ hsub hinv hcris in
 private theorem find_body_dom_of_lookup
     {md : Mod.t.{g+1} «Σ»} {fn : String} {body : fbody.{g+1} «Σ»}
-    (Hlookup : find_body md fn = some (some body)) :
+    (Hlookup : find_body md fn = some body) :
     fname.funid fn ∈ FinMapDom.dom (Mod.fnsems md) := by
   change (PartialMap.get? (Mod.fnsems md) (fname.funid fn)).isSome = true
   change PartialMap.get? (sandbox_fnsemmap (Mod.fnsems md)) (fname.funid fn) =
-    some (some body) at Hlookup
+    some body at Hlookup
   rw [sandbox_fnsemmap_lookup] at Hlookup
   cases hget : PartialMap.get? (Mod.fnsems md) (fname.funid fn) with
   | none =>
@@ -65,11 +65,11 @@ private theorem find_body_dom_of_lookup
 omit Γ α β τ hsub hinv hcris in
 private theorem find_body_eq_sandbox_lookup
     {md : Mod.t.{g+1} «Σ»} {fn : String} {body : fbody.{g+1} «Σ»}
-    (Hlookup : find_body md fn = some (some body)) :
+    (Hlookup : find_body md fn = some body) :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems md)) (fname.funid fn) =
-      some (some body) := by
+      some body := by
   change PartialMap.get? (sandbox_fnsemmap (Mod.fnsems md)) (fname.funid fn) =
-    some (some body) at Hlookup
+    some body at Hlookup
   exact Hlookup
 
 private theorem PureIsPure_of_is_Some
@@ -78,8 +78,8 @@ private theorem PureIsPure_of_is_Some
         PartialMap.get? sp_pure.1 (fname.funid fn) = some fsp →
           ∃ msk : emask.{g+1} «Σ»,
             find_body md fn =
-              some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-                sp_a msk (some fsp))) ∧
+              some (pure_specbody (Γ := Γ) (α := α) (β := β)
+                sp_a msk (some fsp)) ∧
             (∀ arg : Any.t.{g+1},
               msk _ (subevent (E := callE.{g+1})
                 (F := crisE.{g+1} «Σ») Any.t.{g+1}
@@ -102,8 +102,8 @@ private theorem PureIsPure_of_is_Some
     (Hsome : is_Some (PartialMap.get? sp_pure.1 (fname.funid fn))) :
       ∃ msk : emask.{g+1} «Σ»,
         find_body md fn =
-          some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-            sp_a msk (some (is_Some_proj Hsome)))) ∧
+          some (pure_specbody (Γ := Γ) (α := α) (β := β)
+            sp_a msk (some (is_Some_proj Hsome))) ∧
         (∀ arg : Any.t.{g+1},
           msk _ (subevent (E := callE.{g+1})
             (F := crisE.{g+1} «Σ») Any.t.{g+1}
@@ -221,8 +221,8 @@ theorem simF_apc [STATE : stateGS «Σ»]
         PartialMap.get? sp_pure.1 (fname.funid fn) = some fsp →
           ∃ msk : emask.{g+1} «Σ»,
             find_body md fn =
-              some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-                sp_a msk (some fsp))) ∧
+              some (pure_specbody (Γ := Γ) (α := α) (β := β)
+                sp_a msk (some fsp)) ∧
             (∀ arg : Any.t.{g+1},
               msk _ (subevent (E := callE.{g+1})
                 (F := crisE.{g+1} «Σ») Any.t.{g+1}
@@ -247,7 +247,7 @@ theorem simF_apc [STATE : stateGS «Σ»]
       (IstFull md STATE) (fname.funid (fn_name APC.apc.{g})) := by
   letI : concGS «Σ» := crisG_conc (Γ := Γ) (α := α) (β := β) (τ := τ)
   cStartFunSim
-  rename_i WFS WFT arg
+  rename_i WFS WFT fl_src EXTS fl_tgt EXTT arg
   · unfold APCA.apc_body
     cNormS
     iapply wsim_take_src_fspec
@@ -375,8 +375,8 @@ theorem simF_apc [STATE : stateGS «Σ»]
                       (Mod.fnsems (APCAMod (Γ := Γ) (α := α) (β := β)
                         (τ := τ) sp_a sp_pure md)))
                     (fname.funid fnSel.down) =
-                      some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-                        sp_a msk (some fsp))) := by
+                      some (pure_specbody (Γ := Γ) (α := α) (β := β)
+                        sp_a msk (some fsp)) := by
                 have Hdom :
                     fname.funid fnSel.down ∈ FinMapDom.dom (Mod.fnsems md) := by
                   exact find_body_dom_of_lookup (Hlookup := Hlookup)
@@ -387,7 +387,7 @@ theorem simF_apc [STATE : stateGS «Σ»]
               iapply (wsim_inline_tgt
                 (f_t := pure_specbody (Γ := Γ) (α := α) (β := β)
                   sp_a msk (some fsp))
-                (FIND := HfindT))
+                (FIND := ISim.fnsem_ext_weaken EXTT HfindT))
               unfold pure_specbody SB.sandbox_body SModTr.trans_fnsem SModTr.HoareFun
               cNormT
               cNormT
@@ -473,7 +473,7 @@ theorem simF_apc [STATE : stateGS «Σ»]
                       (sandbox_fnsemmap
                         (Mod.fnsems (APCAMod (Γ := Γ) (α := α) (β := β)
                           (τ := τ) sp_a sp_pure md)))
-                      (fname.funid (fn_name APC.apc)) = some (some ftAPC) := by
+                      (fname.funid (fn_name APC.apc)) = some ftAPC := by
                   have HgetAPC :
                       PartialMap.get?
                         (Mod.fnsems
@@ -510,7 +510,7 @@ theorem simF_apc [STATE : stateGS «Σ»]
                   · exact WFT
                   · exact HdomAPC
                 iapply wsim_inline_tgt (f_t := ftAPC)
-                · exact HfindAPC
+                · exact ISim.fnsem_ext_weaken EXTT HfindAPC
                 dsimp only [ftAPC]
                 unfold SB.sandbox_body SMod.fnsem_to_mod SModTr.trans_fnsem
                   SModTr.HoareFun fsp_some
@@ -633,8 +633,8 @@ theorem sim
         PartialMap.get? sp_pure.1 (fname.funid fn) = some fsp →
           ∃ msk : emask.{g+1} «Σ»,
             find_body md fn =
-              some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-                sp_a msk (some fsp))) ∧
+              some (pure_specbody (Γ := Γ) (α := α) (β := β)
+                sp_a msk (some fsp)) ∧
             (∀ arg : Any.t.{g+1},
               msk _ (subevent (E := callE.{g+1})
                 (F := crisE.{g+1} «Σ») Any.t.{g+1}
@@ -703,8 +703,8 @@ theorem ctxr
         PartialMap.get? sp_pure.1 (fname.funid fn) = some fsp →
           ∃ msk : emask.{g+1} «Σ»,
             find_body md fn =
-              some (some (pure_specbody (Γ := Γ) (α := α) (β := β)
-                sp_a msk (some fsp))) ∧
+              some (pure_specbody (Γ := Γ) (α := α) (β := β)
+                sp_a msk (some fsp)) ∧
             (∀ arg : Any.t.{g+1},
               msk _ (subevent (E := callE.{g+1})
                 (F := crisE.{g+1} «Σ») Any.t.{g+1}

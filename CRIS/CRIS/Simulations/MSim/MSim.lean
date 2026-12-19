@@ -91,9 +91,8 @@ universe g rs rt
 
 variable {«Σ» : GRA.{g+1}}
 variable [stateGS «Σ»]
-variable (ctx : contextuality)
-variable (fl_src : GMap fname (Option (fbody.{g} «Σ»)))
-variable (fl_tgt : GMap fname (Option (fbody.{g} «Σ»)))
+variable (fl_src : GMap fname (fbody.{g} «Σ»))
+variable (fl_tgt : GMap fname (fbody.{g} «Σ»))
 variable (Ist : iProp «Σ»)
 
 def msim_call_src {R : Type r}
@@ -324,7 +323,7 @@ inductive _msim'
       (varg : Any.t.{g})
       (k_src : Any.t.{g} -> itree (crisE.{g} «Σ») Rs)
       (i_tgt : itree (crisE.{g} «Σ») Rt)
-      (FUN : PartialMap.get? fl_src (fname.funid fn) = some (some f))
+      (FUN : PartialMap.get? fl_src (fname.funid fn) = some f)
       (K : msimi true pt
         (ret <- f varg ;; Tau (k_src ret))
         i_tgt fmr) :
@@ -338,7 +337,7 @@ inductive _msim'
       (varg : Any.t.{g})
       (i_src : itree (crisE.{g} «Σ») Rs)
       (k_tgt : Any.t.{g} -> itree (crisE.{g} «Σ») Rt)
-      (FUN : PartialMap.get? fl_tgt (fname.funid fn) = some (some f))
+      (FUN : PartialMap.get? fl_tgt (fname.funid fn) = some f)
       (K : msimi ps true i_src
         (ret <- f varg ;; Tau (k_tgt ret)) fmr) :
       _msim' msimc RR msimi ps pt
@@ -625,8 +624,7 @@ inductive _msim'
       (fn : String) (varg : Any.t.{g})
       (k_src : Any.t.{g} -> itree (crisE.{g} «Σ») Rs)
       (i_tgt : itree (crisE.{g} «Σ») Rt)
-      (CLOSED : ctx = contextuality.closed)
-      (FUN : (PartialMap.get? fl_src (fname.funid fn)).join = none) :
+      (FUN : PartialMap.get? fl_src (fname.funid fn) = none) :
       _msim' msimc RR msimi ps pt
         (msim_call_src (fn := fn) (varg := varg) k_src)
         i_tgt fmr
@@ -636,8 +634,7 @@ inductive _msim'
       (fn : String) (varg : Any.t.{g})
       (k_src : EventNat.{g} -> itree (crisE.{g} «Σ») Rs)
       (i_tgt : itree (crisE.{g} «Σ») Rt)
-      (CLOSED : ctx = contextuality.closed)
-      (FUN : (PartialMap.get? fl_src (fname.funid fn)).join = none) :
+      (FUN : PartialMap.get? fl_src (fname.funid fn) = none) :
       _msim' msimc RR msimi ps pt
         (msim_spawn_src (fn := fn) (varg := varg) k_src)
         i_tgt fmr
@@ -659,27 +656,20 @@ inductive _msim
       {i_src : itree (crisE.{g} «Σ») Rs}
       {i_tgt : itree (crisE.{g} «Σ») Rt}
       {fmr : GRAUR «Σ»}
-      (fmr0 : ∀
-        (NODFS : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_src)
-        (NODFT : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_tgt),
-        ✓ fmr -> GRAUR «Σ»)
-      (IN : ∀ NODFS NODFT (WF : ✓ fmr),
-          _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      (fmr0 : ✓ fmr -> GRAUR «Σ»)
+      (IN : ∀ (WF : ✓ fmr),
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
             msim RR (_msim msim RR) ps pt i_src i_tgt
-            (fmr0 NODFS NODFT WF))
-      (UPD : ∀ NODFS NODFT (WF : ✓ fmr),
-          ((Own fmr : iProp «Σ») ⊢ iprop(|==> Own (fmr0 NODFS NODFT WF)))) :
+            (fmr0 WF))
+      (UPD : ∀ (WF : ✓ fmr),
+          ((Own fmr : iProp «Σ») ⊢ iprop(|==> Own (fmr0 WF)))) :
       _msim msim RR ps pt i_src i_tgt fmr
 
 @[rocq_alias msim]
 def msim {Rs : Type rs} {Rt : Type rt}
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt) :
     msim_type.{g,rs,rt} «Σ» Rs Rt :=
-  paco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) Bot8
+  paco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) Bot8
     Rs Rt RR
 
 theorem _msim_intro_hsupd
@@ -690,27 +680,20 @@ theorem _msim_intro_hsupd
     {i_src : itree (crisE.{g} «Σ») Rs}
     {i_tgt : itree (crisE.{g} «Σ») Rt}
     {fmr : GRAUR «Σ»}
-    (IN : ∀
-      (NODFS : FinMap.map_Forall
-        (fun _ (v : Option (fbody.{g} «Σ»)) =>
-          v.isSome = true) fl_src)
-      (NODFT : FinMap.map_Forall
-        (fun _ (v : Option (fbody.{g} «Σ»)) =>
-          v.isSome = true) fl_tgt),
-      hsupd
-        (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
-          r RR (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (IN : hsupd
+        (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+          r RR (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
             r RR) ps pt i_src i_tgt) fmr) :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt i_src i_tgt fmr := by
   classical
   refine _msim.msim_intro
-    (fmr0 := fun NODFS NODFT WF =>
-      Exists.choose (IN NODFS NODFT WF)) ?_ ?_
-  · intro NODFS NODFT WF
-    exact (Exists.choose_spec (IN NODFS NODFT WF)).1
-  · intro NODFS NODFT WF
-    exact (Exists.choose_spec (IN NODFS NODFT WF)).2
+    (fmr0 := fun WF =>
+      Exists.choose (IN WF)) ?_ ?_
+  · intro WF
+    exact (Exists.choose_spec (IN WF)).1
+  · intro WF
+    exact (Exists.choose_spec (IN WF)).2
 
 private theorem _msim_hsupd
     (r : msim_rel.{g,rs,rt} «Σ»)
@@ -720,24 +703,17 @@ private theorem _msim_hsupd
     (i_src : itree (crisE.{g} «Σ») Rs)
     (i_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (SIM : _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (SIM : _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt i_src i_tgt fmr) :
-    ∀
-      (NODFS : FinMap.map_Forall
-        (fun _ (v : Option (fbody.{g} «Σ»)) =>
-          v.isSome = true) fl_src)
-      (NODFT : FinMap.map_Forall
-        (fun _ (v : Option (fbody.{g} «Σ»)) =>
-          v.isSome = true) fl_tgt),
-      hsupd
-        (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
-          r RR (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    hsupd
+        (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+          r RR (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) r RR) ps pt i_src i_tgt) fmr := by
-  intro NODFS NODFT WF
+  intro WF
   cases SIM with
   | msim_intro fmr0 IN UPD =>
-      exact ⟨fmr0 NODFS NODFT WF, IN NODFS NODFT WF,
-        UPD NODFS NODFT WF⟩
+      exact ⟨fmr0 WF, IN WF,
+        UPD WF⟩
 
 @[rocq_alias _msim'_mon]
 theorem _msim'_mon
@@ -746,9 +722,9 @@ theorem _msim'_mon
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (s s' : msim_type.{g,rs,rt} «Σ» Rs Rt)
     (LEr : r <8= r') (LEs : s <5= s') :
-    _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR s <5=
-    _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r' RR s' := by
   intro ps pt i_src i_tgt fmr h
   cases h with
@@ -876,12 +852,12 @@ theorem _msim'_mon
       apply _msim'.msim_gettid MSIM_GETTID ps pt fmr k_src k_tgt
       intro tid
       exact LEs true true (k_src tid) (k_tgt tid) fmr (K tid)
-  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src i_tgt CLOSED FUN =>
+  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src i_tgt FUN =>
       exact _msim'.msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src i_tgt
-        CLOSED FUN
-  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src i_tgt CLOSED FUN =>
+        FUN
+  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src i_tgt FUN =>
       exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src i_tgt
-        CLOSED FUN
+        FUN
   | msim_progress MSIM_PROGRESS i_src i_tgt fmr SIM =>
       exact _msim'.msim_progress MSIM_PROGRESS i_src i_tgt fmr
         (LEr Rs Rt RR false false i_src i_tgt fmr SIM)
@@ -893,32 +869,25 @@ theorem _msim_tarski
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (P : msim_type.{g,rs,rt} «Σ» Rs Rt)
     (FIX : ∀ ps pt i_src i_tgt fmr,
-      (∀
-        (NODFS : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_src)
-        (NODFT : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_tgt),
-        hsupd
-          (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      (hsupd
+          (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
             r RR P ps pt i_src i_tgt) fmr) ->
       P ps pt i_src i_tgt fmr) :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5= P := by
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5= P := by
   intro ps pt i_src i_tgt fmr h
   refine _msim.rec
     (motive_1 := fun ps pt i_src i_tgt fmr _ => P ps pt i_src i_tgt fmr)
     (motive_2 := fun ps pt i_src i_tgt fmr _ =>
-      _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
         r RR P ps pt i_src i_tgt fmr)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     h
   · intro ps pt i_src i_tgt fmr fmr0 IN UPD IH
     apply FIX
-    intro NODFS NODFT WF
-    exact ⟨fmr0 NODFS NODFT WF, IH NODFS NODFT WF,
-      UPD NODFS NODFT WF⟩
+    intro WF
+    exact ⟨fmr0 WF, IH WF,
+      UPD WF⟩
   · intros; apply _msim'.msim_ret <;> assumption
   · intros; apply _msim'.msim_call <;> assumption
   · intros; apply _msim'.msim_io <;> assumption
@@ -953,28 +922,28 @@ theorem _msim_tarski
 
 @[rocq_alias _msim_mon, paco]
 theorem _msim_mon :
-    Monotone8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) := by
+    Monotone8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) := by
   intro Rs Rt RR ps pt sti_src sti_tgt fmr r r' h le
-  refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
     r RR
-    (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
+    (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
     ?_ ps pt sti_src sti_tgt fmr h
   intro ps pt sti_src sti_tgt fmr IN
   classical
   refine _msim.msim_intro
-    (fmr0 := fun NODFS NODFT WF =>
-      Exists.choose (IN NODFS NODFT WF)) ?_ ?_
-  · intro NODFS NODFT WF
-    exact (_msim'_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (fmr0 := fun WF =>
+      Exists.choose (IN WF)) ?_ ?_
+  · intro WF
+    exact (_msim'_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r r' RR
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r' RR)
       le (fun _ _ _ _ _ h => h)
       ps pt sti_src sti_tgt
-      (Exists.choose (IN NODFS NODFT WF))
-      (Exists.choose_spec (IN NODFS NODFT WF)).1)
-  · intro NODFS NODFT WF
-    exact (Exists.choose_spec (IN NODFS NODFT WF)).2
+      (Exists.choose (IN WF))
+      (Exists.choose_spec (IN WF)).1)
+  · intro WF
+    exact (Exists.choose_spec (IN WF)).2
 
 @[rocq_alias _msim_mon_auto]
 theorem _msim_mon_auto
@@ -985,12 +954,12 @@ theorem _msim_mon_auto
     (sti_src : itree (crisE.{g} «Σ») Rs)
     (sti_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (REL : _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (REL : _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt sti_src sti_tgt fmr)
     (LEr : r <8= r') :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r' RR ps pt sti_src sti_tgt fmr :=
-  _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
     Rs Rt RR ps pt sti_src sti_tgt fmr r r' REL LEr
 
 @[rocq_alias _msim_tarski_strong]
@@ -1000,41 +969,33 @@ theorem _msim_tarski_strong
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (P : msim_type.{g,rs,rt} «Σ» Rs Rt)
     (FIX : ∀ ps pt sti_src sti_tgt fmr,
-      (∀
-        (NODFS : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_src)
-        (NODFT : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_tgt),
-        hsupd
-          (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      (hsupd
+          (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
             r RR
-            ((P ∩₅ _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            ((P ∩₅ _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) r RR))
             ps pt sti_src sti_tgt) fmr) ->
       P ps pt sti_src sti_tgt fmr) :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5= P := by
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5= P := by
   have H :
-      _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5=
-        (P ∩₅ _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR) := by
-    refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR <5=
+        (P ∩₅ _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist) r RR) := by
+    refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r RR
-      (P ∩₅ _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (P ∩₅ _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) r RR) ?_
     intro ps pt sti_src sti_tgt fmr IN
     constructor
     · exact FIX ps pt sti_src sti_tgt fmr IN
-    · apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    · apply _msim_intro_hsupd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) r RR
-      intro NODFS NODFT
-      exact hsupd_mon _ _ _ (IN NODFS NODFT) (by
+      exact hsupd_mon _ _ _ IN (by
         intro fmr0 hrel
-        exact _msim'_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        exact _msim'_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) r r RR
-          (P ∩₅ _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          (P ∩₅ _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) r RR)
-          (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) r RR)
           (fun _ _ _ _ _ _ _ _ h => h)
           (fun _ _ _ _ _ h => h.2)
@@ -1051,17 +1012,17 @@ private theorem _msim'_flag_mon
     {st_src : itree (crisE.{g} «Σ») Rs}
     {st_tgt : itree (crisE.{g} «Σ») Rt}
     {fmr : GRAUR «Σ»}
-    (SIM : _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (SIM : _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR P ps pt st_src st_tgt fmr)
     (IH : ∀ ps pt st_src st_tgt fmr,
       P ps pt st_src st_tgt fmr ->
       ∀ ps' pt', (ps = true -> ps' = true) -> (pt = true -> pt' = true) ->
-        _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+        _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
           r RR ps' pt' st_src st_tgt fmr)
     (SRC : ps = true -> ps' = true)
     (TGT : pt = true -> pt' = true) :
-    _msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
-      r RR (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      r RR (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
         r RR) ps' pt' st_src st_tgt fmr := by
   cases SIM with
   | msim_ret MSIM_RET ps pt fmr v_src v_tgt «RET» =>
@@ -1211,12 +1172,12 @@ private theorem _msim'_flag_mon
       intro tid
       exact IH true true (k_src tid) (k_tgt tid) fmr (K tid)
         true true (by intro _; rfl) (by intro _; rfl)
-  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src i_tgt CLOSED FUN =>
+  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src i_tgt FUN =>
       exact _msim'.msim_call_none MSIM_CALL_NONE ps' pt' fmr fn varg
-        k_src st_tgt CLOSED FUN
-  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src i_tgt CLOSED FUN =>
+        k_src st_tgt FUN
+  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src i_tgt FUN =>
       exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps' pt' fmr fn varg
-        k_src st_tgt CLOSED FUN
+        k_src st_tgt FUN
   | msim_progress MSIM_PROGRESS st_src st_tgt fmr SIM =>
       have hsrc : ps' = true := SRC rfl
       have htgt : pt' = true := TGT rfl
@@ -1233,29 +1194,28 @@ theorem _msim_flag_mon
     (st_src : itree (crisE.{g} «Σ») Rs)
     (st_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (SIM : _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (SIM : _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt st_src st_tgt fmr)
     (LES : ps = true -> ps' = true)
     (LET : pt = true -> pt' = true) :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps' pt' st_src st_tgt fmr := by
   let P : msim_type.{g,rs,rt} «Σ» Rs Rt :=
     fun ps pt sti_src sti_tgt fmr =>
       ∀ ps' pt', (ps = true -> ps' = true) -> (pt = true -> pt' = true) ->
-        _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+        _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
           r RR ps' pt' sti_src sti_tgt fmr
   have H :
-      _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
         r RR <5= P := by
-    refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r RR P ?_
     intro ps0 pt0 sti_src0 sti_tgt0 fmr0 IN ps1 pt1 SRC TGT
-    apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    apply _msim_intro_hsupd (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r RR
-    intro NODFS NODFT
-    exact hsupd_mon _ _ _ (IN NODFS NODFT) (by
+    exact hsupd_mon _ _ _ IN (by
       intro fmr1 hstep
-      exact _msim'_flag_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      exact _msim'_flag_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) r RR P hstep
         (fun ps pt sti_src sti_tgt fmr hP ps' pt' SRC TGT => hP ps' pt' SRC TGT)
         SRC TGT)
@@ -1269,20 +1229,20 @@ theorem msim_flag_mon
     (st_src : itree (crisE.{g} «Σ») Rs)
     (st_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (SIM : msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (SIM : msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       RR ps pt st_src st_tgt fmr)
     (LES : ps = true -> ps' = true)
     (LET : pt = true -> pt' = true) :
-    msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       RR ps' pt' st_src st_tgt fmr := by
   let gf :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   have hstep :
       gf (upaco8 gf Bot8) RR ps' pt' st_src st_tgt fmr := by
-    exact _msim_flag_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    exact _msim_flag_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (upaco8 gf Bot8) RR ps pt ps' pt' st_src st_tgt fmr
       (paco8_unfold gf
-        (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
         Bot8 Rs Rt RR ps pt st_src st_tgt fmr SIM) LES LET
   exact paco8_fold gf Bot8 Rs Rt RR ps' pt' st_src st_tgt fmr hstep
 
@@ -1294,19 +1254,18 @@ theorem msim_progress_flag
     (st_src : itree (crisE.{g} «Σ») Rs)
     (st_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (SIM : gpaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (SIM : gpaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)))
       grel grel Rs Rt RR false false st_src st_tgt fmr) :
-    gpaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gpaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)))
       r grel Rs Rt RR true true st_src st_tgt fmr := by
   gstep
-  apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  apply _msim_intro_hsupd (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist)
-  intro NODFS NODFT
   exact hsupd_incl _ _ (_msim'.msim_progress True.intro st_src st_tgt fmr SIM)
 
 @[rocq_alias msimC]
@@ -1314,53 +1273,52 @@ def msimC (r : msim_rel.{g,rs,rt} «Σ») :
     msim_rel.{g,rs,rt} «Σ» :=
   fun Rs Rt RR ps pt sti_src sti_tgt fmr =>
     hsupd
-      (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+      (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
         r RR (r Rs Rt RR) ps pt sti_src sti_tgt) fmr
 
 @[rocq_alias msimC_mon, paco]
 theorem msimC_mon :
-    Monotone8 (msimC (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    Monotone8 (msimC (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist)) := by
   intro Rs Rt RR ps pt sti_src sti_tgt fmr r r' h LE
   exact hsupd_mon _ _ _ h (by
     intro fmr0 hstep
-    exact _msim'_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    exact _msim'_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r r' RR (r Rs Rt RR) (r' Rs Rt RR) LE
       (fun ps pt sti_src sti_tgt fmr h => LE Rs Rt RR ps pt sti_src sti_tgt fmr h)
       ps pt sti_src sti_tgt fmr0 hstep)
 
 @[rocq_alias msimC_spec]
 theorem msimC_spec :
-    (msimC (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (msimC (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) <9=
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) := by
   apply wrespect8_uclo
-  · exact _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  · exact _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   · refine ⟨?_, ?_⟩
-    · exact msimC_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    · exact msimC_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
     · intro l r LER GF Rs Rt RR ps pt sti_src sti_tgt fmr h
-      apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-        (Ist := Ist) (rclo8 (msimC (ctx := ctx) (fl_src := fl_src)
+      apply _msim_intro_hsupd (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (Ist := Ist) (rclo8 (msimC (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist)) r) RR
-      intro NODFS NODFT
       exact hsupd_mon _ _ _ h (by
         intro fmr0 hstep
-        exact _msim'_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-          (Ist := Ist) l (rclo8 (msimC (ctx := ctx) (fl_src := fl_src)
+        exact _msim'_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
+          (Ist := Ist) l (rclo8 (msimC (fl_src := fl_src)
             (fl_tgt := fl_tgt) (Ist := Ist)) r) RR
           (l Rs Rt RR)
-          (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
-            (rclo8 (msimC (ctx := ctx) (fl_src := fl_src)
+          (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+            (rclo8 (msimC (fl_src := fl_src)
               (fl_tgt := fl_tgt) (Ist := Ist)) r) RR)
           (by
             intro Rs Rt RR ps pt sti_src sti_tgt fmr hl
             exact rclo8.base (LER Rs Rt RR ps pt sti_src sti_tgt fmr hl))
           (by
             intro ps pt sti_src sti_tgt fmr hl
-            exact _msim_mon_auto (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-              (Ist := Ist) r (rclo8 (msimC (ctx := ctx) (fl_src := fl_src)
+            exact _msim_mon_auto (fl_src := fl_src) (fl_tgt := fl_tgt)
+              (Ist := Ist) r (rclo8 (msimC (fl_src := fl_src)
                 (fl_tgt := fl_tgt) (Ist := Ist)) r) RR ps pt sti_src sti_tgt fmr
               (GF Rs Rt RR ps pt sti_src sti_tgt fmr hl)
               (fun Rs Rt RR ps pt sti_src sti_tgt fmr hr => rclo8.base hr))
@@ -1398,12 +1356,12 @@ theorem msim_flagC_mon
 theorem msim_flagC_spec :
     (fun r Rs Rt RR ps pt sti_src sti_tgt fmr =>
       msim_flagC («Σ» := «Σ») r (Rs := Rs) (Rt := Rt) RR ps pt sti_src sti_tgt fmr) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) := by
   apply wrespect8_uclo
-  · exact _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  · exact _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   · refine ⟨?_, ?_⟩
     · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 h LE
       exact msim_flagC_mon r1 r2 LE Rs Rt RR ps pt sti_src sti_tgt fmr h
@@ -1416,16 +1374,16 @@ theorem msim_flagC_spec :
             intro Rs Rt RR ps pt sti_src sti_tgt fmr hr
             exact rclo8.base hr
           have sim_gf :
-              _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) r RR ps0 pt0 sti_src sti_tgt fmr :=
             GF Rs Rt RR ps0 pt0 sti_src sti_tgt fmr SIM
           have sim_clo :
-              _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) (rclo8 clo r) RR ps0 pt0 sti_src sti_tgt fmr :=
-            _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) Rs Rt RR ps0 pt0 sti_src sti_tgt fmr r
               (rclo8 clo r) sim_gf base_le
-          exact _msim_flag_mon (ctx := ctx) (fl_src := fl_src)
+          exact _msim_flag_mon (fl_src := fl_src)
             (fl_tgt := fl_tgt) (Ist := Ist) (rclo8 clo r) RR
             ps0 pt0 ps pt sti_src sti_tgt fmr sim_clo SRC TGT
 
@@ -1438,16 +1396,16 @@ theorem msim_flag_down
     (st_src : itree (crisE.{g} «Σ») Rs)
     (st_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (SIM : gpaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (SIM : gpaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)))
       r grel Rs Rt RR false false st_src st_tgt fmr) :
-    gpaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gpaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)))
       r grel Rs Rt RR ps pt st_src st_tgt fmr := by
-  guclo (msim_flagC_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  guclo (msim_flagC_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist))
   exact msim_flagC.msim_flagC_intro false ps false pt st_src st_tgt fmr SIM
     (by intro h; cases h) (by intro h; cases h)
@@ -1455,17 +1413,17 @@ theorem msim_flag_down
 private theorem msim_compatible_spec
     (clo : msim_rel.{g,rs,rt} «Σ» -> msim_rel.{g,rs,rt} «Σ»)
     (COMP : compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) clo) :
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)) clo) :
     clo <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) := by
   intro r Rs Rt RR ps pt sti_src sti_tgt fmr PR
   let gf :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   have gf_mon : Monotone8 gf :=
-    _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   have le_cpn : LeTrans8 clo (cpn8 gf) :=
     compatible'8_companion gf clo gf_mon (compat8_compatible' gf clo COMP)
   have hclo : clo (cpn8 gf r) Rs Rt RR ps pt sti_src sti_tgt fmr :=
@@ -1504,7 +1462,7 @@ theorem msim_extendC_mon
 @[rocq_alias msim_extendC_compatible]
 theorem msim_extendC_compatible :
     compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       (msim_extendC («Σ» := «Σ»)) := by
   refine ⟨?_, ?_⟩
   · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
@@ -1519,42 +1477,41 @@ theorem msim_extendC_compatible :
             (inc_refl fmr)
         cases SIM with
         | msim_intro fmr0 IN UPD =>
-            apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+            apply _msim_intro_hsupd (fl_src := fl_src)
               (fl_tgt := fl_tgt) (Ist := Ist) (clo r) RR
-            intro NODFS NODFT
             have hbase :
                 hsupd
-                  (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                  (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
                     (Ist := Ist) (clo r) RR
-                    (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                    (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                       (Ist := Ist) (clo r) RR) ps pt sti_src sti_tgt) fmr := by
               intro WF
-              refine ⟨fmr0 NODFS NODFT WF, ?_, UPD NODFS NODFT WF⟩
-              exact _msim'_mon (ctx := ctx) (fl_src := fl_src)
+              refine ⟨fmr0 WF, ?_, UPD WF⟩
+              exact _msim'_mon (fl_src := fl_src)
                 (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR
-                (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                   (Ist := Ist) r RR)
-                (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                   (Ist := Ist) (clo r) RR)
                 base_le
                 (fun ps pt sti_src sti_tgt fmr h =>
-                  _msim_mon_auto (ctx := ctx) (fl_src := fl_src)
+                  _msim_mon_auto (fl_src := fl_src)
                     (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR ps pt
                     sti_src sti_tgt fmr h base_le)
-                ps pt sti_src sti_tgt (fmr0 NODFS NODFT WF)
-                (IN NODFS NODFT WF)
+                ps pt sti_src sti_tgt (fmr0 WF)
+                (IN WF)
             exact hsupd_extends _ _ _ hbase EXT
 
 @[rocq_alias msim_extendC_spec]
 theorem msim_extendC_spec :
     (msim_extendC («Σ» := «Σ»)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) :=
-  msim_compatible_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  msim_compatible_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (msim_extendC («Σ» := «Σ»))
-    (msim_extendC_compatible (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (msim_extendC_compatible (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
 
 @[rocq_alias msim_wfC]
@@ -1585,7 +1542,7 @@ theorem msim_wfC_mon
 @[rocq_alias msim_wfC_compatible]
 theorem msim_wfC_compatible :
     compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       (msim_wfC («Σ» := «Σ»)) := by
   refine ⟨?_, ?_⟩
   · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
@@ -1597,39 +1554,38 @@ theorem msim_wfC_compatible :
         have base_le : r <8= clo r := by
           intro Rs Rt RR ps pt sti_src sti_tgt fmr hr
           exact msim_wfC.msim_wfC_intro RR ps pt sti_src sti_tgt fmr (fun _ => hr)
-        apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+        apply _msim_intro_hsupd (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) (clo r) RR
-        intro NODFS NODFT
         apply hsupd_wf
         intro WF
         cases SIM WF with
         | msim_intro fmr0 IN UPD =>
             intro WF'
-            refine ⟨fmr0 NODFS NODFT WF', ?_, UPD NODFS NODFT WF'⟩
-            exact _msim'_mon (ctx := ctx) (fl_src := fl_src)
+            refine ⟨fmr0 WF', ?_, UPD WF'⟩
+            exact _msim'_mon (fl_src := fl_src)
               (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR
-              (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) r RR)
-              (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) (clo r) RR)
               base_le
               (fun ps pt sti_src sti_tgt fmr h =>
-                _msim_mon_auto (ctx := ctx) (fl_src := fl_src)
+                _msim_mon_auto (fl_src := fl_src)
                   (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR ps pt
                   sti_src sti_tgt fmr h base_le)
-              ps pt sti_src sti_tgt (fmr0 NODFS NODFT WF')
-              (IN NODFS NODFT WF')
+              ps pt sti_src sti_tgt (fmr0 WF')
+              (IN WF')
 
 @[rocq_alias msim_wfC_spec]
 theorem msim_wfC_spec :
     (msim_wfC («Σ» := «Σ»)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) :=
-  msim_compatible_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  msim_compatible_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (msim_wfC («Σ» := «Σ»))
-    (msim_wfC_compatible (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (msim_wfC_compatible (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
 
 @[rocq_alias msim_updateC]
@@ -1660,7 +1616,7 @@ theorem msim_updateC_mon
 @[rocq_alias msim_updateC_compatible]
 theorem msim_updateC_compatible :
     compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       (msim_updateC («Σ» := «Σ»)) := by
   refine ⟨?_, ?_⟩
   · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
@@ -1673,40 +1629,39 @@ theorem msim_updateC_compatible :
           intro Rs Rt RR ps pt sti_src sti_tgt fmr hr
           exact msim_updateC.msim_updateC_intro RR ps pt sti_src sti_tgt fmr
             (hsupd_incl _ _ hr)
-        apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+        apply _msim_intro_hsupd (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) (clo r) RR
-        intro NODFS NODFT
         apply hsupd_merge
         exact hsupd_mon _ _ _ SIM (by
           intro fmr0 hsim
           cases hsim with
           | msim_intro fmr1 IN UPD =>
               intro WF
-              refine ⟨fmr1 NODFS NODFT WF, ?_, UPD NODFS NODFT WF⟩
-              exact _msim'_mon (ctx := ctx) (fl_src := fl_src)
+              refine ⟨fmr1 WF, ?_, UPD WF⟩
+              exact _msim'_mon (fl_src := fl_src)
                 (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR
-                (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                   (Ist := Ist) r RR)
-                (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                   (Ist := Ist) (clo r) RR)
                 base_le
                 (fun ps pt sti_src sti_tgt fmr h =>
-                  _msim_mon_auto (ctx := ctx) (fl_src := fl_src)
+                  _msim_mon_auto (fl_src := fl_src)
                     (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR ps pt
                     sti_src sti_tgt fmr h base_le)
-                ps pt sti_src sti_tgt (fmr1 NODFS NODFT WF)
-                (IN NODFS NODFT WF))
+                ps pt sti_src sti_tgt (fmr1 WF)
+                (IN WF))
 
 @[rocq_alias msim_updateC_spec]
 theorem msim_updateC_spec :
     (msim_updateC («Σ» := «Σ»)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) :=
-  msim_compatible_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  msim_compatible_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) (msim_updateC («Σ» := «Σ»))
-    (msim_updateC_compatible (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (msim_updateC_compatible (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
 
 private theorem msim_frame_assoc_bupd
@@ -1853,7 +1808,7 @@ theorem msim_frameC_mon
 @[rocq_alias msim_frameC_compatible]
 theorem msim_frameC_compatible :
     compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       (msim_frameC («Σ» := «Σ»)) := by
   refine ⟨?_, ?_⟩
   · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
@@ -1862,7 +1817,7 @@ theorem msim_frameC_compatible :
     cases PR with
     | msim_frameC_intro RR ps pt sti_src sti_tgt fmr fmrc CTX SIM UPD =>
         let gf :=
-          _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist)
         let clo := msim_frameC («Σ» := «Σ»)
         let RRw : retr_type «Σ» Rs Rt :=
@@ -1871,14 +1826,14 @@ theorem msim_frameC_compatible :
           fun ps pt sti_src sti_tgt fmr =>
             ∀ fmrc, ((Own fmrc : iProp «Σ») ⊢ iprop(|==> (Own fmr ∗ CTX))) ->
               gf (clo r) RR ps pt sti_src sti_tgt fmrc
-        refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) r RRw P ?_ ps pt sti_src sti_tgt fmr SIM fmrc UPD
         intro ps0 pt0 sti_src0 sti_tgt0 fmr0 IN fmrc0 UPD0
-        apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+        apply _msim_intro_hsupd (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) (clo r) RR
-        intro NODFS NODFT WF
+        intro WF
         have WF0 : ✓ fmr0 := msim_frame_ctx_valid fmr0 fmrc0 CTX UPD0 WF
-        rcases IN NODFS NODFT WF0 with ⟨fmr1, STEP, UPD1⟩
+        rcases IN WF0 with ⟨fmr1, STEP, UPD1⟩
         have UPD2 : (Own fmrc0 : iProp «Σ») ⊢ iprop(|==> (Own fmr1 ∗ CTX)) :=
           msim_frame_ctx_update fmr0 fmr1 fmrc0 CTX UPD1 UPD0
         refine ⟨fmrc0, ?_, BIUpdate.intro⟩
@@ -2188,12 +2143,12 @@ theorem msim_frameC_compatible :
             apply _msim'.msim_gettid MSIM_GETTID ps0 pt0 fmrc0 k_src k_tgt
             intro tid
             exact K tid fmrc0 UPD2
-        | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src i_tgt CLOSED FUN =>
+        | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src i_tgt FUN =>
             exact _msim'.msim_call_none MSIM_CALL_NONE ps0 pt0 fmrc0 fn varg
-              k_src sti_tgt0 CLOSED FUN
-        | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src i_tgt CLOSED FUN =>
+              k_src sti_tgt0 FUN
+        | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src i_tgt FUN =>
             exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmrc0 fn varg
-              k_src sti_tgt0 CLOSED FUN
+              k_src sti_tgt0 FUN
         | msim_progress MSIM_PROGRESS sti_src sti_tgt fmr1 SIM0 =>
             exact _msim'.msim_progress MSIM_PROGRESS sti_src0 sti_tgt0 fmrc0
               (msim_frameC.msim_frameC_intro RR false false sti_src0 sti_tgt0
@@ -2202,99 +2157,14 @@ theorem msim_frameC_compatible :
 @[rocq_alias msim_frameC_spec]
 theorem msim_frameC_spec :
     (msim_frameC («Σ» := «Σ»)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) :=
-  msim_compatible_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  msim_compatible_spec (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist)
     (msim_frameC («Σ» := «Σ»))
-    (msim_frameC_compatible (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-      (Ist := Ist))
-
-@[rocq_alias msim_nodupC]
-inductive msim_nodupC
-    (r : msim_rel.{g,rs,rt} «Σ») :
-    msim_rel.{g,rs,rt} «Σ» where
-  | msim_nodupC_intro
-      {Rs : Type rs} {Rt : Type rt}
-      (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
-      (ps pt : Bool)
-      (sti_src : itree (crisE.{g} «Σ») Rs)
-      (sti_tgt : itree (crisE.{g} «Σ») Rt)
-      (fmr : GRAUR «Σ»)
-      (SIM : ∀
-        (NODFS : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_src)
-        (NODFT : FinMap.map_Forall
-          (fun _ (v : Option (fbody.{g} «Σ»)) =>
-            v.isSome = true) fl_tgt),
-        r Rs Rt RR ps pt sti_src sti_tgt fmr) :
-      msim_nodupC r Rs Rt RR ps pt sti_src sti_tgt fmr
-
-@[rocq_alias msim_nodupC_mon, paco]
-theorem msim_nodupC_mon
-    (r1 r2 : msim_rel.{g,rs,rt} «Σ»)
-    (LE : r1 <8= r2) :
-    (msim_nodupC («Σ» := «Σ») fl_src fl_tgt r1) <8=
-    (msim_nodupC («Σ» := «Σ») fl_src fl_tgt r2) := by
-  intro Rs Rt RR ps pt sti_src sti_tgt fmr PR
-  cases PR with
-  | msim_nodupC_intro RR ps pt sti_src sti_tgt fmr SIM =>
-      exact msim_nodupC.msim_nodupC_intro RR ps pt sti_src sti_tgt fmr
-        (fun NODFS NODFT =>
-          LE Rs Rt RR ps pt sti_src sti_tgt fmr (SIM NODFS NODFT))
-
-@[rocq_alias msim_nodupC_compatible]
-theorem msim_nodupC_compatible :
-    compatible8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
-      (msim_nodupC («Σ» := «Σ») fl_src fl_tgt) := by
-  refine ⟨?_, ?_⟩
-  · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
-    exact msim_nodupC_mon (fl_src := fl_src) (fl_tgt := fl_tgt) r1 r2 LE
-      Rs Rt RR ps pt sti_src sti_tgt fmr PR
-  · intro r Rs Rt RR ps pt sti_src sti_tgt fmr PR
-    cases PR with
-    | msim_nodupC_intro RR ps pt sti_src sti_tgt fmr SIM =>
-        let clo := msim_nodupC («Σ» := «Σ») fl_src fl_tgt
-        have base_le : r <8= clo r := by
-          intro Rs Rt RR ps pt sti_src sti_tgt fmr hr
-          exact msim_nodupC.msim_nodupC_intro RR ps pt sti_src sti_tgt fmr
-            (fun _ _ => hr)
-        apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
-          (fl_tgt := fl_tgt) (Ist := Ist) (clo r) RR
-        intro NODFS NODFT
-        cases SIM NODFS NODFT with
-        | msim_intro fmr0 IN UPD =>
-            intro WF
-            refine ⟨fmr0 NODFS NODFT WF, ?_, UPD NODFS NODFT WF⟩
-            exact _msim'_mon (ctx := ctx) (fl_src := fl_src)
-              (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR
-              (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-                (Ist := Ist) r RR)
-              (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-                (Ist := Ist) (clo r) RR)
-              base_le
-              (fun ps pt sti_src sti_tgt fmr h =>
-                _msim_mon_auto (ctx := ctx) (fl_src := fl_src)
-                  (fl_tgt := fl_tgt) (Ist := Ist) r (clo r) RR ps pt
-                  sti_src sti_tgt fmr h base_le)
-              ps pt sti_src sti_tgt (fmr0 NODFS NODFT WF)
-              (IN NODFS NODFT WF)
-
-@[rocq_alias msim_nodupC_spec]
-theorem msim_nodupC_spec :
-    (msim_nodupC («Σ» := «Σ») fl_src fl_tgt) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-        (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-        (Ist := Ist))) :=
-  msim_compatible_spec (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
-    (Ist := Ist)
-    (msim_nodupC («Σ» := «Σ») fl_src fl_tgt)
-    (msim_nodupC_compatible (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (msim_frameC_compatible (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist))
 
 private theorem _msim_update_of_bupd
@@ -2305,20 +2175,19 @@ private theorem _msim_update_of_bupd
     (sti_src : itree (crisE.{g} «Σ») Rs)
     (sti_tgt : itree (crisE.{g} «Σ») Rt)
     (fmr fmr' : GRAUR «Σ»)
-    (SIM : _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    (SIM : _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt sti_src sti_tgt fmr')
     (UPD : (Own fmr : iProp «Σ») ⊢ iprop(|==> Own fmr')) :
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
       r RR ps pt sti_src sti_tgt fmr := by
   cases SIM with
   | msim_intro fmr0 IN UPD0 =>
-      apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      apply _msim_intro_hsupd (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) r RR
-      intro NODFS NODFT
       apply hsupd_update
       · intro WF
-        exact ⟨fmr0 NODFS NODFT WF, IN NODFS NODFT WF,
-          UPD0 NODFS NODFT WF⟩
+        exact ⟨fmr0 WF, IN WF,
+          UPD0 WF⟩
       · exact Own_bupd_update UPD
 
 @[rocq_alias msim_bindC]
@@ -2360,10 +2229,10 @@ theorem msim_bindC_mon
 @[rocq_alias msim_bindC_wrespectful]
 theorem msim_bindC_wrespectful :
     wrespectful8
-      (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
       (msim_bindC («Σ» := «Σ»)) := by
   let gf :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   let clo := msim_bindC («Σ» := «Σ»)
   refine ⟨?_, ?_⟩
   · intro Rs Rt RR ps pt sti_src sti_tgt fmr r1 r2 PR LE
@@ -2378,7 +2247,7 @@ theorem msim_bindC_wrespectful :
         have lift_l : l <8= (fun Rs Rt RR ps pt sti_src sti_tgt fmr =>
             gf (rclo8 clo r) RR ps pt sti_src sti_tgt fmr) := by
           intro Rs Rt RR ps pt sti_src sti_tgt fmr hl
-          exact _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          exact _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) Rs Rt RR ps pt sti_src sti_tgt fmr r (rclo8 clo r)
             (GF Rs Rt RR ps pt sti_src sti_tgt fmr hl) base_le
         let P : msim_type «Σ» Qs Qt :=
@@ -2388,14 +2257,14 @@ theorem msim_bindC_wrespectful :
               (vret_tgt <- tgt ;; k_tgt vret_tgt) fmr
         have sim_gf : gf r QQ ps pt i_src i_tgt fmr :=
           GF _ _ QQ ps pt i_src i_tgt fmr SIM
-        refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) r QQ P ?_ ps pt i_src i_tgt fmr sim_gf
         intro ps0 pt0 src0 tgt0 fmr0 IN
         dsimp [P]
-        apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+        apply _msim_intro_hsupd (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) (rclo8 clo r) RR
-        intro NODFS NODFT WF
-        rcases IN NODFS NODFT WF with ⟨fmr1, STEP, UPD⟩
+        intro WF
+        rcases IN WF with ⟨fmr1, STEP, UPD⟩
         cases STEP with
         | msim_ret MSIM_RET ps0 pt0 fmr1 v_src v_tgt «RET» =>
             simp only [bind_ret_l, itreeS.bind_ret_l] at *
@@ -2403,22 +2272,22 @@ theorem msim_bindC_wrespectful :
             have simk_gf :=
               lift_l _ _ RR false false (k_src v_src) (k_tgt v_tgt) fmr1 simk_l
             have simk_flag :=
-              _msim_flag_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              _msim_flag_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) (rclo8 clo r) RR false false ps0 pt0
                 (k_src v_src) (k_tgt v_tgt) fmr1 simk_gf
                 (by intro h; cases h) (by intro h; cases h)
             cases simk_flag with
             | msim_intro fmr2 IN2 UPD2 =>
                 exact hsupd_update
-                  (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                  (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
                     (Ist := Ist) (rclo8 clo r) RR
-                    (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                    (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                       (Ist := Ist) (rclo8 clo r) RR) ps0 pt0
                     (k_src v_src) (k_tgt v_tgt))
                   fmr1 fmr0 (by
                   intro WF1
-                  exact ⟨fmr2 NODFS NODFT WF1, IN2 NODFS NODFT WF1,
-                    UPD2 NODFS NODFT WF1⟩) (Own_bupd_update UPD) WF
+                  exact ⟨fmr2 WF1, IN2 WF1,
+                    UPD2 WF1⟩) (Own_bupd_update UPD) WF
         | msim_call MSIM_CALL ps0 pt0 fmr1 fn varg k_src0 k_tgt0 FR INV K =>
             simp only [msim_call_src, msim_call_tgt, bind_bind]
             refine ⟨fmr1, ?_, UPD⟩
@@ -2625,18 +2494,18 @@ theorem msim_bindC_wrespectful :
               (fun tid => ret <- k_tgt0 tid ;; k_tgt ret)
             intro tid
             exact K tid
-        | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src0 i_tgt0 CLOSED FUN =>
+        | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src0 i_tgt0 FUN =>
             simp only [msim_call_src, bind_bind]
             refine ⟨fmr1, ?_, UPD⟩
             exact _msim'.msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg
               (fun vret => ret <- k_src0 vret ;; k_src ret)
-              (ret <- tgt0 ;; k_tgt ret) CLOSED FUN
-        | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src0 i_tgt0 CLOSED FUN =>
+              (ret <- tgt0 ;; k_tgt ret) FUN
+        | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src0 i_tgt0 FUN =>
             simp only [msim_spawn_src, bind_bind]
             refine ⟨fmr1, ?_, UPD⟩
             exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg
               (fun tid => ret <- k_src0 tid ;; k_src ret)
-              (ret <- tgt0 ;; k_tgt ret) CLOSED FUN
+              (ret <- tgt0 ;; k_tgt ret) FUN
         | msim_progress MSIM_PROGRESS src1 tgt1 fmr1 SIM0 =>
             refine ⟨fmr1, ?_, UPD⟩
             exact _msim'.msim_progress MSIM_PROGRESS
@@ -2650,13 +2519,13 @@ theorem msim_bindC_wrespectful :
 @[rocq_alias msim_bindC_spec]
 theorem msim_bindC_spec :
     (msim_bindC («Σ» := «Σ»)) <9=
-    gupaco8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    gupaco8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))
-      (cpn8 (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (cpn8 (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist))) := by
   apply wrespect8_uclo
-  · exact _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
-  · exact msim_bindC_wrespectful (ctx := ctx) (fl_src := fl_src)
+  · exact _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+  · exact msim_bindC_wrespectful (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist)
 
 /- Lean fixes the source and target return universes of `msim_rel`, whereas
@@ -2674,21 +2543,21 @@ theorem msim_bind.{qs,qt}
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (k_src : Qs → itree (crisE.{g} «Σ») Rs)
     (k_tgt : Qt → itree (crisE.{g} «Σ») Rt)
-    (SIM : msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (SIM : msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) QQ ps pt i_src i_tgt fmr)
     (SIMK : ∀ vret_src vret_tgt fmr0,
       ((Own fmr0 : iProp «Σ») ⊢ iprop(|==> QQ vret_src vret_tgt)) →
-        msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) RR false false (k_src vret_src) (k_tgt vret_tgt) fmr0) :
-    msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) RR ps pt
       (vret_src <- i_src ;; k_src vret_src)
       (vret_tgt <- i_tgt ;; k_tgt vret_tgt) fmr := by
   classical
   let gfQ : msim_rel.{g,qs,qt} «Σ» → msim_rel.{g,qs,qt} «Σ» :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   let gfR : msim_rel.{g,rs,rt} «Σ» → msim_rel.{g,rs,rt} «Σ» :=
-    _msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist)
   let bind_src (src : itree (crisE.{g} «Σ») Qs) :
       itree (crisE.{g} «Σ») Rs :=
     vret_src <- src ;; k_src vret_src
@@ -2720,7 +2589,7 @@ theorem msim_bind.{qs,qt}
     have HstepQ :
         gfQ (upaco8 gfQ Bot8) Qs Qt QQ ps0 pt0 src0 tgt0 fmr0 :=
       paco8_unfold gfQ
-        (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist))
         Bot8 Qs Qt QQ ps0 pt0 src0 tgt0 fmr0 Hpaco
     let P : msim_type.{g,qs,qt} «Σ» Qs Qt :=
@@ -2728,15 +2597,15 @@ theorem msim_bind.{qs,qt}
         gfR (upaco8 gfR rr) Rs Rt RR ps1 pt1
           (bind_src src1) (bind_tgt tgt1) fmr1
     apply paco8_fold
-    refine _msim_tarski (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    refine _msim_tarski (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (upaco8 gfQ Bot8) QQ P ?_
       ps0 pt0 src0 tgt0 fmr0 HstepQ
     intro ps1 pt1 src1 tgt1 fmr1 IN
     dsimp [P, bind_src, bind_tgt]
-    apply _msim_intro_hsupd (ctx := ctx) (fl_src := fl_src)
+    apply _msim_intro_hsupd (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) (upaco8 gfR rr) RR
-    intro NODFS NODFT WF
-    rcases IN NODFS NODFT WF with ⟨fmr2, STEP, UPD⟩
+    intro WF
+    rcases IN WF with ⟨fmr2, STEP, UPD⟩
     cases STEP with
     | msim_ret MSIM_RET ps1 pt1 fmr2 v_src v_tgt «RET» =>
         simp only [bind_ret_l, itreeS.bind_ret_l] at *
@@ -2745,7 +2614,7 @@ theorem msim_bind.{qs,qt}
             gfR (upaco8 gfR Bot8) Rs Rt RR false false
               (k_src v_src) (k_tgt v_tgt) fmr2 :=
           paco8_unfold gfR
-            (_msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist))
             Bot8 Rs Rt RR false false (k_src v_src) (k_tgt v_tgt)
             fmr2 SIMKpaco
@@ -2759,27 +2628,27 @@ theorem msim_bind.{qs,qt}
         have SIMKstep' :
             gfR (upaco8 gfR rr) Rs Rt RR false false
               (k_src v_src) (k_tgt v_tgt) fmr2 :=
-          _msim_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) Rs Rt RR false false
             (k_src v_src) (k_tgt v_tgt) fmr2
             (upaco8 gfR Bot8) (upaco8 gfR rr) SIMKstep le_upaco
         have SIMKflag :=
-          _msim_flag_mon (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim_flag_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) (upaco8 gfR rr) RR false false ps1 pt1
             (k_src v_src) (k_tgt v_tgt) fmr2 SIMKstep'
             (by intro h; cases h) (by intro h; cases h)
         cases SIMKflag with
         | msim_intro fmr3 IN3 UPD3 =>
             exact hsupd_update
-              (_msim' (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+              (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
                 (Ist := Ist) (upaco8 gfR rr) RR
-                (_msim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+                (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
                   (Ist := Ist) (upaco8 gfR rr) RR) ps1 pt1
                 (k_src v_src) (k_tgt v_tgt))
               fmr2 fmr1 (by
               intro WF2
-              exact ⟨fmr3 NODFS NODFT WF2, IN3 NODFS NODFT WF2,
-                UPD3 NODFS NODFT WF2⟩) (Own_bupd_update UPD) WF
+              exact ⟨fmr3 WF2, IN3 WF2,
+                UPD3 WF2⟩) (Own_bupd_update UPD) WF
     | msim_call MSIM_CALL ps1 pt1 fmr2 fn varg k_src0 k_tgt0 FR INV K =>
         simp only [msim_call_src, msim_call_tgt, bind_bind]
         refine ⟨fmr2, ?_, UPD⟩
@@ -2986,18 +2855,18 @@ theorem msim_bind.{qs,qt}
           (fun tid => ret <- k_tgt0 tid ;; k_tgt ret)
         intro tid
         exact K tid
-    | msim_call_none MSIM_CALL_NONE ps1 pt1 fmr2 fn varg k_src0 i_tgt0 CLOSED FUN =>
+    | msim_call_none MSIM_CALL_NONE ps1 pt1 fmr2 fn varg k_src0 i_tgt0 FUN =>
         simp only [msim_call_src, bind_bind]
         refine ⟨fmr2, ?_, UPD⟩
         exact _msim'.msim_call_none MSIM_CALL_NONE ps1 pt1 fmr2 fn varg
           (fun vret => ret <- k_src0 vret ;; k_src ret)
-          (ret <- tgt1 ;; k_tgt ret) CLOSED FUN
-    | msim_spawn_none MSIM_SPAWN_NONE ps1 pt1 fmr2 fn varg k_src0 i_tgt0 CLOSED FUN =>
+          (ret <- tgt1 ;; k_tgt ret) FUN
+    | msim_spawn_none MSIM_SPAWN_NONE ps1 pt1 fmr2 fn varg k_src0 i_tgt0 FUN =>
         simp only [msim_spawn_src, bind_bind]
         refine ⟨fmr2, ?_, UPD⟩
         exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps1 pt1 fmr2 fn varg
           (fun tid => ret <- k_src0 tid ;; k_src ret)
-          (ret <- tgt1 ;; k_tgt ret) CLOSED FUN
+          (ret <- tgt1 ;; k_tgt ret) FUN
     | msim_progress MSIM_PROGRESS =>
         rename_i SIM0
         refine ⟨fmr2, ?_, UPD⟩

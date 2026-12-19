@@ -78,26 +78,27 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
         (τ := τ) mn sp STATE)
       (fname.funid (fn_name StackHdr.pop.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
   have Hsrc :
       PartialMap.get?
           (sandbox_fnsemmap (Mod.fnsems
             (StackIM.StackMMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
               (τ := τ) mn sp)))
           (fname.funid (fn_name StackHdr.pop.{g+1})) =
-        some (some (StackIMCommon.stackM_pop_body (Γ := Γ) («Σ» := «Σ»)
-          (α := α) (β := β) (τ := τ) mn)) := by
+        some (StackIMCommon.stackM_pop_body (Γ := Γ) («Σ» := «Σ»)
+          (α := α) (β := β) (τ := τ) mn) := by
     simpa [StackIM.StackMMod, StackIM.HelpingOn, StackIM.MemA, StackIM.SchI,
       StackIMCommon.StackMMod, StackIMCommon.HelpingOn, StackIMCommon.MemA,
       StackIMCommon.SchI] using
       StackIMCommon.stackM_fl_src_lookup_pop (Γ := Γ) («Σ» := «Σ»)
         (α := α) (β := β) (τ := τ) mn sp
-  rw [Hsrc] at Hfs
+  rw [ISim.fnsem_ext_weaken EXTS Hsrc] at Hfs
   cases Hfs
   iexists (StackIMCommon.stackI_pop_body (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) (τ := τ) mn)
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     have Htgt :=
       StackIMCommon.stackI_fl_tgt_lookup_pop (Γ := Γ) («Σ» := «Σ»)
         (α := α) (β := β) (τ := τ) mn sp
@@ -226,12 +227,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
               $$ Hinv HE
             iapply (Iris.ProofMode.elim_modal (io := .out)
               (self := elim_fupd_wsim_simple (Γ := Γ) (α := α) (β := β)
-                (fl_s := sandbox_fnsemmap (Mod.fnsems
-                  (StackIM.StackMMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                    (β := β) (τ := τ) mn sp)))
-                (fl_t := sandbox_fnsemmap (Mod.fnsems
-                  (StackIM.StackIMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                    (β := β) (τ := τ) mn sp)))
+                (fl_s := fl_src)
+                (fl_t := fl_tgt)
                 (Ist := StackIM.Ist (Γ := Γ) («Σ» := «Σ») (α := α)
                   (β := β) (τ := τ) mn sp STATE)
                 (R_s := Any.t.{g+1} × StackListMeta.{g})
@@ -301,9 +298,9 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                   (v := stack_rep) (E1 := nclose N)
                   (E2 := (nclose N : CoPset) \
                     (↑(stackN N) : CoPset)) (grel := g')) $$ %?_ «H↦»
-                · exact StackIMCommon.stackI_fl_tgt_lookup_mem_load
+                · exact ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_load
                     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
-                    mn sp
+                    mn sp)
                 · iintro «H↦»
                   by_cases Hempty : stack_rep = Vint 0
                   · subst stack_rep
@@ -352,12 +349,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                           iapply (Iris.ProofMode.elim_modal (io := .out)
                             (self := elim_fupd_wsim_simple (Γ := Γ) (α := α)
                               (β := β)
-                              (fl_s := sandbox_fnsemmap (Mod.fnsems
-                                (StackIM.StackMMod (Γ := Γ) («Σ» := «Σ»)
-                                  (α := α) (β := β) (τ := τ) mn sp)))
-                              (fl_t := sandbox_fnsemmap (Mod.fnsems
-                                (StackIM.StackIMod (Γ := Γ) («Σ» := «Σ»)
-                                  (α := α) (β := β) (τ := τ) mn sp)))
+                              (fl_s := fl_src)
+                              (fl_t := fl_tgt)
                               (Ist := StackIM.Ist (Γ := Γ) («Σ» := «Σ»)
                                 (α := α) (β := β) (τ := τ) mn sp STATE)
                               (R_s := Any.t.{g+1} × StackListMeta.{g})
@@ -492,12 +485,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                         iapply (Iris.ProofMode.elim_modal (io := .out)
                           (self := elim_fupd_wsim_simple (Γ := Γ) (α := α)
                             (β := β)
-                            (fl_s := sandbox_fnsemmap (Mod.fnsems
-                              (StackIM.StackMMod (Γ := Γ) («Σ» := «Σ»)
-                                (α := α) (β := β) (τ := τ) mn sp)))
-                            (fl_t := sandbox_fnsemmap (Mod.fnsems
-                              (StackIM.StackIMod (Γ := Γ) («Σ» := «Σ»)
-                                (α := α) (β := β) (τ := τ) mn sp)))
+                            (fl_s := fl_src)
+                            (fl_t := fl_tgt)
                             (Ist := StackIM.Ist (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (τ := τ) mn sp STATE)
                             (R_s := Any.t.{g+1} × StackListMeta.{g})
@@ -590,9 +579,9 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                     (ofs := headofs + 1) (q := q₁ / 2)
                                     (v := stackrep) (E1 := nclose N)
                                     (E2 := nclose N) (grel := g')) $$ %?_ «↦next»
-                                  · exact StackIMCommon.stackI_fl_tgt_lookup_mem_load
+                                  · exact ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_load
                                       (Γ := Γ) («Σ» := «Σ») (α := α)
-                                      (β := β) (τ := τ) mn sp
+                                      (β := β) (τ := τ) mn sp)
                                   · iintro «↦next»
                                     cStepsT
                                     iapply tac_wsim_yield_N_r.{g,g+2,g+2}
@@ -635,14 +624,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                         iapply (Iris.ProofMode.elim_modal (io := .out)
                                           (self := elim_fupd_wsim_simple
                                             (Γ := Γ) (α := α) (β := β)
-                                            (fl_s := sandbox_fnsemmap (Mod.fnsems
-                                              (StackIM.StackMMod (Γ := Γ)
-                                                («Σ» := «Σ») (α := α) (β := β)
-                                                (τ := τ) mn sp)))
-                                            (fl_t := sandbox_fnsemmap (Mod.fnsems
-                                              (StackIM.StackIMod (Γ := Γ)
-                                                («Σ» := «Σ») (α := α) (β := β)
-                                                (τ := τ) mn sp)))
+                                            (fl_s := fl_src)
+                                            (fl_t := fl_tgt)
                                             (Ist := StackIM.Ist (Γ := Γ)
                                               («Σ» := «Σ») (α := α) (β := β)
                                               (τ := τ) mn sp STATE)
@@ -752,16 +735,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                             (MemTactics.wsim_mem_cas
                                               (Γ := Γ) («Σ» := «Σ») (α := α)
                                               (β := β) (τ := τ)
-                                              (fl_s := sandbox_fnsemmap
-                                                (Mod.fnsems
-                                                  (StackIM.StackMMod (Γ := Γ)
-                                                    («Σ» := «Σ») (α := α)
-                                                    (β := β) (τ := τ) mn sp)))
-                                              (fl_t := sandbox_fnsemmap
-                                                (Mod.fnsems
-                                                  (StackIM.StackIMod (Γ := Γ)
-                                                    («Σ» := «Σ») (α := α)
-                                                    (β := β) (τ := τ) mn sp)))
+                                              (fl_s := fl_src)
+                                              (fl_t := fl_tgt)
                                               (Ist := StackIM.Ist (Γ := Γ)
                                                 («Σ» := «Σ») (α := α) (β := β)
                                                 (τ := τ) mn sp STATE)
@@ -783,9 +758,9 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                 (↑(stackN N) : CoPset))
                                               (grel := g')
                                               (msk := CRIS.MemA.mask («Σ» := «Σ»))
-                                              (StackIMCommon.stackI_fl_tgt_lookup_mem_cas
+                                              (ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cas
                                                 (Γ := Γ) («Σ» := «Σ») (α := α)
-                                                (β := β) (τ := τ) mn sp)
+                                                (β := β) (τ := τ) mn sp))
                                               (StackIMCommon.stack_memA_mask_img
                                                 («Σ» := «Σ»)) Hcomp) $$ «H↦» Hcmp
                                           · iintro Hcmp
@@ -950,22 +925,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                           elim_fupd_wsim_simple
                                                             (Γ := Γ) (α := α)
                                                             (β := β)
-                                                            (fl_s :=
-                                                              sandbox_fnsemmap
-                                                                (Mod.fnsems
-                                                                  (StackIM.StackMMod
-                                                                    (Γ := Γ)
-                                                                    («Σ» := «Σ»)
-                                                                    (α := α) (β := β)
-                                                                    (τ := τ) mn sp)))
-                                                            (fl_t :=
-                                                              sandbox_fnsemmap
-                                                                (Mod.fnsems
-                                                                  (StackIM.StackIMod
-                                                                    (Γ := Γ)
-                                                                    («Σ» := «Σ»)
-                                                                    (α := α) (β := β)
-                                                                    (τ := τ) mn sp)))
+                                                            (fl_s := fl_src)
+                                                            (fl_t := fl_tgt)
                                                             (Ist := StackIM.Ist
                                                               (Γ := Γ) («Σ» := «Σ»)
                                                               (α := α) (β := β)
@@ -1123,22 +1084,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                               (Γ := Γ) («Σ» := «Σ»)
                                                               (α := α) (β := β)
                                                               (τ := τ)
-                                                              (fl_s :=
-                                                                sandbox_fnsemmap
-                                                                  (Mod.fnsems
-                                                                    (StackIM.StackMMod
-                                                                      (Γ := Γ)
-                                                                      («Σ» := «Σ»)
-                                                                      (α := α) (β := β)
-                                                                      (τ := τ) mn sp)))
-                                                              (fl_t :=
-                                                                sandbox_fnsemmap
-                                                                  (Mod.fnsems
-                                                                    (StackIM.StackIMod
-                                                                      (Γ := Γ)
-                                                                      («Σ» := «Σ»)
-                                                                      (α := α) (β := β)
-                                                                      (τ := τ) mn sp)))
+                                                              (fl_s := fl_src)
+                                                              (fl_t := fl_tgt)
                                                               (Ist := StackIM.Ist
                                                                 (Γ := Γ) («Σ» := «Σ»)
                                                                 (α := α) (β := β)
@@ -1177,11 +1124,11 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                 simpa
                                                                   [StackIMCommon.stackMemA_cmp]
                                                                   using
-                                                                    (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
+                                                                    (ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
                                                                       (Γ := Γ)
                                                                       («Σ» := «Σ»)
                                                                       (α := α) (β := β)
-                                                                      (τ := τ) mn sp))
+                                                                      (τ := τ) mn sp)))
                                                               (StackIMCommon.stack_memA_mask_img
                                                                 («Σ» := «Σ»))
                                                               Hcomp) $$ HEcmp
@@ -1308,11 +1255,11 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                     (grel := g')) $$
                                                                     %?_ Hpt1
                                                                 · exact
-                                                                    StackIMCommon.stackI_fl_tgt_lookup_mem_load
+                                                                    ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_load
                                                                       (Γ := Γ)
                                                                       («Σ» := «Σ»)
                                                                       (α := α) (β := β)
-                                                                      (τ := τ) mn sp
+                                                                      (τ := τ) mn sp)
                                                                 · iintro Hpt1
                                                                   cStepsT
                                                                   iapply
@@ -1399,18 +1346,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                 (Iris.ProofMode.elim_modal (io := .out)
                                                   (self := elim_fupd_wsim_simple
                                                     (Γ := Γ) (α := α) (β := β)
-                                                    (fl_s := sandbox_fnsemmap
-                                                      (Mod.fnsems
-                                                        (StackIM.StackMMod
-                                                          (Γ := Γ) («Σ» := «Σ»)
-                                                          (α := α) (β := β)
-                                                          (τ := τ) mn sp)))
-                                                    (fl_t := sandbox_fnsemmap
-                                                      (Mod.fnsems
-                                                        (StackIM.StackIMod
-                                                          (Γ := Γ) («Σ» := «Σ»)
-                                                          (α := α) (β := β)
-                                                          (τ := τ) mn sp)))
+                                                    (fl_s := fl_src)
+                                                    (fl_t := fl_tgt)
                                                     (Ist := StackIM.Ist
                                                       (Γ := Γ) («Σ» := «Σ»)
                                                       (α := α) (β := β) (τ := τ)
@@ -1546,18 +1483,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                       (MemTactics.wsim_mem_cmp
                                                         (Γ := Γ) («Σ» := «Σ»)
                                                         (α := α) (β := β) (τ := τ)
-                                                        (fl_s := sandbox_fnsemmap
-                                                          (Mod.fnsems
-                                                            (StackIM.StackMMod
-                                                              (Γ := Γ) («Σ» := «Σ»)
-                                                              (α := α) (β := β)
-                                                              (τ := τ) mn sp)))
-                                                        (fl_t := sandbox_fnsemmap
-                                                          (Mod.fnsems
-                                                            (StackIM.StackIMod
-                                                              (Γ := Γ) («Σ» := «Σ»)
-                                                              (α := α) (β := β)
-                                                              (τ := τ) mn sp)))
+                                                        (fl_s := fl_src)
+                                                        (fl_t := fl_tgt)
                                                         (Ist := StackIM.Ist
                                                           (Γ := Γ) («Σ» := «Σ»)
                                                           (α := α) (β := β)
@@ -1592,11 +1519,11 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                           simpa
                                                             [StackIMCommon.stackMemA_cmp]
                                                             using
-                                                              (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
+                                                              (ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
                                                                 (Γ := Γ)
                                                                 («Σ» := «Σ»)
                                                                 (α := α) (β := β)
-                                                                (τ := τ) mn sp))
+                                                                (τ := τ) mn sp)))
                                                         (StackIMCommon.stack_memA_mask_img
                                                           («Σ» := «Σ»))
                                                         Hcomp) $$ HEcmp
@@ -1711,26 +1638,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                 elim_fupd_wsim_simple
                                                                   (Γ := Γ) (α := α)
                                                                   (β := β)
-                                                                  (fl_s :=
-                                                                    sandbox_fnsemmap
-                                                                      (Mod.fnsems
-                                                                        (StackIM.StackMMod
-                                                                          (Γ := Γ)
-                                                                          («Σ» := «Σ»)
-                                                                          (α := α)
-                                                                          (β := β)
-                                                                          (τ := τ)
-                                                                          mn sp)))
-                                                                  (fl_t :=
-                                                                    sandbox_fnsemmap
-                                                                      (Mod.fnsems
-                                                                        (StackIM.StackIMod
-                                                                          (Γ := Γ)
-                                                                          («Σ» := «Σ»)
-                                                                          (α := α)
-                                                                          (β := β)
-                                                                          (τ := τ)
-                                                                          mn sp)))
+                                                                  (fl_s := fl_src)
+                                                                  (fl_t := fl_tgt)
                                                                   (Ist := StackIM.Ist
                                                                     (Γ := Γ)
                                                                     («Σ» := «Σ»)
@@ -1863,11 +1772,11 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                 (grel := g')) $$
                                                                 %?_ «↦offer»
                                                             · exact
-                                                                StackIMCommon.stackI_fl_tgt_lookup_mem_load
+                                                                ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_load
                                                                   (Γ := Γ)
                                                                   («Σ» := «Σ»)
                                                                   (α := α) (β := β)
-                                                                  (τ := τ) mn sp
+                                                                  (τ := τ) mn sp)
                                                             · iintro «↦offer»
                                                               cStepsT
                                                               cases offer_rep2 with
@@ -1941,26 +1850,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                             (Γ := Γ)
                                                                             (α := α)
                                                                             (β := β)
-                                                                            (fl_s :=
-                                                                              sandbox_fnsemmap
-                                                                                (Mod.fnsems
-                                                                                  (StackIM.StackMMod
-                                                                                    (Γ := Γ)
-                                                                                    («Σ» := «Σ»)
-                                                                                    (α := α)
-                                                                                    (β := β)
-                                                                                    (τ := τ)
-                                                                                    mn sp)))
-                                                                            (fl_t :=
-                                                                              sandbox_fnsemmap
-                                                                                (Mod.fnsems
-                                                                                  (StackIM.StackIMod
-                                                                                    (Γ := Γ)
-                                                                                    («Σ» := «Σ»)
-                                                                                    (α := α)
-                                                                                    (β := β)
-                                                                                    (τ := τ)
-                                                                                    mn sp)))
+                                                                            (fl_s := fl_src)
+                                                                            (fl_t := fl_tgt)
                                                                             (Ist := StackIM.Ist
                                                                               (Γ := Γ)
                                                                               («Σ» := «Σ»)
@@ -2173,26 +2064,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                           (Γ := Γ)
                                                                           (α := α)
                                                                           (β := β)
-                                                                          (fl_s :=
-                                                                            sandbox_fnsemmap
-                                                                              (Mod.fnsems
-                                                                                (StackIM.StackMMod
-                                                                                  (Γ := Γ)
-                                                                                  («Σ» := «Σ»)
-                                                                                  (α := α)
-                                                                                  (β := β)
-                                                                                  (τ := τ)
-                                                                                  mn sp)))
-                                                                          (fl_t :=
-                                                                            sandbox_fnsemmap
-                                                                              (Mod.fnsems
-                                                                                (StackIM.StackIMod
-                                                                                  (Γ := Γ)
-                                                                                  («Σ» := «Σ»)
-                                                                                  (α := α)
-                                                                                  (β := β)
-                                                                                  (τ := τ)
-                                                                                  mn sp)))
+                                                                          (fl_s := fl_src)
+                                                                          (fl_t := fl_tgt)
                                                                           (Ist := StackIM.Ist
                                                                             (Γ := Γ)
                                                                             («Σ» := «Σ»)
@@ -2379,26 +2252,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                 (Γ := Γ)
                                                                                 (α := α)
                                                                                 (β := β)
-                                                                                (fl_s :=
-                                                                                  sandbox_fnsemmap
-                                                                                    (Mod.fnsems
-                                                                                      (StackIM.StackMMod
-                                                                                        (Γ := Γ)
-                                                                                        («Σ» := «Σ»)
-                                                                                        (α := α)
-                                                                                        (β := β)
-                                                                                        (τ := τ)
-                                                                                        mn sp)))
-                                                                                (fl_t :=
-                                                                                  sandbox_fnsemmap
-                                                                                    (Mod.fnsems
-                                                                                      (StackIM.StackIMod
-                                                                                        (Γ := Γ)
-                                                                                        («Σ» := «Σ»)
-                                                                                        (α := α)
-                                                                                        (β := β)
-                                                                                        (τ := τ)
-                                                                                        mn sp)))
+                                                                                (fl_s := fl_src)
+                                                                                (fl_t := fl_tgt)
                                                                                 (Ist := StackIM.Ist
                                                                                   (Γ := Γ)
                                                                                   («Σ» := «Σ»)
@@ -2543,12 +2398,12 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                               (grel := g')) $$
                                                                               %?_ Hofferst
                                                                           · exact
-                                                                              StackIMCommon.stackI_fl_tgt_lookup_mem_cas
+                                                                              ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cas
                                                                                 (Γ := Γ)
                                                                                 («Σ» := «Σ»)
                                                                                 (α := α)
                                                                                 (β := β)
-                                                                                (τ := τ) mn sp
+                                                                                (τ := τ) mn sp)
                                                                           · iintro Hofferst
                                                                             letI hOfferCasDown :
                                                                                 COptionNorm
@@ -2580,26 +2435,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                   («Σ» := «Σ»)
                                                                                   (α := α)
                                                                                   (β := β)
-                                                                                  (fl_s :=
-                                                                                    sandbox_fnsemmap
-                                                                                      (Mod.fnsems
-                                                                                        (StackIM.StackMMod
-                                                                                          (Γ := Γ)
-                                                                                          («Σ» := «Σ»)
-                                                                                          (α := α)
-                                                                                          (β := β)
-                                                                                          (τ := τ)
-                                                                                          mn sp)))
-                                                                                  (fl_t :=
-                                                                                    sandbox_fnsemmap
-                                                                                      (Mod.fnsems
-                                                                                        (StackIM.StackIMod
-                                                                                          (Γ := Γ)
-                                                                                          («Σ» := «Σ»)
-                                                                                          (α := α)
-                                                                                          (β := β)
-                                                                                          (τ := τ)
-                                                                                          mn sp)))
+                                                                                  (fl_s := fl_src)
+                                                                                  (fl_t := fl_tgt)
                                                                                   (Ist :=
                                                                                     StackIM.Ist
                                                                                       (Γ := Γ)
@@ -2713,14 +2550,13 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                           (Helping.help
                                                                                             mn)) =
                                                                                       some
-                                                                                        (some
                                                                                           (StackIMCommon.helpingOn_help_body
                                                                                             (Γ := Γ)
                                                                                             («Σ» := «Σ»)
                                                                                             (α := α)
                                                                                             (β := β)
                                                                                             (τ := τ)
-                                                                                            mn)) := by
+                                                                                            mn) := by
                                                                                   simpa
                                                                                     [StackIM.StackMMod,
                                                                                       StackIM.HelpingOn,
@@ -2750,7 +2586,7 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                         (β := β)
                                                                                         (τ := τ)
                                                                                         mn))
-                                                                                · exact HfindHelp
+                                                                                · exact ISim.fnsem_ext_weaken EXTS HfindHelp
                                                                                 unfold
                                                                                   StackIMCommon.helpingOn_help_body
                                                                                   StackIMCommon.helpingOn_help_fnsem
@@ -2767,26 +2603,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                     («Σ» := «Σ»)
                                                                                     (α := α)
                                                                                     (β := β)
-                                                                                    (fl_s :=
-                                                                                      sandbox_fnsemmap
-                                                                                        (Mod.fnsems
-                                                                                          (StackIM.StackMMod
-                                                                                            (Γ := Γ)
-                                                                                            («Σ» := «Σ»)
-                                                                                            (α := α)
-                                                                                            (β := β)
-                                                                                            (τ := τ)
-                                                                                            mn sp)))
-                                                                                    (fl_t :=
-                                                                                      sandbox_fnsemmap
-                                                                                        (Mod.fnsems
-                                                                                          (StackIM.StackIMod
-                                                                                            (Γ := Γ)
-                                                                                            («Σ» := «Σ»)
-                                                                                            (α := α)
-                                                                                            (β := β)
-                                                                                            (τ := τ)
-                                                                                            mn sp)))
+                                                                                    (fl_s := fl_src)
+                                                                                    (fl_t := fl_tgt)
                                                                                     (jobs :=
                                                                                       CRIS.StackM.jobCode
                                                                                         (Γ := Γ)
@@ -3186,26 +3004,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                             (Γ := Γ)
                                                                                             (α := α)
                                                                                             (β := β)
-                                                                                            (fl_s :=
-                                                                                              sandbox_fnsemmap
-                                                                                                (Mod.fnsems
-                                                                                                  (StackIM.StackMMod
-                                                                                                    (Γ := Γ)
-                                                                                                    («Σ» := «Σ»)
-                                                                                                    (α := α)
-                                                                                                    (β := β)
-                                                                                                    (τ := τ)
-                                                                                                    mn sp)))
-                                                                                            (fl_t :=
-                                                                                              sandbox_fnsemmap
-                                                                                                (Mod.fnsems
-                                                                                                  (StackIM.StackIMod
-                                                                                                    (Γ := Γ)
-                                                                                                    («Σ» := «Σ»)
-                                                                                                    (α := α)
-                                                                                                    (β := β)
-                                                                                                    (τ := τ)
-                                                                                                    mn sp)))
+                                                                                            (fl_s := fl_src)
+                                                                                            (fl_t := fl_tgt)
                                                                                             (Ist := StackIM.Ist
                                                                                               (Γ := Γ)
                                                                                               («Σ» := «Σ»)
@@ -3479,26 +3279,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                 (Γ := Γ)
                                                                                                 (α := α)
                                                                                                 (β := β)
-                                                                                                (fl_s :=
-                                                                                                  sandbox_fnsemmap
-                                                                                                    (Mod.fnsems
-                                                                                                      (StackIM.StackMMod
-                                                                                                        (Γ := Γ)
-                                                                                                        («Σ» := «Σ»)
-                                                                                                        (α := α)
-                                                                                                        (β := β)
-                                                                                                        (τ := τ)
-                                                                                                        mn sp)))
-                                                                                                (fl_t :=
-                                                                                                  sandbox_fnsemmap
-                                                                                                    (Mod.fnsems
-                                                                                                      (StackIM.StackIMod
-                                                                                                        (Γ := Γ)
-                                                                                                        («Σ» := «Σ»)
-                                                                                                        (α := α)
-                                                                                                        (β := β)
-                                                                                                        (τ := τ)
-                                                                                                        mn sp)))
+                                                                                                (fl_s := fl_src)
+                                                                                                (fl_t := fl_tgt)
                                                                                                 (Ist := StackIM.Ist
                                                                                                   (Γ := Γ)
                                                                                                   («Σ» := «Σ»)
@@ -3813,26 +3595,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                     (Γ := Γ)
                                                                                                     (α := α)
                                                                                                     (β := β)
-                                                                                                    (fl_s :=
-                                                                                                      sandbox_fnsemmap
-                                                                                                        (Mod.fnsems
-                                                                                                          (StackIM.StackMMod
-                                                                                                            (Γ := Γ)
-                                                                                                            («Σ» := «Σ»)
-                                                                                                            (α := α)
-                                                                                                            (β := β)
-                                                                                                            (τ := τ)
-                                                                                                            mn sp)))
-                                                                                                    (fl_t :=
-                                                                                                      sandbox_fnsemmap
-                                                                                                        (Mod.fnsems
-                                                                                                          (StackIM.StackIMod
-                                                                                                            (Γ := Γ)
-                                                                                                            («Σ» := «Σ»)
-                                                                                                            (α := α)
-                                                                                                            (β := β)
-                                                                                                            (τ := τ)
-                                                                                                            mn sp)))
+                                                                                                    (fl_s := fl_src)
+                                                                                                    (fl_t := fl_tgt)
                                                                                                     (Ist := StackIM.Ist
                                                                                                       (Γ := Γ)
                                                                                                       («Σ» := «Σ»)
@@ -3901,26 +3665,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                       (Γ := Γ)
                                                                                                       (α := α)
                                                                                                       (β := β)
-                                                                                                      (fl_s :=
-                                                                                                        sandbox_fnsemmap
-                                                                                                          (Mod.fnsems
-                                                                                                            (StackIM.StackMMod
-                                                                                                              (Γ := Γ)
-                                                                                                              («Σ» := «Σ»)
-                                                                                                              (α := α)
-                                                                                                              (β := β)
-                                                                                                              (τ := τ)
-                                                                                                              mn sp)))
-                                                                                                      (fl_t :=
-                                                                                                        sandbox_fnsemmap
-                                                                                                          (Mod.fnsems
-                                                                                                            (StackIM.StackIMod
-                                                                                                              (Γ := Γ)
-                                                                                                              («Σ» := «Σ»)
-                                                                                                              (α := α)
-                                                                                                              (β := β)
-                                                                                                              (τ := τ)
-                                                                                                              mn sp)))
+                                                                                                      (fl_s := fl_src)
+                                                                                                      (fl_t := fl_tgt)
                                                                                                       (Ist :=
                                                                                                         StackIM.Ist
                                                                                                           (Γ := Γ)
@@ -4186,26 +3932,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                         (α := α)
                                                                                                         (β := β)
                                                                                                         (τ := τ)
-                                                                                                        (fl_s :=
-                                                                                                          sandbox_fnsemmap
-                                                                                                            (Mod.fnsems
-                                                                                                              (StackIM.StackMMod
-                                                                                                                (Γ := Γ)
-                                                                                                                («Σ» := «Σ»)
-                                                                                                                (α := α)
-                                                                                                                (β := β)
-                                                                                                                (τ := τ)
-                                                                                                                mn sp)))
-                                                                                                        (fl_t :=
-                                                                                                          sandbox_fnsemmap
-                                                                                                            (Mod.fnsems
-                                                                                                              (StackIM.StackIMod
-                                                                                                                (Γ := Γ)
-                                                                                                                («Σ» := «Σ»)
-                                                                                                                (α := α)
-                                                                                                                (β := β)
-                                                                                                                (τ := τ)
-                                                                                                                mn sp)))
+                                                                                                        (fl_s := fl_src)
+                                                                                                        (fl_t := fl_tgt)
                                                                                                         (Ist :=
                                                                                                           StackIM.Ist
                                                                                                             (Γ := Γ)
@@ -4228,13 +3956,13 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                         (E1 := nclose N)
                                                                                                         (E2 := nclose N)
                                                                                                         (grel := ibot)
-                                                                                                        (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
+                                                                                                        (ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
                                                                                                           (Γ := Γ)
                                                                                                           («Σ» := «Σ»)
                                                                                                           (α := α)
                                                                                                           (β := β)
                                                                                                           (τ := τ)
-                                                                                                          mn sp)
+                                                                                                          mn sp))
                                                                                                         (StackIMCommon.stack_memA_mask_img
                                                                                                           («Σ» := «Σ»)))
                                                                                                     letI hOfferCmpRet1 :
@@ -4461,13 +4189,13 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                                                 (grel := ibot)) $$
                                                                                                               %?_ Hofferv
                                                                                                             · exact
-                                                                                                                StackIMCommon.stackI_fl_tgt_lookup_mem_load
+                                                                                                                ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_load
                                                                                                                   (Γ := Γ)
                                                                                                                   («Σ» := «Σ»)
                                                                                                                   (α := α)
                                                                                                                   (β := β)
                                                                                                                   (τ := τ)
-                                                                                                                  mn sp
+                                                                                                                  mn sp)
                                                                                                             · iintro Hofferv
                                                                                                               letI hOfferValueDown :
                                                                                                                   COptionNorm
@@ -4606,26 +4334,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                       (Γ := Γ)
                                                                                       (α := α)
                                                                                       (β := β)
-                                                                                      (fl_s :=
-                                                                                        sandbox_fnsemmap
-                                                                                          (Mod.fnsems
-                                                                                            (StackIM.StackMMod
-                                                                                              (Γ := Γ)
-                                                                                              («Σ» := «Σ»)
-                                                                                              (α := α)
-                                                                                              (β := β)
-                                                                                              (τ := τ)
-                                                                                              mn sp)))
-                                                                                      (fl_t :=
-                                                                                        sandbox_fnsemmap
-                                                                                          (Mod.fnsems
-                                                                                            (StackIM.StackIMod
-                                                                                              (Γ := Γ)
-                                                                                              («Σ» := «Σ»)
-                                                                                              (α := α)
-                                                                                              (β := β)
-                                                                                              (τ := τ)
-                                                                                              mn sp)))
+                                                                                      (fl_s := fl_src)
+                                                                                      (fl_t := fl_tgt)
                                                                                       (Ist := StackIM.Ist
                                                                                         (Γ := Γ)
                                                                                         («Σ» := «Σ»)
@@ -4814,26 +4524,8 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                         (α := α)
                                                                                         (β := β)
                                                                                         (τ := τ)
-                                                                                        (fl_s :=
-                                                                                          sandbox_fnsemmap
-                                                                                            (Mod.fnsems
-                                                                                              (StackIM.StackMMod
-                                                                                                (Γ := Γ)
-                                                                                                («Σ» := «Σ»)
-                                                                                                (α := α)
-                                                                                                (β := β)
-                                                                                                (τ := τ)
-                                                                                                mn sp)))
-                                                                                        (fl_t :=
-                                                                                          sandbox_fnsemmap
-                                                                                            (Mod.fnsems
-                                                                                              (StackIM.StackIMod
-                                                                                                (Γ := Γ)
-                                                                                                («Σ» := «Σ»)
-                                                                                                (α := α)
-                                                                                                (β := β)
-                                                                                                (τ := τ)
-                                                                                                mn sp)))
+                                                                                        (fl_s := fl_src)
+                                                                                        (fl_t := fl_tgt)
                                                                                         (Ist :=
                                                                                           StackIM.Ist
                                                                                             (Γ := Γ)
@@ -4856,13 +4548,13 @@ theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ
                                                                                         (E1 := nclose N)
                                                                                         (E2 := nclose N)
                                                                                         (grel := g')
-                                                                                        (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
+                                                                                        (ISim.fnsem_ext_weaken EXTT (StackIMCommon.stackI_fl_tgt_lookup_mem_cmp
                                                                                           (Γ := Γ)
                                                                                           («Σ» := «Σ»)
                                                                                           (α := α)
                                                                                           (β := β)
                                                                                           (τ := τ)
-                                                                                          mn sp)
+                                                                                          mn sp))
                                                                                         (StackIMCommon.stack_memA_mask_img
                                                                                           («Σ» := «Σ»)))
                                                                                     letI hOfferCmpRet0 :

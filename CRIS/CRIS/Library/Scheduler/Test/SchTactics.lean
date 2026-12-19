@@ -32,8 +32,8 @@ variable {β : GATIntp.t (iProp «Σ») α} {τ : TypG.t.{g+2}}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [stateGS «Σ»] [schGS Γ «Σ» α]
 
-variable (fls : GMap fname (Option (fbody.{g+1} «Σ»)))
-variable (flt : GMap fname (Option (fbody.{g+1} «Σ»)))
+variable (fls : GMap fname (fbody.{g+1} «Σ»))
+variable (flt : GMap fname (fbody.{g+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (grel : isim_rel.{g+1,g+1,g+1} «Σ»)
 variable {R_s R_t : Type (g+1)}

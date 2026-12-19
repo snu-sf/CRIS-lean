@@ -607,8 +607,8 @@ private theorem stackM_fl_src_lookup_new_stack (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.new_stack.{g+1})) =
-      some (some (stackM_new_stack_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackM_new_stack_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_r2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
     (m2 := HelpingOn (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
@@ -651,8 +651,8 @@ private theorem stackI_fl_tgt_lookup_new_stack (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.new_stack.{g+1})) =
-      some (some (stackI_new_stack_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackI_new_stack_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_r2
     (m1 := CFilter.filter (Helping.exports mn)
       (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
@@ -698,12 +698,12 @@ private theorem stackI_fl_tgt_lookup_mem_alloc (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.alloc.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_alloc (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   have HABnone := lookup_fnsems_None
     (m1 := CFilter.filter (Helping.exports mn)
       (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
@@ -753,12 +753,12 @@ private theorem stackI_fl_tgt_lookup_mem_store (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.store.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_store (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   have HABnone := lookup_fnsems_None
     (m1 := CFilter.filter (Helping.exports mn)
       (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
@@ -813,16 +813,16 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
       (Ist := Ist STATE)
       (fname.funid (fn_name StackHdr.new_stack.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [stackM_fl_src_lookup_new_stack (Γ := Γ) («Σ» := «Σ») (α := α)
-    (β := β) (τ := τ) mn sp] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (stackM_fl_src_lookup_new_stack (Γ := Γ) («Σ» := «Σ») (α := α)
+    (β := β) (τ := τ) mn sp)] at Hfs
   cases Hfs
   iexists (stackI_new_stack_body (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn)
   isplitl []
   · ipure_intro
-    exact stackI_fl_tgt_lookup_new_stack (Γ := Γ) («Σ» := «Σ») (α := α)
-      (β := β) (τ := τ) mn sp
+    exact ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_new_stack (Γ := Γ) («Σ» := «Σ») (α := α)
+      (β := β) (τ := τ) mn sp)
   · _cStart_fun_body
     rename_i arg
     irename: (Ist STATE) => IST
@@ -919,8 +919,8 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
         iapply (MemTactics.wsim_mem_alloc (Γ := Γ) («Σ» := «Σ»)
           (α := α) (β := β) (τ := τ) (sp := sp) (sz := 2)
           (msk := CRIS.MemA.mask («Σ» := «Σ»)))
-        · exact stackI_fl_tgt_lookup_mem_alloc (Γ := Γ) («Σ» := «Σ»)
-            (α := α) (β := β) (τ := τ) mn sp
+        · exact ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_mem_alloc (Γ := Γ) («Σ» := «Σ»)
+            (α := α) (β := β) (τ := τ) mn sp)
         · exact stack_memA_mask_img («Σ» := «Σ»)
         · exact mem_alloc_two_size
         · iintro %blk
@@ -1024,12 +1024,8 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
                   simp [HMaskStore0, SBRed.ret]
                   iapply (MemTactics.wsim_mem_store (Γ := Γ) («Σ» := «Σ»)
                     (α := α) (β := β) (τ := τ)
-                    (fl_s := sandbox_fnsemmap (Mod.fnsems
-                      (StackMMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                        (β := β) (τ := τ) mn sp)))
-                    (fl_t := sandbox_fnsemmap (Mod.fnsems
-                      (StackIMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                        (β := β) (τ := τ) mn sp)))
+                    (fl_s := fl_src)
+                    (fl_t := fl_tgt)
                     (Ist := Ist STATE) (RR := _)
                     (ps := true) (pt := true)
                     (sp := sp) (b := blk) (ofs := 0)
@@ -1037,8 +1033,8 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
                     (k_s := _) (k_t := _)
                     (E1 := (↑N : CoPset)) (E2 := (↑N : CoPset))
                     (grel := ibot) (msk := CRIS.MemA.mask («Σ» := «Σ»))
-                    (stackI_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
-                      (α := α) (β := β) (τ := τ) mn sp)
+                    (ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
+                      (α := α) (β := β) (τ := τ) mn sp))
                     (stack_memA_mask_img («Σ» := «Σ»))) $$ Hstack [-]
                   iintro Hstack
                   letI hStoreRet0 : COptionNorm
@@ -1101,12 +1097,8 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
                       simp [HMaskStore1, SBRed.ret]
                       iapply (MemTactics.wsim_mem_store (Γ := Γ) («Σ» := «Σ»)
                         (α := α) (β := β) (τ := τ)
-                        (fl_s := sandbox_fnsemmap (Mod.fnsems
-                          (StackMMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                            (β := β) (τ := τ) mn sp)))
-                        (fl_t := sandbox_fnsemmap (Mod.fnsems
-                          (StackIMod (Γ := Γ) («Σ» := «Σ») (α := α)
-                            (β := β) (τ := τ) mn sp)))
+                        (fl_s := fl_src)
+                        (fl_t := fl_tgt)
                         (Ist := Ist STATE) (RR := _)
                         (ps := true) (pt := true)
                         (sp := sp) (b := blk) (ofs := 1)
@@ -1114,8 +1106,8 @@ theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1
                         (k_s := _) (k_t := _)
                         (E1 := (↑N : CoPset)) (E2 := (↑N : CoPset))
                         (grel := ibot) (msk := CRIS.MemA.mask («Σ» := «Σ»))
-                        (stackI_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
-                          (α := α) (β := β) (τ := τ) mn sp)
+                        (ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
+                          (α := α) (β := β) (τ := τ) mn sp))
                         (stack_memA_mask_img («Σ» := «Σ»))) $$ Hval [-]
                       iintro Hval
                       cStepsT

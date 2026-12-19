@@ -6,6 +6,7 @@ module
 
 public import CRIS.Library.APC.APCHeader
 public import CRIS.Modules.Mod
+public import CRIS.Simulations.MSim.ISim
 public import CRIS.Modules.SModTr
 public import CRIS.IrisCompat.Std.Option
 public meta import Iris.Std.RocqPorting
@@ -151,10 +152,9 @@ theorem map_fst_map_map_snd_refl {A B C : Type u} (f : B → C) (l : List (A × 
       simp [map_snd]
 
 @[rocq_alias find_body]
-def find_body (md : Mod.t.{g+1} «Σ») (fn : String) :
-    Option (Option (fbody.{g+1} «Σ»)) :=
-  (Std.ExtTreeMap.map (fun _ => Option.map (SB.sandbox_body.{g+1}))
-    (Mod.fnsems md))[fname.funid fn]?
+noncomputable def find_body (md : Mod.t.{g+1} «Σ») (fn : String) :
+    Option (fbody.{g+1} «Σ») :=
+  PartialMap.get? (sandbox_fnsemmap (Mod.fnsems md)) (fname.funid fn)
 
 @[rocq_alias pure_specbody]
 def pure_specbody (sp : specmap.{g+1} «Σ») (msk : emask.{g+1} «Σ»)

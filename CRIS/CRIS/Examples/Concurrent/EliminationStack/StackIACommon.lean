@@ -734,7 +734,7 @@ public theorem sandbox_trigger_pass
 instance for `hinv` and the state-free `wsim` API, exactly as Rocq HEAD does. -/
 /-
 public theorem wsim_hinv_acc_raw {n : level}
-    (fl_src fl_tgt : GMap fname (Option (fbody.{g+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{g+1} «Σ»))
     (Ist : ist_type.{g+1} «Σ») (mn : String)
     (Rs : Type rs) (Rt : Type rt) (RR : retr_type.{g+1,rs,rt} «Σ» Rs Rt)
     (ps pt : Bool) (st_src st_tgt : mstateT.{g+1})
@@ -857,7 +857,7 @@ public theorem wsim_hinv_acc_raw {n : level}
       · iexact HK
 
 public theorem wsim_hinv_close_raw {n : level}
-    (fl_src fl_tgt : GMap fname (Option (fbody.{g+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{g+1} «Σ»))
     (Ist : ist_type.{g+1} «Σ») (mn : String)
     (Rs : Type rs) (Rt : Type rt) (RR : retr_type.{g+1,rs,rt} «Σ» Rs Rt)
     (ps pt : Bool) (st_src st_tgt : mstateT.{g+1})
@@ -2128,7 +2128,7 @@ theorem stackM_fl_src_lookup_of
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name hdr)) =
-      some (some (SB.sandbox_body fnsem)) := by
+      some (SB.sandbox_body fnsem) := by
   have HAB := lookup_fnsems_r2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
     (m2 := HelpingOn (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
@@ -2178,7 +2178,7 @@ theorem stackI_fl_tgt_lookup_of
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name hdr)) =
-      some (some (SB.sandbox_body fnsem)) := by
+      some (SB.sandbox_body fnsem) := by
   have HAB := lookup_fnsems_r2
     (m1 := CFilter.filter (Helping.exports mn)
       (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
@@ -2231,7 +2231,7 @@ theorem stackI_fl_tgt_lookup_mem_of
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name hdr)) =
-      some (some (SB.sandbox_body fnsem)) := by
+      some (SB.sandbox_body fnsem) := by
   have HABnone := lookup_fnsems_None
     (m1 := CFilter.filter (Helping.exports mn)
       (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
@@ -2261,8 +2261,8 @@ theorem stackM_fl_src_lookup_new_stack (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.new_stack.{g+1})) =
-      some (some (stackM_new_stack_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackM_new_stack_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackM_new_stack_body] using
     stackM_fl_src_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.new_stack
@@ -2284,8 +2284,8 @@ theorem stackM_fl_src_lookup_push (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.push.{g+1})) =
-      some (some (stackM_push_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackM_push_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackM_push_body] using
     stackM_fl_src_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.push
@@ -2307,8 +2307,8 @@ theorem stackM_fl_src_lookup_pop (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.pop.{g+1})) =
-      some (some (stackM_pop_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackM_pop_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackM_pop_body] using
     stackM_fl_src_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.pop
@@ -2330,8 +2330,8 @@ theorem stackM_fl_src_lookup_helping_help (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (Helping.help mn)) =
-      some (some (helpingOn_help_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingOn_help_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_l2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
     (m2 := HelpingOn (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
@@ -2374,8 +2374,8 @@ theorem stackM_fl_src_lookup_helping_run (mn : String)
           (StackMMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (Helping.run mn)) =
-      some (some (helpingOn_run_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingOn_run_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_l2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
     (m2 := HelpingOn (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
@@ -2418,8 +2418,8 @@ theorem stackI_fl_tgt_lookup_new_stack (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.new_stack.{g+1})) =
-      some (some (stackI_new_stack_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackI_new_stack_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackI_new_stack_body] using
     stackI_fl_tgt_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.new_stack
@@ -2441,8 +2441,8 @@ theorem stackI_fl_tgt_lookup_push (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.push.{g+1})) =
-      some (some (stackI_push_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackI_push_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackI_push_body] using
     stackI_fl_tgt_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.push
@@ -2464,8 +2464,8 @@ theorem stackI_fl_tgt_lookup_pop (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name StackHdr.pop.{g+1})) =
-      some (some (stackI_pop_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (stackI_pop_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   simpa [stackI_pop_body] using
     stackI_fl_tgt_lookup_of (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp StackHdr.pop
@@ -2487,12 +2487,12 @@ theorem stackI_fl_tgt_lookup_mem_alloc (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.alloc.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_alloc (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   exact stackI_fl_tgt_lookup_mem_of (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp MemHdr.alloc _
     (stackI_filtered_fnsems_lookup_mem_alloc_none (Γ := Γ) («Σ» := «Σ»)
@@ -2511,12 +2511,12 @@ theorem stackI_fl_tgt_lookup_mem_load (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.load.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_load (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   exact stackI_fl_tgt_lookup_mem_of (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp MemHdr.load _
     (stackI_filtered_fnsems_lookup_mem_load_none (Γ := Γ) («Σ» := «Σ»)
@@ -2535,12 +2535,12 @@ theorem stackI_fl_tgt_lookup_mem_store (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.store.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_store (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   exact stackI_fl_tgt_lookup_mem_of (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp MemHdr.store _
     (stackI_filtered_fnsems_lookup_mem_store_none (Γ := Γ) («Σ» := «Σ»)
@@ -2559,12 +2559,12 @@ theorem stackI_fl_tgt_lookup_mem_cmp (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.cmp.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_cmp (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   exact stackI_fl_tgt_lookup_mem_of (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp MemHdr.cmp _
     (stackI_filtered_fnsems_lookup_mem_cmp_none (Γ := Γ) («Σ» := «Σ»)
@@ -2583,12 +2583,12 @@ theorem stackI_fl_tgt_lookup_mem_cas (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ»)
             (α := α) (β := β) (τ := τ) mn sp)))
         (fname.funid (fn_name MemHdr.cas.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
             (fsp_some (fspec_to_rel
               (stackMemA_cas (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   exact stackI_fl_tgt_lookup_mem_of (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp MemHdr.cas _
     (stackI_filtered_fnsems_lookup_mem_cas_none (Γ := Γ) («Σ» := «Σ»)

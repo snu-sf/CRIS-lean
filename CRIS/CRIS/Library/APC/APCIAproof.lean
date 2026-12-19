@@ -53,29 +53,8 @@ theorem simF_apc [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (APCAMod SpA SpPure) APCIMod (Ist STATE)
       (fname.funid (fn_name APC.apc.{g})) := by
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [sandbox_fnsemmap_lookup] at Hfs
-  simp [APCAMod, APCA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    APCA.smod, APCA.fnsems, PartialMap.get?] at Hfs
-  rcases Hfs with ⟨msk, fsp, bd, Hlookup, rfl⟩
-  change get? (M := fun V => GMap fname V)
-    (PartialMap.singleton (fname.funid (fn_name APC.apc))
-      (some (msk_scp APCI.scp msk_true,
-        (fsp_some (APCA.apc_spec («Σ» := «Σ»)),
-          cfunN (E := crisE.{g+1} «Σ») (fntyp APCOrd.{g} APCUnit.{g})
-            (APCA.apc_body (SpPure := SpPure))))) : fnsemmap.{g+1} «Σ»)
-      (fname.funid (fn_name APC.apc)) = some (some (msk, fsp, bd)) at Hlookup
-  rw [Iris.Std.lookup_singleton_Some] at Hlookup
-  rcases Hlookup with ⟨_, Hbody⟩
-  injection Hbody with Hbody
-  cases Hbody
-  iexists _
-  isplitl []
-  · ipure_intro
-    prove_inline_cond
-  · _cStart_fun_body
-    unfold APCA.apc_body
+  cStartFunSim
+  · unfold APCA.apc_body
     cNormS
     iapply wsim_take_src_fspec
     iintro %ordMeta

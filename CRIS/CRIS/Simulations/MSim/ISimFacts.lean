@@ -61,7 +61,7 @@ theorem ISim_sim_funs_reflL [STATE : stateGS «Σ»]
       · iexact EQ
       · iexact IST
   · iapply (ISim_sim_funs_extend_ctx (Γ := Γ) (α := α) (β := β)
-      ctx C C A B (IstEq C) C C (fun _ IN => IN))
+      ctx C C A B (IstEq C) C C)
     iapply (ISim_sim_funs_refl (Γ := Γ) (α := α) (β := β)
       contextuality.open C)
 
@@ -85,7 +85,7 @@ theorem ISim_sim_funs_reflR [STATE : stateGS «Σ»]
       · iexact IST
       · iexact EQ
   · iapply (ISim_sim_funs_extend_ctx (Γ := Γ) (α := α) (β := β)
-      ctx C C A B (IstEq C) C C (fun _ IN => IN))
+      ctx C C A B (IstEq C) C C)
     iapply (ISim_sim_funs_refl (Γ := Γ) (α := α) (β := β)
       contextuality.open C)
 
@@ -185,7 +185,7 @@ theorem ISim_ctx
           · iexact IST
       · rw [Mod.add_comm C ms, Mod.add_comm C mt]
         iapply (ISim_sim_funs_extend_ctx (Γ := Γ) (α := α) (β := β)
-          contextuality.open ms mt C C Ist ms mt (fun _ IN => IN))
+          contextuality.open ms mt C C Ist ms mt)
         iexact FUNS
 
 end ISIM_CONTEXT_EXTENSION

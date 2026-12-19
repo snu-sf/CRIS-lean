@@ -763,14 +763,14 @@ private theorem mi_fl_tgt_lookup_spinlock_newlock (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name SpinLockHdr.newlock.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk_scp LockA.scopes msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_t
             (fsp_some (fspec_to_rel
               (LockA.newlock_spec (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) (↑N : CoPset))),
               cfunU (E := crisE.{g+1} «Σ») SpinLockHdr.newlock.{g+1}
-                (LockA.newlock («Σ» := «Σ»)))))) := by
+                (LockA.newlock («Σ» := «Σ»))))) := by
   have Hright := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -818,14 +818,14 @@ private theorem mi_fl_tgt_lookup_spinlock_acquire (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name SpinLockHdr.acquire.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk_scp LockA.scopes msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_t
             (fsp_some (fspec_to_rel
               (LockA.acquire_spec (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) (↑N : CoPset))),
               cfunU (E := crisE.{g+1} «Σ») SpinLockHdr.acquire.{g+1}
-                (LockA.acquire («Σ» := «Σ»)))))) := by
+                (LockA.acquire («Σ» := «Σ»))))) := by
   have Hright := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -873,14 +873,14 @@ private theorem mi_fl_tgt_lookup_spinlock_release (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name SpinLockHdr.release.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (msk_scp LockA.scopes msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_t
             (fsp_some (fspec_to_rel
               (LockA.release_spec (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) (↑N : CoPset))),
               cfunU (E := crisE.{g+1} «Σ») SpinLockHdr.release.{g+1}
-                (LockA.release («Σ» := «Σ»)))))) := by
+                (LockA.release («Σ» := «Σ»))))) := by
   have Hright := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -928,12 +928,12 @@ private theorem mi_fl_tgt_lookup_mem_alloc (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name MemHdr.alloc.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_s
             (fsp_some (fspec_to_rel
               (memA_alloc (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   have Hright := lookup_fnsems_l2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -974,12 +974,12 @@ private theorem mi_fl_tgt_lookup_mem_load (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name MemHdr.load.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_s
             (fsp_some (fspec_to_rel
               (memA_load (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   have Hright := lookup_fnsems_l2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -1020,12 +1020,12 @@ private theorem mi_fl_tgt_lookup_mem_store (N : Namespace)
           (MI (Γ := Γ) («Σ» := «Σ») (α := α)
             (β := β) (τ := τ) N sp_s sp_t)))
         (fname.funid (fn_name MemHdr.store.{g+1})) =
-      some (some (SB.sandbox_body
+      some (SB.sandbox_body
         (CRIS.MemA.mask («Σ» := «Σ»),
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp_s
             (fsp_some (fspec_to_rel
               (memA_store (Γ := Γ) («Σ» := «Σ»))),
-              fbody_trivial)))) := by
+              fbody_trivial))) := by
   have Hright := lookup_fnsems_l2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -1402,7 +1402,7 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
         (τ := τ) N sp_s sp_t STATE)
       (fname.funid (fn_name SpinLockMainHdr.incr.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
   have Hright := lookup_fnsems_None
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -1434,7 +1434,9 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
     (spinLockMainA_fnsems_lookup_incr (Γ := Γ) («Σ» := «Σ»)
       (α := α) (β := β) (τ := τ) N sp_s)
     Hright
-  rw [sandbox_fnsemmap_lookup, HfindS] at Hfs
+  rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+    rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+    exact Iris.Std.elem_of_dom_2 HfindS), sandbox_fnsemmap_lookup, HfindS] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (msk_real (msk_scp CRIS.SpinLockMainI.scopes msk_true),
@@ -1461,6 +1463,7 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
       (spinLockMainI_fnsems_lookup_incr (Γ := Γ) («Σ» := «Σ»)
         (α := α) (β := β) (τ := τ))
       Hright
+    apply ISim.fnsem_ext_weaken EXTT
     rw [sandbox_fnsemmap_lookup, HfindT]
     rfl
   · _cStart_fun_body
@@ -1621,9 +1624,9 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
                   iapply wsim_tau_tgt
                   simp [HNoAcquireSpecT]
                   cNormT
-                  have HfindAcquire := mi_fl_tgt_lookup_spinlock_acquire
+                  have HfindAcquire := ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_spinlock_acquire
                     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
-                    N sp_s sp_t
+                    N sp_s sp_t)
                   iapply wsim_inline_tgt
                   · exact HfindAcquire
                   unfold SB.sandbox_body
@@ -1762,17 +1765,13 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
                                 try unfold itreeS.vis
                                 rw [SBRed.vis]
                                 simp [cMaskPassLoad.eq, SBRed.ret]
-                                have HfindLoad := mi_fl_tgt_lookup_mem_load
+                                have HfindLoad := ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_mem_load
                                   (Γ := Γ) («Σ» := «Σ») (α := α)
-                                  (β := β) (τ := τ) N sp_s sp_t
+                                  (β := β) (τ := τ) N sp_s sp_t)
                                 iapply (MemTactics.wsim_mem_load (Γ := Γ)
                                   («Σ» := «Σ») (α := α) (β := β) (τ := τ)
-                                  (fl_s := sandbox_fnsemmap (Mod.fnsems (MA
-                                    (Γ := Γ) («Σ» := «Σ») (α := α)
-                                    (β := β) (τ := τ) N sp_s sp_t)))
-                                  (fl_t := sandbox_fnsemmap (Mod.fnsems (MI
-                                    (Γ := Γ) («Σ» := «Σ») (α := α)
-                                    (β := β) (τ := τ) N sp_s sp_t)))
+                                  (fl_s := fl_src)
+                                  (fl_t := fl_tgt)
                                   (Ist := IstFull (Γ := Γ) («Σ» := «Σ»)
                                     (α := α) (β := β) (τ := τ) N sp_s sp_t STATE)
                                   (RR := ist_with_eq (IstFull (Γ := Γ)
@@ -1878,20 +1877,14 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
                                             rw [SBRed.vis]
                                             simp [msk_real, msk_scp, msk_true, subevent_call_cris_eq, SBRed.ret]
                                             have HfindStore :=
-                                              mi_fl_tgt_lookup_mem_store
+                                              ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_mem_store
                                                 (Γ := Γ) («Σ» := «Σ») (α := α)
-                                                (β := β) (τ := τ) N sp_s sp_t
+                                                (β := β) (τ := τ) N sp_s sp_t)
                                             iapply (MemTactics.wsim_mem_store
                                               (Γ := Γ) («Σ» := «Σ») (α := α)
                                               (β := β) (τ := τ)
-                                              (fl_s := sandbox_fnsemmap
-                                                (Mod.fnsems (MA (Γ := Γ)
-                                                  («Σ» := «Σ») (α := α) (β := β)
-                                                  (τ := τ) N sp_s sp_t)))
-                                              (fl_t := sandbox_fnsemmap
-                                                (Mod.fnsems (MI (Γ := Γ)
-                                                  («Σ» := «Σ») (α := α) (β := β)
-                                                  (τ := τ) N sp_s sp_t)))
+                                              (fl_s := fl_src)
+                                              (fl_t := fl_tgt)
                                               (Ist := IstFull (Γ := Γ) («Σ» := «Σ»)
                                                 (α := α) (β := β) (τ := τ)
                                                 N sp_s sp_t STATE)
@@ -2026,10 +2019,10 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                   simp [HNoReleaseSpecT]
                                                   cNormT
                                                   have HfindRelease :=
-                                                    mi_fl_tgt_lookup_spinlock_release
+                                                    ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_spinlock_release
                                                       (Γ := Γ) («Σ» := «Σ»)
                                                       (α := α) (β := β) (τ := τ)
-                                                      N sp_s sp_t
+                                                      N sp_s sp_t)
                                                   iapply wsim_inline_tgt
                                                   · exact HfindRelease
                                                   unfold SB.sandbox_body
@@ -2165,16 +2158,8 @@ theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                                 iapply (wsim_guarantee_src_WP
                                                                   (Γ := Γ) («Σ» := «Σ»)
                                                                   (α := α) (β := β)
-                                                                  (fl_s := sandbox_fnsemmap
-                                                                    (Mod.fnsems (MA (Γ := Γ)
-                                                                      («Σ» := «Σ») (α := α)
-                                                                      (β := β) (τ := τ) N
-                                                                      sp_s sp_t)))
-                                                                  (fl_t := sandbox_fnsemmap
-                                                                    (Mod.fnsems (MI (Γ := Γ)
-                                                                      («Σ» := «Σ») (α := α)
-                                                                      (β := β) (τ := τ) N
-                                                                      sp_s sp_t)))
+                                                                  (fl_s := fl_src)
+                                                                  (fl_t := fl_tgt)
                                                                   (Ist := IstFull (Γ := Γ)
                                                                     («Σ» := «Σ») (α := α)
                                                                     (β := β) (τ := τ)
@@ -2241,7 +2226,7 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
         (τ := τ) N sp_s sp_t STATE)
       fname.entry := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
   have Hright := lookup_fnsems_None
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp_t)
@@ -2270,7 +2255,9 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
     (spinLockMainA_fnsems_lookup_main (Γ := Γ) («Σ» := «Σ»)
       (α := α) (β := β) (τ := τ) N sp_s)
     Hright
-  rw [sandbox_fnsemmap_lookup, HfindS] at Hfs
+  rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+    rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+    exact Iris.Std.elem_of_dom_2 HfindS), sandbox_fnsemmap_lookup, HfindS] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (msk_real (msk_scp CRIS.SpinLockMainI.scopes msk_true),
@@ -2293,6 +2280,7 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
       (spinLockMainI_fnsems_lookup_main (Γ := Γ) («Σ» := «Σ»)
         (α := α) (β := β) (τ := τ))
       Hright
+    apply ISim.fnsem_ext_weaken EXTT
     rw [sandbox_fnsemmap_lookup, HfindT]
     rfl
   · _cStart_fun_body
@@ -2411,8 +2399,8 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
             iapply (MemTactics.wsim_mem_alloc (Γ := Γ) («Σ» := «Σ»)
               (α := α) (β := β) (τ := τ) (sp := sp_s) (sz := 1)
               (msk := CRIS.MemA.mask («Σ» := «Σ»)))
-            · exact mi_fl_tgt_lookup_mem_alloc (Γ := Γ) («Σ» := «Σ»)
-                (α := α) (β := β) (τ := τ) N sp_s sp_t
+            · exact ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_mem_alloc (Γ := Γ) («Σ» := «Σ»)
+                (α := α) (β := β) (τ := τ) N sp_s sp_t)
             · exact memA_mask_img («Σ» := «Σ»)
             · exact mem_alloc_one_size
             · iintro %blk
@@ -2467,8 +2455,8 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                     rw [SBRed.vis]
                     simp [msk_real, msk_scp, msk_true, subevent_call_cris_eq, SBRed.ret]
                     have HfindStore :=
-                      mi_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
-                        (α := α) (β := β) (τ := τ) N sp_s sp_t
+                      ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_mem_store (Γ := Γ) («Σ» := «Σ»)
+                        (α := α) (β := β) (τ := τ) N sp_s sp_t)
                     ihave Hpt :
                         mem_points_to_singleton («Σ» := «Σ») (blk, 0)
                           (DFrac.own (1 : Qp)) Vundef $$ [Hpts]
@@ -2478,12 +2466,8 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                       iexact Hpts
                     iapply (MemTactics.wsim_mem_store (Γ := Γ) («Σ» := «Σ»)
                       (α := α) (β := β) (τ := τ)
-                      (fl_s := sandbox_fnsemmap (Mod.fnsems
-                        (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                          (τ := τ) N sp_s sp_t)))
-                      (fl_t := sandbox_fnsemmap (Mod.fnsems
-                        (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                          (τ := τ) N sp_s sp_t)))
+                      (fl_s := fl_src)
+                      (fl_t := fl_tgt)
                       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α)
                         (β := β) (τ := τ) N sp_s sp_t STATE)
                       (RR := ist_with_eq (IstFull (Γ := Γ) («Σ» := «Σ»)
@@ -2581,9 +2565,9 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                           iapply wsim_tau_tgt
                           simp [HNoNewlockSpecT]
                           cNormT
-                          have HfindNewlock := mi_fl_tgt_lookup_spinlock_newlock
+                          have HfindNewlock := ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_spinlock_newlock
                             (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
-                            N sp_s sp_t
+                            N sp_s sp_t)
                           iapply wsim_inline_tgt
                           · exact HfindNewlock
                           unfold SB.sandbox_body
@@ -3891,10 +3875,10 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                                                 simp [HNoAcquireSpecT]
                                                                                 cNormT
                                                                                 have HfindAcquire :=
-                                                                                  mi_fl_tgt_lookup_spinlock_acquire
+                                                                                  ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_spinlock_acquire
                                                                                     (Γ := Γ) («Σ» := «Σ»)
                                                                                     (α := α) (β := β) (τ := τ)
-                                                                                    N sp_s sp_t
+                                                                                    N sp_s sp_t)
                                                                                 iapply wsim_inline_tgt
                                                                                 · exact HfindAcquire
                                                                                 unfold SB.sandbox_body
@@ -4139,23 +4123,15 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                                                               rw [SBRed.vis]
                                                                                               simp [cMaskPassLoad.eq, SBRed.ret]
                                                                                               have HfindLoad :=
-                                                                                                mi_fl_tgt_lookup_mem_load
+                                                                                                ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_mem_load
                                                                                                   (Γ := Γ) («Σ» := «Σ»)
                                                                                                   (α := α) (β := β)
-                                                                                                  (τ := τ) N sp_s sp_t
+                                                                                                  (τ := τ) N sp_s sp_t)
                                                                                               iapply (MemTactics.wsim_mem_load
                                                                                                 (Γ := Γ) («Σ» := «Σ»)
                                                                                                 (α := α) (β := β) (τ := τ)
-                                                                                                (fl_s := sandbox_fnsemmap
-                                                                                                  (Mod.fnsems (MA
-                                                                                                    (Γ := Γ) («Σ» := «Σ»)
-                                                                                                    (α := α) (β := β)
-                                                                                                    (τ := τ) N sp_s sp_t)))
-                                                                                                (fl_t := sandbox_fnsemmap
-                                                                                                  (Mod.fnsems (MI
-                                                                                                    (Γ := Γ) («Σ» := «Σ»)
-                                                                                                    (α := α) (β := β)
-                                                                                                    (τ := τ) N sp_s sp_t)))
+                                                                                                (fl_s := fl_src)
+                                                                                                (fl_t := fl_tgt)
                                                                                                 (Ist := IstFull (Γ := Γ)
                                                                                                   («Σ» := «Σ») (α := α)
                                                                                                   (β := β) (τ := τ) N sp_s sp_t STATE)
@@ -4313,10 +4289,10 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                                                                           simp [HNoReleaseSpecT]
                                                                                                           cNormT
                                                                                                           have HfindRelease :=
-                                                                                                            mi_fl_tgt_lookup_spinlock_release
+                                                                                                            ISim.fnsem_ext_weaken EXTT (mi_fl_tgt_lookup_spinlock_release
                                                                                                               (Γ := Γ) («Σ» := «Σ»)
                                                                                                               (α := α) (β := β)
-                                                                                                              (τ := τ) N sp_s sp_t
+                                                                                                              (τ := τ) N sp_s sp_t)
                                                                                                           iapply wsim_inline_tgt
                                                                                                           · exact HfindRelease
                                                                                                           unfold SB.sandbox_body
@@ -4527,22 +4503,8 @@ theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
                                                                                                                                 (wsim_guarantee_src_WP
                                                                                                                                   (Γ := Γ) («Σ» := «Σ»)
                                                                                                                                   (α := α) (β := β)
-                                                                                                                                  (fl_s := sandbox_fnsemmap
-                                                                                                                                    (Mod.fnsems (MA
-                                                                                                                                      (Γ := Γ)
-                                                                                                                                      («Σ» := «Σ»)
-                                                                                                                                      (α := α)
-                                                                                                                                      (β := β)
-                                                                                                                                      (τ := τ) N
-                                                                                                                                      sp_s sp_t)))
-                                                                                                                                  (fl_t := sandbox_fnsemmap
-                                                                                                                                    (Mod.fnsems (MI
-                                                                                                                                      (Γ := Γ)
-                                                                                                                                      («Σ» := «Σ»)
-                                                                                                                                      (α := α)
-                                                                                                                                      (β := β)
-                                                                                                                                      (τ := τ) N
-                                                                                                                                      sp_s sp_t)))
+                                                                                                                                  (fl_s := fl_src)
+                                                                                                                                  (fl_t := fl_tgt)
                                                                                                                                   (Ist := IstFull
                                                                                                                                     (Γ := Γ)
                                                                                                                                     («Σ» := «Σ»)

@@ -117,8 +117,10 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
           PartialMap.get?, Std.ExtTreeMap.getElem?_map] using Hfn
     · iintro %fn %Hfn
       iunfold ISim.sim_fun
-      iintro %WFS %WFT %fs %Hfs
-      rw [sandbox_fnsemmap_lookup] at Hfs
+      iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+      rw [ISim.fnsem_ext_lookup _ _ _ fn EXTS (by
+        rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+        exact Hfn), sandbox_fnsemmap_lookup] at Hfs
       unfold SMod.to_mod_cancel Mod.fnsems SMod.fnsems at Hfs
       simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
       cases Hlookup : (SMod.fnsems md)[fn]? with
@@ -145,6 +147,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                   spt (fspo, fbd))
               isplitl []
               · ipure_intro
+                apply ISim.fnsem_ext_weaken EXTT
                 rw [sandbox_fnsemmap_lookup]
                 unfold SMod.to_mod Mod.fnsems SMod.fnsems
                 simp [PartialMap.get?, Std.ExtTreeMap.getElem?_map, Hlookup,
@@ -162,12 +165,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                     (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ) (α := α) (β := β)
                       spt md)) ⊢
                       wsim (Γ := Γ) (α := α) (β := β)
-                        (sandbox_fnsemmap
-                          (Mod.fnsems (SMod.to_mod_cancel (Γ := Γ)
-                            (α := α) (β := β) sps md)))
-                        (sandbox_fnsemmap
-                          (Mod.fnsems (SMod.to_mod (Γ := Γ)
-                            (α := α) (β := β) spt md)))
+                        fl_src fl_tgt
                         (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ) (α := α) (β := β)
                           spt md)) ((∅, ∅) : CoPset × CoPset)
                         (ibot («Σ» := «Σ»)) Any.t.{g} Any.t.{g}
@@ -1191,14 +1189,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                     cNormT
                                     iapply (wsim_sput_eq
                                       (STATE := STATE)
-                                      (fl_s := sandbox_fnsemmap
-                                        (Mod.fnsems (SMod.to_mod_cancel
-                                          (Γ := Γ) (α := α) (β := β)
-                                          sps md)))
-                                      (fl_t := sandbox_fnsemmap
-                                        (Mod.fnsems (SMod.to_mod
-                                          (Γ := Γ) (α := α) (β := β)
-                                          spt md)))
+                                      (fl_s := fl_src) (fl_t := fl_tgt)
                                       (S := LawfulSet.ofList
                                         (Mod.scopes (SMod.to_mod
                                           (Γ := Γ) (α := α) (β := β)
@@ -1276,14 +1267,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                     cNormT
                                     iapply (wsim_sget_eq
                                       (STATE := STATE)
-                                      (fl_s := sandbox_fnsemmap
-                                        (Mod.fnsems (SMod.to_mod_cancel
-                                          (Γ := Γ) (α := α) (β := β)
-                                          sps md)))
-                                      (fl_t := sandbox_fnsemmap
-                                        (Mod.fnsems (SMod.to_mod
-                                          (Γ := Γ) (α := α) (β := β)
-                                          spt md)))
+                                      (fl_s := fl_src) (fl_t := fl_tgt)
                                       (S := LawfulSet.ofList
                                         (Mod.scopes (SMod.to_mod
                                           (Γ := Γ) (α := α) (β := β)

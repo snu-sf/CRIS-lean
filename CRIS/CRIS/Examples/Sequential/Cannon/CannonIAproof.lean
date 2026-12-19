@@ -103,7 +103,12 @@ theorem simF_fire [STATE : stateGS «Σ»] :
           (none, cfunU (E := crisE.{g+1} «Σ»)
             CannonHdr.fire.{g} CannonI.fire)))
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+      rw [dom_sandbox_fnsemmap _ WFS.wf_fns, Iris.Std.elem_of_dom]
+      simp [CannonAMod, CannonA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
+        CannonA.smod, CannonA.fnsems,
+        cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton])] at Hfs
   simp [CannonAMod, CannonA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     CannonA.smod, CannonA.fnsems, sandbox_fnsemmap_lookup,
     cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton] at Hfs
@@ -111,6 +116,7 @@ theorem simF_fire [STATE : stateGS «Σ»] :
   iexists ftCannonI
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     simp [ftCannonI, CannonIMod, CannonI.t, SMod.to_mod, Mod.fnsems,
       SMod.fnsems, CannonI.smod, CannonI.fnsems, sandbox_fnsemmap_lookup,
       cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton]

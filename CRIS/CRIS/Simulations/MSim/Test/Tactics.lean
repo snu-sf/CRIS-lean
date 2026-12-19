@@ -82,9 +82,8 @@ universe g rs rt
 
 variable {sigma : GRA.{g+1}}
 variable [stateGS sigma]
-variable (ctx : contextuality)
-variable (fls : GMap fname (Option (fbody.{g} sigma)))
-variable (flt : GMap fname (Option (fbody.{g} sigma)))
+variable (fls : GMap fname (fbody.{g} sigma))
+variable (flt : GMap fname (fbody.{g} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{g,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}
@@ -95,9 +94,9 @@ variable (iT : itree (crisE.{g} sigma) Rt)
 
 -- Pins `iwcase`: Coq `isim` arm through `cStepS`.
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt iS iT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (Tau iS) iT := by
   iintro H
   cStepS
@@ -105,9 +104,9 @@ example :
 
 -- Pins `cStepsS`: recursive wrapper over the selected `isim` source-step arm.
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt iS iT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (Tau (Tau iS)) iT := by
   iintro H
   cStepsS
@@ -115,9 +114,9 @@ example :
 
 -- Pins `cStepT`: target wrapper over the selected `isim` target-step arm.
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true iS iT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt iS (Tau iT) := by
   iintro H
   cStepT
@@ -128,7 +127,7 @@ variable (rS : Rs) (rT : Rt)
 -- Pins `cStep`: synchronized return wrapper.
 example :
     RR rS rT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt
       (Ret (E := crisE.{g} sigma) rS)
       (Ret (E := crisE.{g} sigma) rT) := by
@@ -143,9 +142,9 @@ variable (kT : Y → itree (crisE.{g} sigma) Rt)
 
 -- Pins `cForceS p`: selected `isim` source-force arm with explicit witness.
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (kS x) iT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_choose_src (X := X) kS) iT := by
   iintro H
   cForceS x
@@ -153,9 +152,9 @@ example :
 
 -- Pins `cForceT p`: selected `isim` target-force arm with explicit witness.
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true iS (kT y) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt iS (msim_take_tgt (X := Y) kT) := by
   iintro H
   cForceT y
@@ -164,7 +163,7 @@ example :
 -- Pins `cByCoind`: selected `isim` coinduction-progress wrapper.
 example :
     grel Rs Rt RR false false iS iT ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true true iS iT := by
   iintro CIH
   cByCoind CIH
@@ -178,13 +177,13 @@ variable (kTQ : Qt → itree (crisE.{g} sigma) Rt)
 
 -- Pins `cBind RR [hyps]`: selected `isim` bind wrapper.
 example :
-    iprop(isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
         grel QQ ps pt iSQ iTQ ∗
       (∀ rS0 rT0,
         QQ rS0 rT0 -∗
-          isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+          isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
             grel RR false false (kSQ rS0) (kTQ rT0))) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (x <- iSQ ;; kSQ x) (x <- iTQ ;; kTQ x) := by
   iintro H
   icases H with ⟨Hsim, Hcont⟩
@@ -204,8 +203,8 @@ variable {α : GAT.t.{2}} {β : GATIntp.t (iProp sigma) α} {τ : TypG.t.{2}}
 variable [subHG Γ sigma] [invGS Γ sigma α] [crisG Γ sigma α β τ]
 variable [stateGS sigma]
 
-variable (fls : GMap fname (Option (fbody.{1} sigma)))
-variable (flt : GMap fname (Option (fbody.{1} sigma)))
+variable (fls : GMap fname (fbody.{1} sigma))
+variable (flt : GMap fname (fbody.{1} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{1,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}

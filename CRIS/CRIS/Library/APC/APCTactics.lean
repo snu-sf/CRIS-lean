@@ -41,7 +41,7 @@ private def rel («Σ» : GRA.{u+2}) : Type (u+3) :=
 
 end APCTactics
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (R_s R_t : Type (u+1))
 variable (RR : retr_type.{u+1,u+1,u+1} «Σ» R_s R_t)

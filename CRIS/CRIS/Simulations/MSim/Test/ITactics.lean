@@ -26,9 +26,8 @@ universe g rs rt
 
 variable {sigma : GRA.{g+1}}
 variable [stateGS sigma]
-variable (ctx : contextuality)
-variable (fls : GMap fname (Option (fbody.{g} sigma)))
-variable (flt : GMap fname (Option (fbody.{g} sigma)))
+variable (fls : GMap fname (fbody.{g} sigma))
+variable (flt : GMap fname (fbody.{g} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{g,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}
@@ -38,36 +37,36 @@ variable (iS : itree (crisE.{g} sigma) Rs)
 variable (iT : itree (crisE.{g} sigma) Rt)
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (Tau iS) (iT) := by
   iintro H
   istep_s
   iexact H
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (Tau (Tau iS)) (iT) := by
   iintro H
   isteps_s
   iexact H
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (Tau iT) := by
   iintro H
   istep_t
   iexact H
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (Tau (Tau iT)) := by
   iintro H
   isteps_t
@@ -77,7 +76,7 @@ variable (rS : Rs) (rT : Rt)
 
 example :
     RR (rS) (rT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt
       (Ret (E := crisE.{g} sigma) rS)
       (Ret (E := crisE.{g} sigma) rT) := by
@@ -91,18 +90,18 @@ variable (kS : X → itree (crisE.{g} sigma) Rs)
 variable (kT : Y → itree (crisE.{g} sigma) Rt)
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (kS x) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_choose_src (X := X) kS) (iT) := by
   iintro H
   iforce_s x
   iexact H
 
 example :
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true (iS) (kT y) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (msim_take_tgt (X := Y) kT) := by
   iintro H
   iforce_t y
@@ -113,9 +112,9 @@ variable (ks : EventUnit.{g} → itree (crisE.{g} sigma) Rs)
 variable (kt : EventUnit.{g} → itree (crisE.{g} sigma) Rt)
 
 example :
-    iprop(P -∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P -∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (ks PUnit.unit) iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_assume_src P ks) (iT) := by
   iintro H
   istep_s
@@ -123,18 +122,18 @@ example :
   iexact ASM
 
 example :
-    iprop(P ∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P ∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true pt (ks PUnit.unit) iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (msim_guarantee_src P ks) (iT) := by
   iintro H
   iforce_s
   iexact H
 
 example :
-    iprop(P -∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P -∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true iS (kt PUnit.unit)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (msim_guarantee_tgt P kt) := by
   iintro H
   istep_t
@@ -142,9 +141,9 @@ example :
   iexact GRT
 
 example :
-    iprop(P ∗ isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(P ∗ isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps true iS (kt PUnit.unit)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (iS) (msim_assume_tgt P kt) := by
   iintro H
   iforce_t
@@ -156,9 +155,9 @@ variable (kNT : EventNat.{g} → itree (crisE.{g} sigma) Rt)
 
 example :
     iprop(∀ (tid : EventNat.{g}),
-      isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+      isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
         grel RR true true (kNS tid) (kNT tid)) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt
       (msim_spawn_src (fn := fn) (varg := arg) kNS)
       (msim_spawn_tgt (fn := fn) (varg := arg) kNT) := by
@@ -169,7 +168,7 @@ example :
 
 example :
     grel Rs Rt RR false false (iS) (iT) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR true true (iS) (iT) := by
   iintro CIH
   iby_coind CIH
@@ -182,13 +181,13 @@ variable (kSQ : Qs → itree (crisE.{g} sigma) Rs)
 variable (kTQ : Qt → itree (crisE.{g} sigma) Rt)
 
 example :
-    iprop(isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    iprop(isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
         grel QQ ps pt (iSQ) (iTQ) ∗
       (∀ rS0 rT0,
         QQ rS0 rT0 -∗
-          isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+          isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
             grel RR false false (kSQ rS0) (kTQ rT0))) ⊢
-    isim (ctx := ctx) (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
+    isim (fl_src := fls) (fl_tgt := flt) (Ist := Ist)
       grel RR ps pt (x <- iSQ ;; kSQ x) (x <- iTQ ;; kTQ x) := by
   iintro H
   icases H with ⟨Hsim, Hcont⟩

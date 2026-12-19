@@ -481,36 +481,29 @@ private theorem msim_adequacy_exact_fmr
 
 @[rocq_alias msim_adequacy]
 theorem msim_adequacy
-    (contextual : contextuality)
     (fl_src fl_tgt :
-      GMap fname (Option (Any.t.{g} → itree (crisE.{g} «Σ») Any.t.{g})))
+      GMap fname (fbody.{g} «Σ»))
     (Ist : iProp «Σ»)
     (my_tid : Nat)
     (fl_src0 fl_tgt0 :
       GMap fname (Any.t.{g} → itree (lmodE.{g} (GRAUR «Σ»)) Any.t.{g}))
     (FLS : fl_src0 =
-      Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f) (omap_id fl_src))
+      Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f) fl_src)
     (FLT : fl_tgt0 =
-      Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f) (omap_id fl_tgt))
+      Std.ExtTreeMap.map (fun _ f => ModTr.trans_fnsem f) fl_tgt)
     (ps pt : Bool)
     (st_src st_tgt : GMap key (Option (Any.t.{g})))
     (itr_src itr_tgt : itree (crisE.{g} «Σ») Any.t.{g})
     (RR : iProp «Σ»)
     (ctx0 ctx : List (GRAUR «Σ»))
     (mr_src mr_tgt fmr state_res : GRAUR «Σ»)
-    (NODUPFS : FinMap.map_Forall
-      (fun _ (v : Option (Any.t.{g} → itree (crisE.{g} «Σ») Any.t.{g})) =>
-        v.isSome = true) fl_src)
-    (NODUPFT : FinMap.map_Forall
-      (fun _ (v : Option (Any.t.{g} → itree (crisE.{g} «Σ») Any.t.{g})) =>
-        v.isSome = true) fl_tgt)
     (NODUPS : FinMap.map_Forall
       (fun _ (v : Option (Any.t.{g})) => v.isSome = true) st_src)
     (NODUPT : FinMap.map_Forall
       (fun _ (v : Option (Any.t.{g})) => v.isSome = true) st_tgt)
     (CTXLE : le_mine (IstWorld Ist) my_tid ctx0 ctx)
     («TID» : my_tid < ctx0.length)
-    (SIM : msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (SIM : msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗ RR))
       ps pt itr_src itr_tgt fmr)
     (WF : ✓ mr_src)
@@ -526,7 +519,7 @@ theorem msim_adequacy
   classical
   unfold lsim
   let gf_m : msim_rel.{g,g+1,g+1} «Σ» → msim_rel.{g,g+1,g+1} «Σ» :=
-    fun r Rs Rt RR0 => _msim (ctx := contextual) (fl_src := fl_src)
+    fun r Rs Rt RR0 => _msim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) r RR0
   let gf_l :
       lsim_rel.{g,g+1,g+1,g+1} (GRAUR «Σ») (GRAUR «Σ») →
@@ -581,7 +574,7 @@ theorem msim_adequacy
           (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗ RR))
           ps pt itr_src itr_tgt fmr :=
       paco8_unfold gf_m
-        (_msim_mon (ctx := contextual) (fl_src := fl_src)
+        (_msim_mon (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist))
         Bot8 Rsrc Rtgt (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗ RR))
         ps pt itr_src itr_tgt fmr hpaco
@@ -604,7 +597,7 @@ theorem msim_adequacy
           paco8 gf_l rr Rsrc Rtgt RRl ps pt ctx_next
             ((st_src, mr_src), ModTr.trans _ itr_src)
             ((st_tgt, mr_tgt), ModTr.trans _ itr_tgt)
-    refine _msim_tarski (ctx := contextual) (fl_src := fl_src)
+    refine _msim_tarski (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist) (upaco8 gf_m Bot8)
       (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗ RR)) Pmsim ?_
       ps pt itr_src itr_tgt fmr hstep_old
@@ -618,7 +611,7 @@ theorem msim_adequacy
       Own_wand_valid FMR' WF'
     have wffmr0 : ✓ fmr0 :=
       Discrete.CMRA.valid_op_right (Discrete.CMRA.valid_op_left (Discrete.CMRA.valid_op_left wf_all))
-    rcases IN NODUPFS NODUPFT wffmr0 with ⟨fmr1, STEP, UPD⟩
+    rcases IN wffmr0 with ⟨fmr1, STEP, UPD⟩
     have wffmr1 : ✓ fmr1 := Own_wand_valid UPD wffmr0
     have FMR1 : (Own mr_src' : iProp «Σ») ⊢ iprop(|==>
         Own (Discrete.CMRA.op
@@ -755,12 +748,12 @@ theorem msim_adequacy
             some (ModTr.trans_fnsem f) := by
           rw [FLS]
           change (Std.ExtTreeMap.map (fun x f => ModTr.trans_fnsem f)
-            (omap_id fl_src))[fname.funid fn]? = some (ModTr.trans_fnsem f)
+            fl_src)[fname.funid fn]? = some (ModTr.trans_fnsem f)
           rw [Std.ExtTreeMap.getElem?_map]
           change Option.map (fun f => ModTr.trans_fnsem f)
-            (PartialMap.get? (omap_id fl_src) (fname.funid fn)) =
+            (PartialMap.get? fl_src (fname.funid fn)) =
               some (ModTr.trans_fnsem f)
-          rw [lookup_omap_id, FUN]
+          rw [FUN]
           rfl
         apply _lsim._lsim_intro
         apply lsim_def.lsim_inline_src
@@ -778,12 +771,12 @@ theorem msim_adequacy
             some (ModTr.trans_fnsem f) := by
           rw [FLT]
           change (Std.ExtTreeMap.map (fun x f => ModTr.trans_fnsem f)
-            (omap_id fl_tgt))[fname.funid fn]? = some (ModTr.trans_fnsem f)
+            fl_tgt)[fname.funid fn]? = some (ModTr.trans_fnsem f)
           rw [Std.ExtTreeMap.getElem?_map]
           change Option.map (fun f => ModTr.trans_fnsem f)
-            (PartialMap.get? (omap_id fl_tgt) (fname.funid fn)) =
+            (PartialMap.get? fl_tgt (fname.funid fn)) =
               some (ModTr.trans_fnsem f)
-          rw [lookup_omap_id, FUN]
+          rw [FUN]
           rfl
         apply _lsim._lsim_intro
         apply lsim_def.lsim_inline_tgt
@@ -2452,23 +2445,18 @@ theorem msim_adequacy
         exact hunfold_l
           (K (ULift.up tid) st_src st_tgt ctx_next mr_src' mr_tgt' state_res
             NODS' NODT' CTXLE' WF' FMR1 STATE')
-    | msim_call_none _ _ _ _ fn varg k_src _ CLOSED FUN =>
+    | msim_call_none _ _ _ _ fn varg k_src _ FUN =>
         unfold msim_call_src
         rw [Red.bind, Red.call]
         have FUN0 : PartialMap.get? fl_src0 (fname.funid fn) = none := by
           rw [FLS]
           change (Std.ExtTreeMap.map (fun x f => ModTr.trans_fnsem f)
-            (omap_id fl_src))[fname.funid fn]? = none
+            fl_src)[fname.funid fn]? = none
           rw [Std.ExtTreeMap.getElem?_map]
           change Option.map (fun f => ModTr.trans_fnsem f)
-            (PartialMap.get? (omap_id fl_src) (fname.funid fn)) = none
-          rw [lookup_omap_id]
-          cases Hlookup : PartialMap.get? fl_src (fname.funid fn) with
-          | none => rfl
-          | some ov =>
-              cases ov with
-              | none => rfl
-              | some f => simp [Hlookup] at FUN
+            (PartialMap.get? fl_src (fname.funid fn)) = none
+          rw [FUN]
+          rfl
         apply _lsim._lsim_intro
         apply lsim_def.lsim_call_none
           (st_src := (st_src, mr_src')) (st_tgt := (st_tgt, mr_tgt'))
@@ -2476,23 +2464,18 @@ theorem msim_adequacy
           (k_src := fun x => ModTr.trans _ (k_src x))
           (i_tgt := ModTr.trans _ itr_tgt0)
         exact FUN0
-    | msim_spawn_none _ _ _ _ fn varg k_src _ CLOSED FUN =>
+    | msim_spawn_none _ _ _ _ fn varg k_src _ FUN =>
         unfold msim_spawn_src
         rw [Red.bind, Red.spawn]
         have FUN0 : PartialMap.get? fl_src0 (fname.funid fn) = none := by
           rw [FLS]
           change (Std.ExtTreeMap.map (fun x f => ModTr.trans_fnsem f)
-            (omap_id fl_src))[fname.funid fn]? = none
+            fl_src)[fname.funid fn]? = none
           rw [Std.ExtTreeMap.getElem?_map]
           change Option.map (fun f => ModTr.trans_fnsem f)
-            (PartialMap.get? (omap_id fl_src) (fname.funid fn)) = none
-          rw [lookup_omap_id]
-          cases Hlookup : PartialMap.get? fl_src (fname.funid fn) with
-          | none => rfl
-          | some ov =>
-              cases ov with
-              | none => rfl
-              | some f => simp [Hlookup] at FUN
+            (PartialMap.get? fl_src (fname.funid fn)) = none
+          rw [FUN]
+          rfl
         apply _lsim._lsim_intro
         apply lsim_def.lsim_spawn_none
           (st_src := (st_src, mr_src')) (st_tgt := (st_tgt, mr_tgt'))

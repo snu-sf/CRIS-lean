@@ -178,8 +178,8 @@ variable [STATE : stateGS «Σ»]
 @[rocq_alias isim_refl]
 theorem isim_refl
     (g : isim_rel.{ug,r,r} «Σ»)
-    (ctx : contextuality) (Ist : iProp «Σ»)
-    (fl_src fl_tgt : GMap fname (Option (fbody.{ug} «Σ»)))
+    (Ist : iProp «Σ»)
+    (fl_src fl_tgt : GMap fname (fbody.{ug} «Σ»))
     (msk : emask.{ug} «Σ») (ps pt : Bool) {R : Type r}
     (it : itree (crisE.{ug} «Σ») R) :
     (∀ k v',
@@ -197,13 +197,13 @@ theorem isim_refl
         state_cell_src k ov ∗ state_cell_tgt k ov ∗
           (state_cell_src k ov ∗ state_cell_tgt k ov -∗ Ist))) →
     Ist ⊢
-      isim (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      isim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) g (ist_with_eq Ist) ps pt
         (SB.sandbox msk it) (SB.sandbox msk it) := by
   intro Hset Hget
   let A : Type _ := Bool × Bool × itree (crisE.{ug} «Σ») R
   let P : A → iProp «Σ» := fun _ => Ist
-  refine (isim_coind (ctx := ctx) (fl_src := fl_src) (fl_tgt := fl_tgt)
+  refine (isim_coind (fl_src := fl_src) (fl_tgt := fl_tgt)
     (Ist := Ist) g (A := A) (P := P)
     (RsA := fun _ => R) (RtA := fun _ => R)
     (RRA := fun _ => ist_with_eq Ist)
@@ -599,8 +599,11 @@ theorem ISim_sim_funs_refl [STATE : stateGS «Σ»] (ctx : contextuality) (M : M
     exact ⟨WF.wf_fns, fun _ h => h⟩
   · iintro %fn %Hfn
     iunfold ISim.sim_fun
-    iintro %WFS %WFT %fs %Hfs
-    rw [sandbox_fnsemmap_lookup] at Hfs
+    iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+    have IN : fn ∈ FinMapDom.dom (sandbox_fnsemmap (Mod.fnsems M)) := by
+      rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
+      exact Hfn
+    rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS IN, sandbox_fnsemmap_lookup] at Hfs
     cases Hc : PartialMap.get? (Mod.fnsems M) fn with
     | none => simp [Hc] at Hfs
     | some opt =>
@@ -619,6 +622,7 @@ theorem ISim_sim_funs_refl [STATE : stateGS «Σ»] (ctx : contextuality) (M : M
             iexists SB.sandbox_body (fmsk, fbdy)
             isplitl []
             · ipure_intro
+              apply ISim.fnsem_ext_subseteq _ _ _ EXTT fn
               rw [sandbox_fnsemmap_lookup, Hc]
               rfl
             · iunfold isim_fsem
@@ -663,8 +667,7 @@ variable [STATE : stateGS «Σ»]
 
 @[rocq_alias isim_sput_eq]
 theorem isim_sput_eq
-    (ctx : contextuality)
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (S : GSet String) (g : isim_rel.{ug,rs,rt} «Σ»)
     {Rs : Type rs} {Rt : Type rt}
     (RR : retr_type.{ug,rs,rt} «Σ» Rs Rt) (ps pt : Bool)
@@ -674,10 +677,10 @@ theorem isim_sput_eq
     (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (state_eq S STATE -∗
-        isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)
+        isim (fl_src := fl_s) (fl_tgt := fl_t)
           (Ist := state_eq S STATE) g RR true true
           (k_s PUnit.unit) (k_t PUnit.unit))) ⊢
-    isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)
+    isim (fl_src := fl_s) (fl_tgt := fl_t)
       (Ist := state_eq S STATE) g RR ps pt
       (u <- trigger (E := pgE.{ug}) (F := crisE.{ug} «Σ»)
         EventUnit.{ug} (pgE.SPut k v') ;; k_s u)
@@ -723,8 +726,7 @@ theorem isim_sput_eq
 
 @[rocq_alias isim_sget_eq]
 theorem isim_sget_eq
-    (ctx : contextuality)
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (S : GSet String) (g : isim_rel.{ug,rs,rt} «Σ»)
     {Rs : Type rs} {Rt : Type rt}
     (RR : retr_type.{ug,rs,rt} «Σ» Rs Rt) (ps pt : Bool)
@@ -734,9 +736,9 @@ theorem isim_sget_eq
     (IN : k.scope ∈ S) :
     iprop(state_eq S STATE ∗
       (∀ v, state_eq S STATE -∗
-        isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)
+        isim (fl_src := fl_s) (fl_tgt := fl_t)
           (Ist := state_eq S STATE) g RR true true (k_s v) (k_t v))) ⊢
-    isim (ctx := ctx) (fl_src := fl_s) (fl_tgt := fl_t)
+    isim (fl_src := fl_s) (fl_tgt := fl_t)
       (Ist := state_eq S STATE) g RR ps pt
       (v <- trigger (E := pgE.{ug}) (F := crisE.{ug} «Σ»)
         Any.t.{ug} (pgE.SGet k) ;; k_s v)

@@ -65,7 +65,12 @@ theorem simF_main [STATE : stateGS «Σ»]
         SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β)
           (∅ : specmap.{g+1} «Σ») (none, MainI.main 1))
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+      rw [dom_sandbox_fnsemmap _ WFS.wf_fns, Iris.Std.elem_of_dom]
+      simp [MainAMod, MainA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
+        MainA.smod, MainA.fnsems,
+        cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton])] at Hfs
   simp [MainAMod, MainA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     MainA.smod, MainA.fnsems, sandbox_fnsemmap_lookup,
     cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton] at Hfs
@@ -73,6 +78,7 @@ theorem simF_main [STATE : stateGS «Σ»]
   iexists ftMainI
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     simp [ftMainI, MainIMod, MainI.t, SMod.to_mod, Mod.fnsems,
       SMod.fnsems, SMod.fnsem_to_mod, MainI.smod, MainI.fnsems,
       sandbox_fnsemmap_lookup, cStart_lookup_extTreeMap_map,

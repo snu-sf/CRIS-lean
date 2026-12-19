@@ -158,28 +158,27 @@ variable [stateGS «Σ»]
 
 @[rocq_alias msim_ist_frame]
 theorem msim_ist_frame
-    (contextual : contextuality)
-    (fl_src : GMap fname (Option (fbody.{g} «Σ»)))
-    (fl_tgt : GMap fname (Option (fbody.{g} «Σ»)))
+    (fl_src : GMap fname (fbody.{g} «Σ»))
+    (fl_tgt : GMap fname (fbody.{g} «Σ»))
     {Rs : Type rs} {Rt : Type rt}
     (RR : retr_type.{g,rs,rt} «Σ» Rs Rt)
     (P Q R : iProp «Σ») (ps pt : Bool)
     (i_s : itree (crisE.{g} «Σ») Rs)
     (i_t : itree (crisE.{g} «Σ») Rt)
     (fmr0 fmr : GRAUR «Σ»)
-    (SIM : msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (SIM : msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := P) RR ps pt i_s i_t fmr0)
     (FMR : (Own fmr : iProp «Σ») ⊢
       iprop(|==> (((□ (Q ∗-∗ P ∗ R)) ∗ R) ∗ Own fmr0))) :
-    msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Q) (fun x y => iprop(R ∗ RR x y)) ps pt i_s i_t fmr := by
   classical
   let C : iProp «Σ» := iprop((□ (Q ∗-∗ P ∗ R)) ∗ R)
   let gf_old : msim_rel.{g,rs,rt} «Σ» → msim_rel.{g,rs,rt} «Σ» :=
-    fun r Rs Rt RR => _msim (ctx := contextual) (fl_src := fl_src)
+    fun r Rs Rt RR => _msim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := P) r RR
   let gf_new : msim_rel.{g,rs,rt} «Σ» → msim_rel.{g,rs,rt} «Σ» :=
-    fun r Rs Rt RR => _msim (ctx := contextual) (fl_src := fl_src)
+    fun r Rs Rt RR => _msim (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Q) r RR
   let l : msim_rel.{g,rs,rt} «Σ» :=
     fun Rs Rt RRF ps pt i_src i_tgt fmr =>
@@ -197,7 +196,7 @@ theorem msim_ist_frame
     have STEP0 :
         gf_old (upaco8 gf_old Bot8) Rs Rt RR0 ps pt i_src i_tgt fmr_old :=
       paco8_unfold gf_old
-        (_msim_mon (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := P))
         Bot8 Rs Rt RR0 ps pt i_src i_tgt fmr_old SIM0
     have UNFOLD {Rs' : Type rs} {Rt' : Type rt}
@@ -207,7 +206,7 @@ theorem msim_ist_frame
         (SIM' : paco8 gf_new rr Rs' Rt' RR' ps' pt' src tgt fmr') :
         gf_new (upaco8 gf_new rr) Rs' Rt' RR' ps' pt' src tgt fmr' :=
       paco8_unfold gf_new
-        (_msim_mon (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Q))
         rr Rs' Rt' RR' ps' pt' src tgt fmr' SIM'
     let NEXT : msim_type.{g,rs,rt} «Σ» Rs Rt :=
@@ -215,17 +214,17 @@ theorem msim_ist_frame
         ∀ fmrc,
           ((Own fmrc : iProp «Σ») ⊢ iprop(|==> (C ∗ Own fmr0))) →
             paco8 gf_new rr Rs Rt RRF ps pt i_src i_tgt fmrc
-    refine _msim_tarski (ctx := contextual) (fl_src := fl_src)
+    refine _msim_tarski (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := P) (upaco8 gf_old Bot8) RR0 NEXT ?_
       ps pt i_src i_tgt fmr_old STEP0 fmrc FMR0
     intro ps0 pt0 i_src0 i_tgt0 fmr_old0 IN fmrc0 FMRcur
     apply paco8_fold
-    apply _msim_intro_hsupd (ctx := contextual) (fl_src := fl_src)
+    apply _msim_intro_hsupd (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Q) (upaco8 gf_new rr) RRF
-    intro NODFS NODFT WF
+    intro WF
     have WFold : ✓ fmr_old0 :=
       msim_ist_frame_valid C fmrc0 fmr_old0 FMRcur WF
-    rcases IN NODFS NODFT WFold with ⟨fmr_old1, STEP, UPD⟩
+    rcases IN WFold with ⟨fmr_old1, STEP, UPD⟩
     have FMR1 :
         (Own fmrc0 : iProp «Σ») ⊢ iprop(|==> (C ∗ Own fmr_old1)) :=
       msim_ist_frame_update C fmrc0 fmr_old0 fmr_old1 FMRcur UPD
@@ -570,12 +569,12 @@ theorem msim_ist_frame
         apply _msim'.msim_gettid MSIM_GETTID ps0 pt0 fmrc0 k_src k_tgt
         intro tid
         exact UNFOLD (K tid fmrc0 FMR1)
-    | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src i_tgt CLOSED FUN =>
+    | msim_call_none MSIM_CALL_NONE ps0 pt0 fmr1 fn varg k_src i_tgt FUN =>
         exact _msim'.msim_call_none MSIM_CALL_NONE ps0 pt0 fmrc0 fn varg
-          k_src i_tgt0 CLOSED FUN
-    | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src i_tgt CLOSED FUN =>
+          k_src i_tgt0 FUN
+    | msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmr1 fn varg k_src i_tgt FUN =>
         exact _msim'.msim_spawn_none MSIM_SPAWN_NONE ps0 pt0 fmrc0 fn varg
-          k_src i_tgt0 CLOSED FUN
+          k_src i_tgt0 FUN
     | msim_progress MSIM_PROGRESS i_src i_tgt fmr1 SIM' =>
         apply _msim'.msim_progress MSIM_PROGRESS i_src0 i_tgt0 fmrc0
         cases SIM' with

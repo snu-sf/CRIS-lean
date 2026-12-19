@@ -32,8 +32,8 @@ variable {β : GATIntp.t (iProp «Σ») α} {τ : TypG.t.{u+2}}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [stateGS «Σ»]
 
-variable (fl_s : GMap fname (Option (fbody.{u+1} «Σ»)))
-variable (fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s : GMap fname (fbody.{u+1} «Σ»))
+variable (fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ»)
 variable (g : isim_rel.{u+1,rs,rt} «Σ»)
 variable {R_s : Type rs} {R_t : Type rt}
@@ -80,7 +80,7 @@ variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [stateGS «Σ»]
 
 variable {X X2 : Type (u+2)} {R_t : Type rt}
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (E1 E2 : CoPset)
 variable (g : isim_rel.{u+1,u+2,rt} «Σ»)
 variable (RR : retr_type.{u+1,u+2,rt} «Σ» Any.t.{u+1} R_t)
@@ -135,7 +135,7 @@ variable (αP_s : X_s → iProp «Σ»)
 variable (αQ_s : X_s → Any.t.{u+1} → iProp «Σ»)
 variable (αP_t : X_t → iProp «Σ»)
 variable (αQ_t : X_t → Any.t.{u+1} → iProp «Σ»)
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (ps pt : Bool) (E : CoPset)
 variable (g : isim_rel.{u+1,u+2,u+2} «Σ»)
 variable (RR : retr_type.{u+1,u+2,u+2} «Σ» R_s R_t)
@@ -203,7 +203,7 @@ variable (P : Namespace → X → iProp «Σ»)
 variable (body : Namespace → X →
   itree (crisE.{u+1} «Σ») (Any.t.{u+1} × X2))
 variable (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (E : CoPset)
 variable (g : isim_rel.{u+1,u+2,u+2} «Σ»)
 variable (RR : retr_type.{u+1,u+2,u+2} «Σ» R_s R_t)
@@ -260,7 +260,7 @@ variable (αP : Namespace → X → X2 → iProp «Σ»)
 variable (αQ : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
 variable (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
 variable (N : Namespace) (x_t : X)
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (ps pt : Bool) (E : CoPset)
 variable (mtid stid : Nat)
 variable (g : isim_rel.{u+1,u+2,u+2} «Σ»)
@@ -346,7 +346,7 @@ variable (αP : Namespace → X → X2 → iProp «Σ»)
 variable (αQ : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
 variable (Q : Namespace → X → X2 → Any.t.{u+1} → iProp «Σ»)
 variable (N_s N_t : Namespace)
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (ps pt : Bool)
 variable (g : isim_rel.{u+1,u+2,u+2} «Σ»)
 variable (RR : retr_type.{u+1,u+2,u+2} «Σ» R_s R_t)
@@ -422,7 +422,7 @@ variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 variable [stateGS «Σ»]
 
 variable {X2 R_t : Type (u+2)}
-variable (fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
 variable (Ist : iProp «Σ») (E : CoPset)
 variable (g : isim_rel.{u+1,u+2,u+2} «Σ»)
 variable (RR : retr_type.{u+1,u+2,u+2} «Σ» (Any.t.{u+1} × X2) R_t)

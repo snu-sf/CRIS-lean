@@ -947,12 +947,12 @@ private theorem smod_sandbox_lookup_of_fnsems
     (h : PartialMap.get? (SMod.fnsems sm) fno = some (some x)) :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (SMod.to_mod (Γ := Γ) (α := α) (β := β) sp sm))) fno =
-        some (some (SB.sandbox_body (SMod.fnsem_to_mod
-          (Γ := Γ) (α := α) (β := β) sp x))) := by
-  rcases x with ⟨msk, fsp, body⟩
-  simp [sandbox_fnsemmap, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    cStart_lookup_extTreeMap_map]
-  exact ⟨msk, fsp, body, h, rfl⟩
+        some (SB.sandbox_body (SMod.fnsem_to_mod
+          (Γ := Γ) (α := α) (β := β) sp x)) := by
+  rw [sandbox_fnsemmap_lookup]
+  unfold SMod.to_mod Mod.fnsems
+  rw [cStart_lookup_extTreeMap_map, h]
+  rfl
 
 @[rocq_alias MemIA.mem_get]
 def mem_get (mem : _memRA.{g+1}) (b : mblock) (ofs : ptrofs) : val.{g+1} := by
@@ -1091,11 +1091,11 @@ theorem simF_alloc [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.alloc.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1103,6 +1103,7 @@ theorem simF_alloc [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.alloc.{g+1} MemI.alloc))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv) (h := by rfl)
@@ -1256,11 +1257,11 @@ theorem simF_free [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.free.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1268,6 +1269,7 @@ theorem simF_free [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.free.{g+1} MemI.free))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv) (h := by rfl)
@@ -1456,11 +1458,11 @@ theorem simF_load [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.load.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1468,6 +1470,7 @@ theorem simF_load [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.load.{g+1} MemI.load))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
@@ -1580,11 +1583,11 @@ theorem simF_store [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.store.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1592,6 +1595,7 @@ theorem simF_store [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.store.{g+1} MemI.store))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
@@ -1795,11 +1799,11 @@ theorem simF_cmp [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.cmp.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1807,6 +1811,7 @@ theorem simF_cmp [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.cmp.{g+1} MemI.cmp))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
@@ -1934,11 +1939,11 @@ theorem simF_cas [STATE : stateGS «Σ»] :
       (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.cas.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  unfold SRC CRIS.MemA.t at Hfs
-  rw [smod_sandbox_lookup_of_fnsems
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  unfold SRC CRIS.MemA.t at EXTS
+  rw [ISim.fnsem_ext_weaken EXTS (smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
-    (MemA.smod («Σ» := «Σ»)) (h := by rfl)] at Hfs
+    (MemA.smod («Σ» := «Σ»)) (h := by rfl))] at Hfs
   cases Hfs
   iexists (SB.sandbox_body
     (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -1946,6 +1951,7 @@ theorem simF_cas [STATE : stateGS «Σ»] :
         (none, cfunU (E := crisE.{g+1} «Σ») MemHdr.cas.{g+1} MemI.cas))))
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact smod_sandbox_lookup_of_fnsems
       (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
@@ -2064,6 +2070,10 @@ theorem simF_cas [STATE : stateGS «Σ»] :
           (∅ : GMap fname (fspec_rel.{g+1} «Σ»)) := by
       rfl
     rw [hEmptySp, Iris.Std.lookup_empty]
+    have HinlineLoad := ISim.fnsem_ext_weaken EXTT (smod_sandbox_lookup_of_fnsems
+      (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+      (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
+      (h := memI_fnsems_lookup_load («Σ» := «Σ») (α := α)))
     cInlineT
     unfold SMod.fnsem_to_mod SModTr.trans_fnsem SModTr.HoareFun cfunU
     cStepsT
@@ -2093,6 +2103,10 @@ theorem simF_cas [STATE : stateGS «Σ»] :
     letI hCmp : COptionNorm (Mem.vcmp mem_tgt vCur vOld)
         (some (decide (succ = 1))) := ⟨Hvcmp⟩
     rw [hEmptySp, Iris.Std.lookup_empty]
+    have HinlineCmp := ISim.fnsem_ext_weaken EXTT (smod_sandbox_lookup_of_fnsems
+      (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+      (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
+      (h := memI_fnsems_lookup_cmp («Σ» := «Σ») (α := α)))
     cInlineT
     unfold SMod.fnsem_to_mod SModTr.trans_fnsem SModTr.HoareFun cfunU
     cStepsT
@@ -2127,6 +2141,10 @@ theorem simF_cas [STATE : stateGS «Σ»] :
       rw [SRed.vis_call, SBRed.tau, itreeS.bind_tau]
       iapply wsim_tau_tgt
       rw [hEmptySp, Iris.Std.lookup_empty]
+      have HinlineStore := ISim.fnsem_ext_weaken EXTT (smod_sandbox_lookup_of_fnsems
+        (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+        (∅ : specmap.{g+1} «Σ») (MemI.smod («Σ» := «Σ») genv)
+        (h := memI_fnsems_lookup_store («Σ» := «Σ») (α := α)))
       cInlineT
       unfold SMod.fnsem_to_mod SModTr.trans_fnsem SModTr.HoareFun cfunU
       cStepsT

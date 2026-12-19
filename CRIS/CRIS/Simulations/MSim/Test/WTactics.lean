@@ -51,8 +51,8 @@ variable {α : GAT.t.{2}} {β : GATIntp.t (iProp sigma) α} {τ : TypG.t.{2}}
 variable [subHG Γ sigma] [invGS Γ sigma α] [crisG Γ sigma α β τ]
 variable [stateGS sigma]
 
-variable (fls : GMap fname (Option (fbody.{1} sigma)))
-variable (flt : GMap fname (Option (fbody.{1} sigma)))
+variable (fls : GMap fname (fbody.{1} sigma))
+variable (flt : GMap fname (fbody.{1} sigma))
 variable (Ist : iProp sigma)
 variable (grel : isim_rel.{1,rs,rt} sigma)
 variable {Rs : Type rs} {Rt : Type rt}

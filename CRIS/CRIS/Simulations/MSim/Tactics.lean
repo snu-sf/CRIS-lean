@@ -84,7 +84,7 @@ elab_rules : tactic
       let (_, irisGoal) ← Iris.ProofMode.startProofMode (← getMainGoal)
       let goal ← instantiateMVars irisGoal.goal
       match goal.consumeMData.getAppFn.constName? with
-      -- Coq: | [ |- environments.envs_entails _ (isim _ _ _ _ _ _ _ _ _ _) ] => itac
+      -- Coq: | [ |- environments.envs_entails _ (isim _ _ _ _ _ _ _ _ _) ] => itac
       | some ``isim => evalSeq itac
       -- Coq: | [ |- environments.envs_entails _ (wsim _ _ _ _ _ _ _ _ _ _ _ _) ] => wtac
       | some ``wsim | some ``wsim_def => evalSeq wtac

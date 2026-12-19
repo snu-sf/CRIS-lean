@@ -379,12 +379,13 @@ private theorem smod_sandbox_lookup_of_fnsems
     (h : PartialMap.get? (SMod.fnsems sm) fno = some (some x)) :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (SMod.to_mod (Γ := Γ) (α := α) (β := β) sp0 sm))) fno =
-        some (some (SB.sandbox_body (SMod.fnsem_to_mod
-          (Γ := Γ) (α := α) (β := β) sp0 x))) := by
-  rcases x with ⟨msk, fsp, body⟩
-  simp [sandbox_fnsemmap, SMod.to_mod, Mod.fnsems, SMod.fnsems,
-    cStart_lookup_extTreeMap_map]
-  exact ⟨msk, fsp, body, h, rfl⟩
+        some (SB.sandbox_body (SMod.fnsem_to_mod
+          (Γ := Γ) (α := α) (β := β) sp0 x)) := by
+  rw [sandbox_fnsemmap_lookup]
+  simp only [SMod.to_mod, Mod.fnsems, SMod.fnsems, cStart_lookup_extTreeMap_map]
+  unfold SMod.fnsems at h
+  rw [h]
+  rfl
 
 private abbrev newBodyS : fbody.{g+1} «Σ» :=
   SB.sandbox_body
@@ -474,8 +475,8 @@ private theorem MA_lookup_new :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)))
       (fname.funid (fn_name SingleCoinHdr.«new».{g})) =
-        some (some (newBodyS (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) sp)) := by
+        some (newBodyS (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+          (τ := τ) sp) := by
   unfold MA SingleCoinA.t
   apply smod_sandbox_lookup_of_fnsems
   change PartialMap.get? (SingleCoinA.fnsems («Σ» := «Σ»))
@@ -487,8 +488,8 @@ private theorem MA_lookup_read :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)))
       (fname.funid (fn_name SingleCoinHdr.read.{g})) =
-        some (some (readBodyS (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) sp)) := by
+        some (readBodyS (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+          (τ := τ) sp) := by
   unfold MA SingleCoinA.t
   apply smod_sandbox_lookup_of_fnsems
   change PartialMap.get? (SingleCoinA.fnsems («Σ» := «Σ»))
@@ -507,8 +508,8 @@ private theorem MI_lookup_new :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)))
       (fname.funid (fn_name SingleCoinHdr.«new».{g})) =
-        some (some (newBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) mn)) := by
+        some (newBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+          (τ := τ) mn) := by
   unfold MI
   rw [sandbox_fnsemmap_lookup, Mod.fnsems_add, lookup_union_with_uwnd]
   let rawP : mod_fnsem.{g+1} «Σ» :=
@@ -536,8 +537,8 @@ private theorem MI_lookup_read :
     PartialMap.get? (sandbox_fnsemmap (Mod.fnsems
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)))
       (fname.funid (fn_name SingleCoinHdr.read.{g})) =
-        some (some (readBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) mn)) := by
+        some (readBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+          (τ := τ) mn) := by
   unfold MI
   rw [sandbox_fnsemmap_lookup, Mod.fnsems_add, lookup_union_with_uwnd]
   let rawP : mod_fnsem.{g+1} «Σ» :=
@@ -571,14 +572,15 @@ theorem simF_new [STATE : stateGS «Σ»] :
       (Ist («Σ» := «Σ») STATE)
       (fname.funid (fn_name SingleCoinHdr.«new».{g})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MA_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-    (τ := τ) sp] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MA_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+    (τ := τ) sp)] at Hfs
   cases Hfs
   iexists (newBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) mn)
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MI_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn
   · unfold newBodyS newBodyT
@@ -648,7 +650,7 @@ theorem simF_new [STATE : stateGS «Σ»] :
             (Mod.fnsems
               (ProphecyA.t (Γ := Γ) (α := α) (β := β) (τ := τ) («Σ» := «Σ») mn
                 (∅ : specmap.{g+1} «Σ»)))) fno =
-          some (some prophNewBody) := by
+          some prophNewBody := by
       unfold prophNewBody
       rw [sandbox_fnsemmap_lookup, HpropNewRaw]
       rfl
@@ -662,7 +664,7 @@ theorem simF_new [STATE : stateGS «Σ»] :
         PartialMap.get?
           (sandbox_fnsemmap (Mod.fnsems
             (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn))) fno =
-          some (some prophNewBody) := by
+          some prophNewBody := by
       unfold MI
       rw [cStart_sandbox_lookup_fnsems_r_2
         (SingleCoinP.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
@@ -675,7 +677,7 @@ theorem simF_new [STATE : stateGS «Σ»] :
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β)
             (∅ : specmap.{g+1} «Σ»)
             (fsp_some (ProphecyA.new_spec («Σ» := «Σ»)), fbody_trivial)))
-      (FIND := by simpa [prophNewBody, SMod.fnsem_to_mod] using HpropNewLinked))
+      (FIND := by simpa [prophNewBody, SMod.fnsem_to_mod] using ISim.fnsem_ext_weaken EXTT HpropNewLinked))
     have hFspNorm : COptionNorm
         (fsp_some (fspec_to_rel (ProphecyA.new_spec («Σ» := «Σ»))))
         (some (fspec_to_rel (ProphecyA.new_spec («Σ» := «Σ»)))) := ⟨rfl⟩
@@ -866,14 +868,15 @@ theorem simF_read [STATE : stateGS «Σ»] :
       (Ist («Σ» := «Σ») STATE)
       (fname.funid (fn_name SingleCoinHdr.read.{g})) := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs %Hfs
-  rw [MA_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-    (τ := τ) sp] at Hfs
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [ISim.fnsem_ext_weaken EXTS (MA_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+    (τ := τ) sp)] at Hfs
   cases Hfs
   iexists (readBodyT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) mn)
   isplitl []
   · ipure_intro
+    apply ISim.fnsem_ext_weaken EXTT
     exact MI_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn
   · unfold readBodyS readBodyT
@@ -977,7 +980,7 @@ theorem simF_read [STATE : stateGS «Σ»] :
                     (Mod.fnsems
                       (ProphecyA.t (Γ := Γ) (α := α) (β := β) (τ := τ)
                         («Σ» := «Σ») mn (∅ : specmap.{g+1} «Σ»)))) fno =
-                  some (some prophResolveBody) := by
+                  some prophResolveBody := by
               unfold prophResolveBody
               rw [sandbox_fnsemmap_lookup, HpropResolveRaw]
               rfl
@@ -992,7 +995,7 @@ theorem simF_read [STATE : stateGS «Σ»] :
                   (sandbox_fnsemmap (Mod.fnsems
                     (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)))
                     fno =
-                  some (some prophResolveBody) := by
+                  some prophResolveBody := by
               unfold MI
               rw [cStart_sandbox_lookup_fnsems_r_2
                 (SingleCoinP.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
@@ -1008,7 +1011,7 @@ theorem simF_read [STATE : stateGS «Σ»] :
                     (fsp_some (ProphecyA.resolve_spec («Σ» := «Σ»)),
                       fbody_trivial)))
               (FIND := by
-                simpa [prophResolveBody, SMod.fnsem_to_mod] using HpropResolveLinked))
+                simpa [prophResolveBody, SMod.fnsem_to_mod] using ISim.fnsem_ext_weaken EXTT HpropResolveLinked))
             have hFspNorm : COptionNorm
                 (fsp_some (fspec_to_rel (ProphecyA.resolve_spec («Σ» := «Σ»))))
                 (some (fspec_to_rel (ProphecyA.resolve_spec («Σ» := «Σ»)))) := ⟨rfl⟩
@@ -1284,10 +1287,9 @@ theorem sim :
           change (PartialMap.get? (Mod.fnsems
             (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn))
               (fname.funid (fn_name SingleCoinHdr.«new».{g}))).isSome = true
-          have h := congrArg Option.isSome
+          exact cStart_sandbox_lookup_dom_of_some
             (MI_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
               (τ := τ) mn)
-          simpa [sandbox_fnsemmap_lookup] using h
         · rw [Iris.Std.LawfulPartialMap.ofList_cons,
             Iris.Std.lookup_insert_ne hnew] at Hfn
           by_cases hread : fname.funid (fn_name SingleCoinHdr.read.{g}) = fn
@@ -1295,10 +1297,9 @@ theorem sim :
             change (PartialMap.get? (Mod.fnsems
               (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn))
                 (fname.funid (fn_name SingleCoinHdr.read.{g}))).isSome = true
-            have h := congrArg Option.isSome
+            exact cStart_sandbox_lookup_dom_of_some
               (MI_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                 (τ := τ) mn)
-            simpa [sandbox_fnsemmap_lookup] using h
           · rw [Iris.Std.LawfulPartialMap.ofList_cons,
               Iris.Std.lookup_insert_ne hread] at Hfn
             change (PartialMap.get? (∅ : fnsemmap.{g+1} «Σ») fn).isSome =

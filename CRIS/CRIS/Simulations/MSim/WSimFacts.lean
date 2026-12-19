@@ -39,7 +39,7 @@ variable [STATE : stateGS «Σ»]
 
 @[rocq_alias wsim_sput_eq]
 theorem wsim_sput_eq
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (S : GSet String) (Ep : CoPset × CoPset)
     (g : isim_rel.{ug,rs,rt} «Σ»)
     {Rs : Type rs} {Rt : Type rt}
@@ -97,7 +97,7 @@ theorem wsim_sput_eq
 
 @[rocq_alias wsim_sget_eq]
 theorem wsim_sget_eq
-    (fl_s fl_t : GMap fname (Option (fbody.{ug} «Σ»)))
+    (fl_s fl_t : GMap fname (fbody.{ug} «Σ»))
     (S : GSet String) (Ep : CoPset × CoPset)
     (g : isim_rel.{ug,rs,rt} «Σ»)
     {Rs : Type rs} {Rt : Type rt}

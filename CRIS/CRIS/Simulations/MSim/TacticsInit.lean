@@ -166,7 +166,7 @@ theorem cStart_sandbox_lookup_fnsems_r_2.{g} {«Σ» : GRA.{g+1}}
 theorem cStart_sandbox_lookup_dom_of_some.{g} {«Σ» : GRA.{g+1}}
     {m : Mod.t.{g} «Σ»} {k : fname} {f : fbody.{g} «Σ»}
     (Hlookup : PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems m)) k =
-      some (some f)) :
+      some f) :
     k ∈ FinMapDom.dom (Mod.fnsems m) := by
   change (PartialMap.get? (Mod.fnsems m) k).isSome = true
   rw [sandbox_fnsemmap_lookup] at Hlookup
@@ -404,26 +404,27 @@ theorem cStart_sim_fun_intro.{g}
     {Ist : iProp «Σ»} {fno : fname}
     {fs ft : fbody.{g} «Σ»}
     (Hsrc : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
-      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_src)) fno = some (some fs))
+      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_src)) fno = some fs)
     (Htgt : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
-      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fno = some (some ft))
+      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fno = some ft)
     (Hsim : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
+      ∀ fl_src, ISim.fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems ms_src)) fl_src →
+      ∀ fl_tgt, ISim.fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fl_tgt →
       ⊢@{iProp «Σ»} isim_fsem (Γ := Γ) (α := α) (β := β)
-        (sandbox_fnsemmap (Mod.fnsems ms_src))
-        (sandbox_fnsemmap (Mod.fnsems ms_tgt)) Ist ctx fs ft) :
+        fl_src fl_tgt Ist fs ft) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       ctx ms_src ms_tgt Ist fno := by
   iunfold ISim.sim_fun
-  iintro %WFS %WFT %fs' %Hfs
-  have Hsrc' := Hsrc WFS WFT
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs' %Hfs
+  have Hsrc' := ISim.fnsem_ext_weaken EXTS (Hsrc WFS WFT)
   rw [Hsrc'] at Hfs
   simp only [Option.some.injEq] at Hfs
   subst fs'
   iexists ft
   isplitl []
   · ipure_intro
-    exact Htgt WFS WFT
-  · exact Hsim WFS WFT
+    exact ISim.fnsem_ext_weaken EXTT (Htgt WFS WFT)
+  · exact Hsim WFS WFT fl_src EXTS fl_tgt EXTT
 
 public meta partial def cStartContainsConstDeep (name : Name) (e : Expr) : Bool :=
   let e := e.consumeMData
@@ -684,7 +685,7 @@ macro "_cStartFunSimLegacy" : tactic =>
      | iunfold ISim.sim_fun
      | (iintro #Hpre; iunfold ISim.sim_fun)
      | (iintro Hpre; iunfold ISim.sim_fun)
-     iintro %WFS %WFT %fs %Hfs
+     iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
      _cStart_simpl_map
      iexists _
      isplitl []
@@ -791,7 +792,7 @@ public meta def cStartFunSimRecursiveFast : TacticM Unit := do
       solveSandboxFnsemLookup tgtLookup applied.args.msTgt
         (mkFVar tgtWfs[1]!) cStartTrySolveLookupLeaf 32
       let rBody ← runInitOnGoalOpaque gBody
-        (← `(tactic| (intro WFS WFT; _cStart_fun_body)))
+        (← `(tactic| (intro WFS WFT fl_src EXTS fl_tgt EXTT; _cStart_fun_body)))
       setGoals (rBody ++ more ++ applied.rest)
   | _ =>
       throwError "cStartFunSim: function introduction produced an unexpected subgoal shape"

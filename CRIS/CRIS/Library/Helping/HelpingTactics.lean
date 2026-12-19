@@ -544,7 +544,7 @@ variable [hsub : subHG Γ «Σ»] [hinv : invGS Γ «Σ» α]
 variable [hcris : crisG Γ «Σ» α β τ]
 variable [hhelp : helpingGS.{g} «Σ»] [STATE : stateGS «Σ»]
 
-variable (fl_s fl_t : GMap fname (Option (fbody.{g+1} «Σ»)))
+variable (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
 variable (jobs : SAny.t.{g} →
   itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 variable (mn : String) (sp : specmap.{g+1} «Σ»)
@@ -566,9 +566,9 @@ theorem wsim_helping_run
     (g : isim_rel.{g+1,rs,rt} «Σ»)
     (Hfind :
       PartialMap.get? fl_s (fname.funid (Helping.run mn)) =
-        some (some (SB.sandbox_body (msk_scp (HelpingOn.scopes mn) msk_true,
+        some (SB.sandbox_body (msk_scp (HelpingOn.scopes mn) msk_true,
           SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
-            (none, HelpingOn.run (Γ := Γ) (α := α) (β := β) mn jobs))))) :
+            (none, HelpingOn.run (Γ := Γ) (α := α) (β := β) mn jobs)))) :
     ⊢@{iProp «Σ»} iprop(
       (∀ reqid,
         HelpPend (hhelp := hhelp) reqid N parg -∗

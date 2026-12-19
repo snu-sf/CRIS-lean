@@ -40,7 +40,7 @@ variable [hsch : schGS Γ «Σ» α]
 omit hsch in
 @[rocq_alias wsim_yield_tgt_rr]
 theorem wsim_yield_tgt_rr
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (E : CoPset) (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -175,7 +175,7 @@ theorem wsim_yield_tgt_rr
 
 @[rocq_alias wsim_yield_tgt_ir]
 theorem wsim_yield_tgt_ir
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (Es : CoPset) (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -426,7 +426,7 @@ theorem wsim_yield_tgt_ir
 
 @[rocq_alias wsim_yield_i_i]
 theorem wsim_yield_i_i
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (E Es Et : CoPset) (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -768,7 +768,7 @@ theorem wsim_yield_i_i
 omit hsch in
 @[rocq_alias wsim_yield_src]
 theorem wsim_yield_src
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {g : isim_rel.{u+1,rs,rt} «Σ»} {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t}
@@ -795,7 +795,7 @@ omit hsch in
 @[rocq_alias wsim_yield_namespace_src]
 theorem wsim_yield_namespace_src
     (N : Option Namespace)
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»} {Ep : CoPset × CoPset}
     {g : isim_rel.{u+1,rs,rt} «Σ»} {R_s : Type rs} {R_t : Type rt}
     {RR : retr_type.{u+1,rs,rt} «Σ» R_s R_t}
@@ -823,7 +823,7 @@ omit hsch in
 @[rocq_alias wsim_yield_namespace_ir]
 theorem wsim_yield_namespace_ir
     (N : Namespace)
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -1029,7 +1029,7 @@ omit hsch in
 @[rocq_alias wsim_yield_namespace_N_N]
 theorem wsim_yield_namespace_N_N
     (N_s N_t : Namespace) (E : CoPset)
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -1277,7 +1277,7 @@ theorem wsim_yield_namespace_N_N
 @[rocq_alias wsim_yield_namespace_i_N]
 theorem wsim_yield_namespace_i_N
     (E_s : CoPset) (N_t : Namespace) (mtid stid : Nat)
-    {fl_s fl_t : GMap fname (Option (fbody.{u+1} «Σ»))}
+    {fl_s fl_t : GMap fname (fbody.{u+1} «Σ»)}
     {Ist : iProp «Σ»}
     (g : isim_rel.{u+1,rs,rt} «Σ»)
     {R_s : Type rs} {R_t : Type rt}
@@ -2696,8 +2696,7 @@ inductive msim_srelC
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_roll]
 theorem msim_roll
-    (contextual : contextuality)
-    (fl_src fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (q : msim_rel.{u+1,u+2,u+2} «Σ»)
     {Rs Rt : Type (u+2)}
@@ -2706,16 +2705,15 @@ theorem msim_roll
     (itr_src : itree (crisE.{u+1} «Σ») Rs)
     (itr_tgt : itree (crisE.{u+1} «Σ») Rt)
     (fmr : GRAUR «Σ»)
-    (STEP : _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (STEP : _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) q RR
-      (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) q RR)
       ps pt itr_src itr_tgt fmr) :
-    _msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) q RR ps pt itr_src itr_tgt fmr := by
-  apply _msim_intro_hsupd (ctx := contextual) (fl_src := fl_src)
+  apply _msim_intro_hsupd (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) q RR
-  intro NODFS NODFT
   exact hsupd_incl _ _ STEP
 
 omit hsub hinv hcris hsch in
@@ -2877,21 +2875,20 @@ private theorem srel_tau_upaco {R : Type (u+2)}
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelC_step]
 theorem msim_srelC_step
-    (contextual : contextuality)
-    (fl_src fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (r : msim_rel.{u+1,u+2,u+2} «Σ»)
     {Rs Rt : Type (u+2)}
     (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt) :
-    _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r RR
       (msim_srelD
-        (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) ((@msim_srelC «Σ») r) RR)) <5=
     msim_srelD
-      (_msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      (_msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist) ((@msim_srelC «Σ») r) RR
-        (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist) ((@msim_srelC «Σ») r) RR)) := by
   intro ps pt itr_rew itr_tgt fmr STEP itr_org SREL
   cases STEP with
@@ -2899,9 +2896,9 @@ theorem msim_srelC_step
       apply srel_source_ind («Σ» := «Σ»)
         (Ret (E := crisE.{u+1} «Σ») v_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org (Ret v_tgt) fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -2913,13 +2910,13 @@ theorem msim_srelC_step
             exact False.elim (itree_tau_ne_ret EQ)
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
-              (Ret v_tgt) (msim_roll contextual fl_src fl_tgt Ist
+              (Ret v_tgt) (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt (Ret v_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt (Ret v_tgt) (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt (Ret v_tgt) (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) (Ret v_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_diff X ktr_src ktr_tgt _ SELF =>
@@ -2952,9 +2949,9 @@ theorem msim_srelC_step
   | msim_call MSIM_CALL ps pt fmr fn varg k_src k_tgt FR INV K =>
       apply srel_source_ind («Σ» := «Σ») (msim_call_src fn varg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org (msim_call_tgt fn varg k_tgt) fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -2968,14 +2965,14 @@ theorem msim_srelC_step
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
               (msim_call_tgt fn varg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt itr_tgt (msim_call_tgt fn varg k_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
               ktr_tgt (msim_call_tgt fn varg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt (ktr_tgt x) (msim_call_tgt fn varg k_tgt) fmr
                 (SELF EQ))
         | srel_def_call fn0 varg0 ktr_src ktr_tgt SRELCALL SELF =>
@@ -3001,9 +2998,9 @@ theorem msim_srelC_step
       apply srel_source_ind («Σ» := «Σ»)
         (msim_io_src (I := I) (O := O) fn varg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org
             (msim_io_tgt (I := I) (O := O) fn varg k_tgt) fmr)
@@ -3018,7 +3015,7 @@ theorem msim_srelC_step
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
               (msim_io_tgt (I := I) (O := O) fn varg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt itr_tgt
                 (msim_io_tgt (I := I) (O := O) fn varg k_tgt) fmr
                 (SELF EQ))
@@ -3026,7 +3023,7 @@ theorem msim_srelC_step
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
               ktr_tgt (msim_io_tgt (I := I) (O := O) fn varg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt (ktr_tgt x)
                 (msim_io_tgt (I := I) (O := O) fn varg k_tgt) fmr
                 (SELF EQ))
@@ -3057,9 +3054,9 @@ theorem msim_srelC_step
   | msim_inline_src MSIM_INLINE_SRC ps pt fmr fn f varg k_src itr_tgt FUN K =>
       apply srel_source_ind («Σ» := «Σ») (msim_call_src fn varg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3072,13 +3069,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_call fn0 varg0 ktr_src ktr_tgt SRELCALL SELF =>
@@ -3114,9 +3111,9 @@ theorem msim_srelC_step
   | msim_choose_src MSIM_CHOOSE_SRC ps pt fmr X x k_src itr_tgt K =>
       apply srel_source_ind («Σ» := «Σ») (msim_choose_src (X := X) k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3129,7 +3126,7 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_diff Y ktr_src ktr_tgt SRELCHOOSEDIFF SELF =>
@@ -3151,7 +3148,7 @@ theorem msim_srelC_step
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨y, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ y
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt y) itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose Y ktr_src ktr_tgt SRELCHOOSE SELF =>
@@ -3179,9 +3176,9 @@ theorem msim_srelC_step
   | msim_take_src MSIM_TAKE_SRC ps pt fmr X k_src itr_tgt K =>
       apply srel_source_ind («Σ» := «Σ») (msim_take_src (X := X) k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3194,13 +3191,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_take Y ktr_src ktr_tgt SRELTAKE SELF =>
@@ -3228,9 +3225,9 @@ theorem msim_srelC_step
   | msim_sput_src MSIM_SPUT_SRC ps pt fmr FMR k_src itr_tgt k v v' CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_sput_src k v' k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3243,13 +3240,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_sput k0 v0 ktr_src ktr_tgt SRELSPUT SELF =>
@@ -3279,9 +3276,9 @@ theorem msim_srelC_step
   | msim_sput_src_uninit MSIM_SPUT_SRC_UNINIT ps pt fmr FMR k_src itr_tgt k v' CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_sput_src k v' k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3294,13 +3291,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_sput k0 v0 ktr_src ktr_tgt SRELSPUT SELF =>
@@ -3331,9 +3328,9 @@ theorem msim_srelC_step
   | msim_sget_src MSIM_SGET_SRC ps pt fmr FMR k_src itr_tgt k v CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_sget_src k k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3346,13 +3343,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_sget k0 ktr_src ktr_tgt SRELSGET SELF =>
@@ -3381,9 +3378,9 @@ theorem msim_srelC_step
   | msim_sget_src_uninit MSIM_SGET_SRC_UNINIT ps pt fmr FMR k_src itr_tgt k CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_sget_src k k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3396,13 +3393,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_sget k0 ktr_src ktr_tgt SRELSGET SELF =>
@@ -3434,9 +3431,9 @@ theorem msim_srelC_step
   | msim_assume_src MSIM_ASSUME_SRC ps pt fmr iP k_src itr_tgt FMR CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_assume_src iP k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3449,13 +3446,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_assume iP0 ktr_src ktr_tgt SRELASSUME SELF =>
@@ -3485,9 +3482,9 @@ theorem msim_srelC_step
   | msim_assume_res_src MSIM_ASSUME_RES_SRC ps pt fmr res k_src itr_tgt FMR CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_assume_res_src res k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3500,13 +3497,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_assumeres res0 ktr_src ktr_tgt SRELASSUMERES SELF =>
@@ -3537,9 +3534,9 @@ theorem msim_srelC_step
   | msim_guarantee_src MSIM_GUARANTEE_SRC ps pt fmr iP k_src itr_tgt FMR CUR K =>
       apply srel_source_ind («Σ» := «Σ») (msim_guarantee_src iP k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3552,13 +3549,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_guarantee iP0 ktr_src ktr_tgt SRELGUARANTEE SELF =>
@@ -3589,9 +3586,9 @@ theorem msim_srelC_step
   | msim_spawn MSIM_SPAWN ps pt fmr fn arg k_src k_tgt K =>
       apply srel_source_ind («Σ» := «Σ») (msim_spawn_src fn arg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org (msim_spawn_tgt fn arg k_tgt) fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3605,14 +3602,14 @@ theorem msim_srelC_step
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
               (msim_spawn_tgt fn arg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt itr_tgt (msim_spawn_tgt fn arg k_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
               ktr_tgt (msim_spawn_tgt fn arg k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt (ktr_tgt x) (msim_spawn_tgt fn arg k_tgt) fmr
                 (SELF EQ))
         | srel_def_spawn fn0 arg0 ktr_src ktr_tgt SRELSPAWN SELF =>
@@ -3641,9 +3638,9 @@ theorem msim_srelC_step
   | msim_yield MSIM_YIELD ps pt fmr tid k_src k_tgt FR INV K =>
       apply srel_source_ind («Σ» := «Σ») (msim_yield_src tid k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org (msim_yield_tgt tid k_tgt) fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3657,14 +3654,14 @@ theorem msim_srelC_step
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
               (msim_yield_tgt tid k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt itr_tgt (msim_yield_tgt tid k_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
               ktr_tgt (msim_yield_tgt tid k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt (ktr_tgt x) (msim_yield_tgt tid k_tgt) fmr
                 (SELF EQ))
         | srel_def_yield tid0 ktr_src ktr_tgt SRELYIELD SELF =>
@@ -3694,9 +3691,9 @@ theorem msim_srelC_step
   | msim_gettid MSIM_GETTID ps pt fmr k_src k_tgt K =>
       apply srel_source_ind («Σ» := «Σ») (msim_gettid_src k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org (msim_gettid_tgt k_tgt) fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3710,14 +3707,14 @@ theorem msim_srelC_step
         | srel_def_tau_r _ itr_tgt SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt
               (msim_gettid_tgt k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt itr_tgt (msim_gettid_tgt k_tgt) fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
               ktr_tgt (msim_gettid_tgt k_tgt)
-              (msim_roll contextual fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
+              (msim_roll fl_src fl_tgt Ist ((@msim_srelC «Σ») r)
                 RR true pt (ktr_tgt x) (msim_gettid_tgt k_tgt) fmr
                 (SELF EQ))
         | srel_def_get_tid ktr_src ktr_tgt SRELGETTID SELF =>
@@ -3741,12 +3738,12 @@ theorem msim_srelC_step
             simp [cris_event_tag, subevent_ag_cris_eq, subevent_call_cris_eq,
               subevent_pg_cris_eq, subevent_core_cris_eq] at HTAG
       · exact SREL
-  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src itr_tgt CLOSED FUN =>
+  | msim_call_none MSIM_CALL_NONE ps pt fmr fn varg k_src itr_tgt FUN =>
       apply srel_source_ind («Σ» := «Σ») (msim_call_src fn varg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3759,13 +3756,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_call fn0 varg0 ktr_src ktr_tgt SRELCALL SELF =>
@@ -3776,7 +3773,7 @@ theorem msim_srelC_step
             rcases HOBS with ⟨HEV, HKsrc⟩
             rcases HEV with ⟨rfl, rfl⟩
             exact _msim'.msim_call_none MSIM_CALL_NONE (p || ps) pt fmr
-              fn0 varg0 ktr_tgt itr_tgt CLOSED FUN
+              fn0 varg0 ktr_tgt itr_tgt FUN
         | _ =>
             exfalso
             unfold msim_call_src at EQ
@@ -3784,12 +3781,12 @@ theorem msim_srelC_step
             simp [cris_event_tag, subevent_ag_cris_eq, subevent_call_cris_eq,
               subevent_pg_cris_eq, subevent_core_cris_eq] at HTAG
       · exact SREL
-  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src itr_tgt CLOSED FUN =>
+  | msim_spawn_none MSIM_SPAWN_NONE ps pt fmr fn varg k_src itr_tgt FUN =>
       apply srel_source_ind («Σ» := «Σ») (msim_spawn_src fn varg k_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3802,13 +3799,13 @@ theorem msim_srelC_step
             exact False.elim (itree_bind_trigger_ne_tau _ _ EQ.symm)
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_spawn fn0 varg0 ktr_src ktr_tgt SRELSPAWN SELF =>
@@ -3820,7 +3817,7 @@ theorem msim_srelC_step
             rcases HEV with ⟨rfl, rfl⟩
             exact _msim'.msim_spawn_none MSIM_SPAWN_NONE (p || ps) pt fmr
               fn0 varg0 ktr_tgt itr_tgt
-              CLOSED FUN
+              FUN
         | _ =>
             exfalso
             unfold msim_spawn_src at EQ
@@ -3869,9 +3866,9 @@ theorem msim_srelC_step
   | msim_tau_src MSIM_TAU_SRC ps pt fmr itr_src itr_tgt K =>
       apply srel_source_ind («Σ» := «Σ») (Tau itr_src)
         (fun p itr_org =>
-          _msim' (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+          _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
             (Ist := Ist) ((@msim_srelC «Σ») r) RR
-            (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR)
             (p || ps) pt itr_org itr_tgt fmr)
       · intro p itr_rew0 itr_org0 REL EQ
@@ -3885,13 +3882,13 @@ theorem msim_srelC_step
               (K itr_tgt0 (srel_upaco_bot false itr_src itr_tgt0 SELF))
         | srel_def_tau_r _ itr_tgt0 SRELTAUR SELF =>
             exact _msim'.msim_tau_src SRELTAUR (p || ps) pt fmr itr_tgt0
-              itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt itr_tgt0 itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_r _ _ ktr_tgt SRELCHOOSER SELF =>
             rcases SELF with ⟨x, SELF⟩
             exact _msim'.msim_choose_src SRELCHOOSER (p || ps) pt fmr _ x
-              ktr_tgt itr_tgt (msim_roll contextual fl_src fl_tgt Ist
+              ktr_tgt itr_tgt (msim_roll fl_src fl_tgt Ist
                 ((@msim_srelC «Σ») r) RR true pt (ktr_tgt x) itr_tgt fmr
                 (SELF EQ))
         | srel_def_choose_diff X ktr_src ktr_tgt _ SELF =>
@@ -3929,11 +3926,10 @@ theorem msim_srelC_step
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelC_compatible]
 theorem msim_srelC_compatible
-    (contextual : contextuality)
-    (fl_src fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») :
     compatible8
-      ((_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+      ((_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)) :
         msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
       ((@msim_srelC «Σ») :
@@ -3948,51 +3944,49 @@ theorem msim_srelC_compatible
       let P : msim_type.{u+1,u+2,u+2} «Σ» Rs Rt :=
         fun ps pt itr_rew itr_tgt fmr =>
           ∀ itr_org, (@srel «Σ») Rs false itr_rew itr_org →
-            _msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+            _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
               (Ist := Ist) ((@msim_srelC «Σ») r) RR
               ps pt itr_org itr_tgt fmr
       have HP : P ps pt itr_rew itr_tgt fmr := by
-        refine _msim_tarski (ctx := contextual) (fl_src := fl_src)
+        refine _msim_tarski (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) r RR P ?_
           ps pt itr_rew itr_tgt fmr SIM
         intro ps0 pt0 itr_rew0 itr_tgt0 fmr0 IN itr_org0 SREL0
-        apply _msim_intro_hsupd (ctx := contextual) (fl_src := fl_src)
+        apply _msim_intro_hsupd (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist) ((@msim_srelC «Σ») r) RR
-        intro NODFS NODFT
-        exact hsupd_mon _ _ _ (IN NODFS NODFT) (by
+        exact hsupd_mon _ _ _ IN (by
           intro fmr1 STEP
-          exact msim_srelC_step contextual fl_src fl_tgt Ist r RR
+          exact msim_srelC_step fl_src fl_tgt Ist r RR
             ps0 pt0 itr_rew0 itr_tgt0 fmr1 STEP itr_org0 SREL0)
       exact HP itr_org SREL
 
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelC_spec]
 theorem msim_srelC_spec
-    (contextual : contextuality)
-    (fl_src fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») :
     ((@msim_srelC «Σ») :
         msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ») <9=
       gupaco8
-        ((_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+        ((_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist)) :
           msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
-        (cpn8 ((_msim (ctx := contextual) (fl_src := fl_src)
+        (cpn8 ((_msim (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist)) :
           msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)) := by
   intro r Rs Rt RR ps pt itr_src itr_tgt fmr PR
   let gf :=
-    (_msim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) :
       msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
   let clo :=
     ((@msim_srelC «Σ») :
       msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
   have gf_mon : Monotone8 gf :=
-    _msim_mon (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist)
   have COMP : compatible8 gf clo :=
-    msim_srelC_compatible (contextual := contextual) (fl_src := fl_src)
+    msim_srelC_compatible (fl_src := fl_src)
       (fl_tgt := fl_tgt) (Ist := Ist)
   have le_cpn : LeTrans8 clo (cpn8 gf) :=
     compatible'8_companion gf clo gf_mon (compat8_compatible' gf clo COMP)
@@ -4670,9 +4664,8 @@ theorem srel_yy_y_namespace (N : Option Namespace) {R : Type (u+2)}
 omit hsch in
 @[rocq_alias isim_yy_y]
 theorem isim_yy_y
-    (contextual : contextuality)
-    (fl_src : GMap fname (Option (fbody.{u+1} «Σ»)))
-    (fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src : GMap fname (fbody.{u+1} «Σ»))
+    (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (g : isim_rel.{u+1,u+2,u+2} «Σ»)
     (ps pt : Bool)
@@ -4681,21 +4674,21 @@ theorem isim_yy_y
     (k_src : Unit → itree (crisE.{u+1} «Σ») Rs)
     (i_tgt : itree (crisE.{u+1} «Σ») Rt)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ») :
-    isim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) g RR ps pt
       (((SB.sandbox msk_s (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
           (Sch.yield (E := crisE.{u+1} «Σ»)))) ;;;
         (SB.sandbox msk_s (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
           (Sch.yield (E := crisE.{u+1} «Σ»))))) >>= k_src)
       i_tgt ⊢
-    isim (ctx := contextual) (fl_src := fl_src) (fl_tgt := fl_tgt)
+    isim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) g RR ps pt
       ((SB.sandbox msk_s (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
         (Sch.yield (E := crisE.{u+1} «Σ»)))) >>= k_src)
       i_tgt := by
   intro fmr _WF SIM
   unfold isim at SIM ⊢
-  guclo (msim_srelC_spec (contextual := contextual) (fl_src := fl_src)
+  guclo (msim_srelC_spec (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist))
   exact msim_srelC.msim_srelC_intro RR ps pt _ _ i_tgt fmr
     (srel_yy_y k_src msk_s sp_s) SIM
@@ -4703,8 +4696,8 @@ theorem isim_yy_y
 omit hsch in
 @[rocq_alias wsim_yy_y]
 theorem wsim_yy_y
-    (fl_src : GMap fname (Option (fbody.{u+1} «Σ»)))
-    (fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src : GMap fname (fbody.{u+1} «Σ»))
+    (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     {Rs : Type (u+2)} {Rt : Type (u+2)}
@@ -4728,7 +4721,7 @@ theorem wsim_yy_y
       i_t := by
   rw [wsim_eq]
   iintro SIM W
-  iapply (isim_yy_y (contextual := contextuality.open) (fl_src := fl_src)
+  iapply (isim_yy_y (fl_src := fl_src)
     (fl_tgt := fl_tgt) (Ist := Ist) g ps pt RR k_s i_t msk_s sp_s)
   iapply SIM
   iexact W
@@ -4737,8 +4730,8 @@ omit hsch in
 @[rocq_alias wsim_yy_y_namespace]
 theorem wsim_yy_y_namespace
     (N : Option Namespace)
-    (fl_src : GMap fname (Option (fbody.{u+1} «Σ»)))
-    (fl_tgt : GMap fname (Option (fbody.{u+1} «Σ»)))
+    (fl_src : GMap fname (fbody.{u+1} «Σ»))
+    (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
     {Rs : Type (u+2)} {Rt : Type (u+2)}
@@ -4800,7 +4793,7 @@ theorem wsim_yy_y_namespace
   istop
   intro fmr _WF Hsim
   unfold isim at Hsim ⊢
-  guclo (msim_srelC_spec (contextual := contextuality.open)
+  guclo (msim_srelC_spec
     (fl_src := fl_src) (fl_tgt := fl_tgt) (Ist := Ist))
   exact msim_srelC.msim_srelC_intro RR ps pt _ _ i_t fmr
     (srel_yy_y_namespace N k_s msk_s sp_s) Hsim

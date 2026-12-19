@@ -327,8 +327,8 @@ private theorem stackI_fl_tgt_lookup_helping_help (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
             (τ := τ) mn sp)))
         (fname.funid (Helping.help mn)) =
-      some (some (helpingDummy_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingDummy_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HstackBase := stackI_fnsems_lookup_none (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) (τ := τ) (fname.funid (Helping.help mn))
     (Ne.symm (StackIMCommon.helping_help_ne_stack_new mn))
@@ -382,8 +382,8 @@ private theorem stackI_fl_tgt_lookup_helping_run (mn : String)
           (StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
             (τ := τ) mn sp)))
         (fname.funid (Helping.run mn)) =
-      some (some (helpingDummy_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingDummy_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HstackBase := stackI_fnsems_lookup_none (Γ := Γ) («Σ» := «Σ»)
     (α := α) (β := β) (τ := τ) (fname.funid (Helping.run mn))
     (Ne.symm (StackIMCommon.helping_run_ne_stack_new mn))
@@ -556,16 +556,16 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
       rcases Hhelp with Hhelp | Hrun
       · subst fn
         iunfold ISim.sim_fun
-        iintro %WFS %WFT %fs %Hfs
-        rw [StackIMCommon.stackM_fl_src_lookup_helping_help
-          (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp] at Hfs
+        iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+        rw [ISim.fnsem_ext_weaken EXTS (StackIMCommon.stackM_fl_src_lookup_helping_help
+          (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp)] at Hfs
         cases Hfs
         iexists (helpingDummy_body (Γ := Γ) («Σ» := «Σ») (α := α)
           (β := β) (τ := τ) mn)
         isplitl []
         · ipure_intro
-          exact stackI_fl_tgt_lookup_helping_help (Γ := Γ) («Σ» := «Σ»)
-            (α := α) (β := β) (τ := τ) mn sp
+          exact ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_helping_help (Γ := Γ) («Σ» := «Σ»)
+            (α := α) (β := β) (τ := τ) mn sp)
         · _cStart_fun_body
           unfold helpingDummy_body helpingDummy_fnsem
           try unfold SB.sandbox_body
@@ -587,16 +587,16 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
           exact x.down.down.elim
       · subst fn
         iunfold ISim.sim_fun
-        iintro %WFS %WFT %fs %Hfs
-        rw [StackIMCommon.stackM_fl_src_lookup_helping_run
-          (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp] at Hfs
+        iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+        rw [ISim.fnsem_ext_weaken EXTS (StackIMCommon.stackM_fl_src_lookup_helping_run
+          (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp)] at Hfs
         cases Hfs
         iexists (helpingDummy_body (Γ := Γ) («Σ» := «Σ») (α := α)
           (β := β) (τ := τ) mn)
         isplitl []
         · ipure_intro
-          exact stackI_fl_tgt_lookup_helping_run (Γ := Γ) («Σ» := «Σ»)
-            (α := α) (β := β) (τ := τ) mn sp
+          exact ISim.fnsem_ext_weaken EXTT (stackI_fl_tgt_lookup_helping_run (Γ := Γ) («Σ» := «Σ»)
+            (α := α) (β := β) (τ := τ) mn sp)
         · _cStart_fun_body
           unfold helpingDummy_body helpingDummy_fnsem
           try unfold SB.sandbox_body
@@ -746,8 +746,8 @@ private theorem stackOff_fl_tgt_lookup_helping_run (mn : String)
                 (SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                   (τ := τ))))))
         (fname.funid (Helping.run mn)) =
-      some (some (helpingOff_run_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingOff_run_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_l2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn)
@@ -831,8 +831,8 @@ private theorem stackOff_fl_tgt_lookup_helping_help (mn : String)
                 (SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                   (τ := τ))))))
         (fname.funid (Helping.help mn)) =
-      some (some (helpingOff_help_body (Γ := Γ) («Σ» := «Σ»)
-        (α := α) (β := β) (τ := τ) mn)) := by
+      some (helpingOff_help_body (Γ := Γ) («Σ» := «Σ»)
+        (α := α) (β := β) (τ := τ) mn) := by
   have HAB := lookup_fnsems_l2
     (m1 := CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn)
@@ -1167,7 +1167,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
         rcases Hfn with Hnew | Hpush | Hpop
         · subst fn
           iunfold ISim.sim_fun
-          iintro %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.new_stack.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1200,18 +1200,22 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                 (β := β) (τ := τ) mn)
               (HelpingOff.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn
                 (CRIS.StackM.jobCode (Γ := Γ) («Σ» := «Σ»))) WFTbase).1
+          rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+            rw [dom_sandbox_fnsemmap _ WFS.wf_fns, Mod.dom_fnsems_add]
+            exact Or.inl HsrcDom)] at Hfs
           rw [cStart_sandbox_lookup_fnsems_l_2
             (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
               (β := β) (τ := τ)) C _ WFS HsrcDom] at Hfs
           rw [sandbox_fnsemmap_lookup,
             stackA_fnsems_lookup_new_stack (Γ := Γ) («Σ» := «Σ»)
               (α := α) (β := β) (τ := τ)] at Hfs
-          simp only [Option.map] at Hfs
+          simp only [Option.bind, Option.map] at Hfs
           cases Hfs
           iexists (StackIMCommon.stackM_new_stack_body
             (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
           isplitl []
           · ipure_intro
+            apply ISim.fnsem_ext_weaken EXTT
             rw [cStart_sandbox_lookup_fnsems_l_2
               (StackOffM (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) mn) C _ WFT HtgtDom]
@@ -1294,7 +1298,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                   · iexact IST
         · subst fn
           iunfold ISim.sim_fun
-          iintro %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.push.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1319,18 +1323,22 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
             (Mod.add_wf_inv
               (StackOffM (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) mn) C WFT).1
+          rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+            rw [dom_sandbox_fnsemmap _ WFS.wf_fns, Mod.dom_fnsems_add]
+            exact Or.inl HsrcDom)] at Hfs
           rw [cStart_sandbox_lookup_fnsems_l_2
             (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
               (β := β) (τ := τ)) C _ WFS HsrcDom] at Hfs
           rw [sandbox_fnsemmap_lookup,
             stackA_fnsems_lookup_push (Γ := Γ) («Σ» := «Σ»)
               (α := α) (β := β) (τ := τ)] at Hfs
-          simp only [Option.map] at Hfs
+          simp only [Option.bind, Option.map] at Hfs
           cases Hfs
           iexists (StackIMCommon.stackM_push_body
             (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
           isplitl []
           · ipure_intro
+            apply ISim.fnsem_ext_weaken EXTT
             rw [cStart_sandbox_lookup_fnsems_l_2
               (StackOffM (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) mn) C _ WFT HtgtDom]
@@ -1406,7 +1414,8 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
               iapply (wsim_inline_tgt
                 (f_t := helpingOff_run_body (Γ := Γ) («Σ» := «Σ»)
                   (α := α) (β := β) (τ := τ) mn))
-              · simpa [C, fMem, fSch] using
+              · apply ISim.fnsem_ext_weaken EXTT
+                simpa [C, fMem, fSch] using
                   (stackOff_fl_tgt_lookup_helping_run
                     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                     (τ := τ) mn sp)
@@ -1545,7 +1554,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                           · iexact IST
         · subst fn
           iunfold ISim.sim_fun
-          iintro %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.pop.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1570,18 +1579,22 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
             (Mod.add_wf_inv
               (StackOffM (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) mn) C WFT).1
+          rw [ISim.fnsem_ext_lookup _ _ _ _ EXTS (by
+            rw [dom_sandbox_fnsemmap _ WFS.wf_fns, Mod.dom_fnsems_add]
+            exact Or.inl HsrcDom)] at Hfs
           rw [cStart_sandbox_lookup_fnsems_l_2
             (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
               (β := β) (τ := τ)) C _ WFS HsrcDom] at Hfs
           rw [sandbox_fnsemmap_lookup,
             stackA_fnsems_lookup_pop (Γ := Γ) («Σ» := «Σ»)
               (α := α) (β := β) (τ := τ)] at Hfs
-          simp only [Option.map] at Hfs
+          simp only [Option.bind, Option.map] at Hfs
           cases Hfs
           iexists (StackIMCommon.stackM_pop_body
             (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
           isplitl []
           · ipure_intro
+            apply ISim.fnsem_ext_weaken EXTT
             rw [cStart_sandbox_lookup_fnsems_l_2
               (StackOffM (Γ := Γ) («Σ» := «Σ») (α := α)
                 (β := β) (τ := τ) mn) C _ WFT HtgtDom]
@@ -1732,7 +1745,8 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                   iapply (wsim_inline_tgt
                     (f_t := helpingOff_help_body (Γ := Γ) («Σ» := «Σ»)
                       (α := α) (β := β) (τ := τ) mn))
-                  · simpa [C, fMem, fSch] using
+                  · apply ISim.fnsem_ext_weaken EXTT
+                    simpa [C, fMem, fSch] using
                       (stackOff_fl_tgt_lookup_helping_help
                         (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                         (τ := τ) mn sp)

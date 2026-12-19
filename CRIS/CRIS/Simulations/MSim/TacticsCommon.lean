@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import CRIS.Simulations.MSim.WSim
+public import CRIS.Simulations.MSim.LookupTactics
 public import CRIS.Modules.SModTr
 public import CRIS.IrisSystem.Invariants
 public import CRIS.ProofMode.HNorm
@@ -124,16 +125,9 @@ macro "prove_precise" : tactic =>
 macro "unfold_mod" : tactic =>
   `(tactic| (try dsimp only [Mod.scopes, Mod.fnsems]))
 
-macro "prove_inline_cond" : tactic =>
-  `(tactic|
-    (try assumption
-     try unfold ISim.fl_src at *
-     try unfold ISim.fl_tgt at *
-     try assumption
-     try dsimp only [SB.sandbox_body]
-     try simp only
-     try assumption
-     try rfl))
+elab "prove_inline_cond" : tactic => do
+  Lookup.proveInlineCond (← getMainGoal)
+  replaceMainGoal []
 
 macro "prove_sb_cond" : tactic =>
   `(tactic| (repeat intro; try simp_all))
@@ -163,7 +157,7 @@ macro "iIntrosFresh " h:ident : tactic =>
 theorem sandbox_fnsemmap_lookup_dom_of_some.{g} {«Σ» : GRA.{g+1}}
     {m : Mod.t.{g} «Σ»} {k : fname} {f : fbody.{g} «Σ»}
     (hlookup : PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems m)) k =
-      some (some f)) :
+      some f) :
     k ∈ FinMapDom.dom (Mod.fnsems m) := by
   change (PartialMap.get? (Mod.fnsems m) k).isSome = true
   rw [sandbox_fnsemmap_lookup] at hlookup
@@ -178,9 +172,9 @@ theorem sandbox_fnsemmap_lookup_add_l.{g} {«Σ» : GRA.{g+1}}
     {m1 m2 : Mod.t.{g} «Σ»} {k : fname} {f : fbody.{g} «Σ»}
     (hwf : Mod.wf (m1 ★ m2))
     (hlookup : PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems m1)) k =
-      some (some f)) :
+      some f) :
     PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems (m1 ★ m2))) k =
-      some (some f) := by
+      some f := by
   rw [sandbox_fnsemmap_lookup, lookup_fnsems_l_2 m1 m2 k hwf
     (sandbox_fnsemmap_lookup_dom_of_some hlookup)]
   simpa only [sandbox_fnsemmap_lookup] using hlookup
@@ -189,9 +183,9 @@ theorem sandbox_fnsemmap_lookup_add_r.{g} {«Σ» : GRA.{g+1}}
     {m1 m2 : Mod.t.{g} «Σ»} {k : fname} {f : fbody.{g} «Σ»}
     (hwf : Mod.wf (m1 ★ m2))
     (hlookup : PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems m2)) k =
-      some (some f)) :
+      some f) :
     PartialMap.get? (sandbox_fnsemmap.{g} (Mod.fnsems (m1 ★ m2))) k =
-      some (some f) := by
+      some f := by
   rw [sandbox_fnsemmap_lookup, lookup_fnsems_r_2 m1 m2 k hwf
     (sandbox_fnsemmap_lookup_dom_of_some hlookup)]
   simpa only [sandbox_fnsemmap_lookup] using hlookup
