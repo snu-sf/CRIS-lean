@@ -6,3 +6,4 @@ module
 
 public import CRIS.Library.Scheduler.SchTactics
 public import CRIS.Library.Scheduler.Atomic
+public import CRIS.Library.Scheduler.LocalWInv
