@@ -999,6 +999,37 @@ theorem wsim_helping_pend_try_run_tail
   simp only [itreeS.trigger, itreeS.bind_trigger]
   iapply SIM $$ Irun
 
+@[rocq_alias wsim_HelpDone_help]
+theorem wsim_HelpDone_help
+    (reqid : Nat) (ret : SAny.t.{g}) (Nhelp : Option Namespace)
+    (Ist : iProp «Σ»)
+    (ps pt : Bool)
+    (ktr_s : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_s)
+    (itr_t : itree (crisE.{g+1} «Σ») R_t)
+    (E1 E2 : CoPset)
+    (g : isim_rel.{g+1,rs,rt} «Σ») :
+    ⊢@{iProp «Σ»} iprop(
+      HelpDone (hhelp := hhelp) reqid ret -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+        R_s R_t RR true pt
+        (ktr_s (Any.upcast (T := SchUnit.{g}) (ULift.up ()))) itr_t -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+        R_s R_t RR ps pt
+        (x_ <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+            (HelpingOn.help (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              mn jobs (Any.upcast (T := HelpNamespace.{g}) (ULift.up Nhelp)))) ;;
+         ktr_s x_) itr_t) := by
+  iintro #Done K
+  unfold HelpingOn.help
+  cStepsS
+  cForceS (ULift.up reqid : EventNat.{g+1})
+  cForceS (ULift.up (some ret) : ULift.{g+2,g+1} (Option SAny.t.{g}))
+  cForceS
+  iframe Done
+  cStepsS
+  iapply K
+
 @[rocq_alias wsim_HelpDone_try_run]
 theorem wsim_HelpDone_try_run
     (reqid : Nat) (ret : SAny.t.{g})
@@ -1261,6 +1292,143 @@ theorem wsim_helping_help_ibot
         (↑N : CoPset) := by
     set_solver
   rw [Hmask2]
+  cStepsS
+  iintro ASM
+  cStepsS
+  iapply K $$ ASM
+
+@[rocq_alias wsim_helping_help_none]
+theorem wsim_helping_help_none
+    (reqid : Nat) (arg : SAny.t.{g})
+    (Irun Iambient : iProp «Σ»)
+    (g : isim_rel.{g+1,g+1,rt} «Σ»)
+    (ps pt : Bool)
+    (ktr_s : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_s)
+    {R : Type rt} (itr_t : itree (crisE.{g+1} «Σ») R)
+    (ktr_t : R → itree (crisE.{g+1} «Σ») R_t)
+    (E1 E2 : CoPset) :
+    ⊢@{iProp «Σ»} iprop(
+      HelpPend (hhelp := hhelp) reqid none arg -∗
+      Irun -∗
+      (Irun -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+          SAny.t.{g} R
+          (fun r_s r_t => iprop(
+            Irun ∗ winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (E1, E2) ∗
+            (HelpDone (hhelp := hhelp) reqid r_s -∗ Irun -∗
+              wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+                R_s R_t RR true false
+                (ktr_s (Any.upcast (T := SchUnit.{g}) (ULift.up ()))) (ktr_t r_t))))
+          true pt
+          (SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+            (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+              (ITree.iter (fun arg =>
+                Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ»)
+                  (α := α) (β := β) none ;;;
+                SB.sandbox (msk_pure («Σ» := «Σ»)) (jobs arg)) arg)))
+          itr_t) -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+        R_s R_t RR ps pt
+        (x_ <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+            (HelpingOn.help (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              mn jobs (Any.upcast (T := HelpNamespace.{g}) (ULift.up none)))) ;;
+         ktr_s x_)
+        (x <- itr_t ;; ktr_t x)) := by
+  iintro Pend Irun SIM
+  unfold HelpingOn.help
+  cStepsS
+  cForceS (ULift.up reqid : EventNat.{g+1})
+  cForceS (ULift.up (none : Option SAny.t.{g}))
+  cForceS (ULift.up none : HelpNamespace.{g+1})
+  cForceS (ULift.up arg : ULift.{g+2,g+1} SAny.t.{g})
+  cForceS
+  iframe Pend
+  unfold option_Guarantee option_Assume
+  cStepsS
+  ihave SIM := SIM $$ Irun
+  let QQ : retr_type.{g+1,g+1,rt} «Σ» SAny.t.{g} R :=
+    fun r_s r_t => iprop(
+      Irun ∗ winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (E1, E2) ∗
+      (HelpDone (hhelp := hhelp) reqid r_s -∗ Irun -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+          R_s R_t RR true false
+          (ktr_s (Any.upcast (T := SchUnit.{g}) (ULift.up ()))) (ktr_t r_t)))
+  cBind QQ [SIM] as (r_s r_t) Q
+  icases Q with ⟨Irun, W, K⟩
+  iapply (wsim_fold (Γ := Γ) (α := α) (β := β)
+    (fl_s := fl_s) (fl_t := fl_t) (Ist := Iambient)
+    (R_s := R_s) (R_t := R_t) (g := g) (RR := RR)
+    (ps := false) (pt := false) (Ew := E1) (E := E2))
+  isplitl [W]
+  · iexact W
+  cStepsS
+  iintro ASM
+  cStepsS
+  iapply K $$ ASM Irun
+
+@[rocq_alias wsim_helping_help_none_stateless]
+theorem wsim_helping_help_none_stateless
+    (reqid : Nat) (arg : SAny.t.{g})
+    (Ist : iProp «Σ»)
+    (g : isim_rel.{g+1,g+1,rt} «Σ»)
+    (ps pt : Bool)
+    (ktr_s : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_s)
+    {R : Type rt} (itr_t : itree (crisE.{g+1} «Σ») R)
+    (ktr_t : R → itree (crisE.{g+1} «Σ») R_t)
+    (E1 E2 : CoPset) :
+    ⊢@{iProp «Σ»} iprop(
+      HelpPend (hhelp := hhelp) reqid none arg -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+        SAny.t.{g} R
+        (fun r_s r_t => iprop(
+          winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (E1, E2) ∗
+          (HelpDone (hhelp := hhelp) reqid r_s -∗
+            wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+              R_s R_t RR true false
+              (ktr_s (Any.upcast (T := SchUnit.{g}) (ULift.up ()))) (ktr_t r_t))))
+        true pt
+        (SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+            (ITree.iter (fun arg =>
+              Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ»)
+                (α := α) (β := β) none ;;;
+              SB.sandbox (msk_pure («Σ» := «Σ»)) (jobs arg)) arg)))
+        itr_t -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+        R_s R_t RR ps pt
+        (x_ <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+            (HelpingOn.help (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              mn jobs (Any.upcast (T := HelpNamespace.{g}) (ULift.up none)))) ;;
+         ktr_s x_)
+        (x <- itr_t ;; ktr_t x)) := by
+  iintro Pend SIM
+  unfold HelpingOn.help
+  cStepsS
+  cForceS (ULift.up reqid : EventNat.{g+1})
+  cForceS (ULift.up (none : Option SAny.t.{g}))
+  cForceS (ULift.up none : HelpNamespace.{g+1})
+  cForceS (ULift.up arg : ULift.{g+2,g+1} SAny.t.{g})
+  cForceS
+  iframe Pend
+  unfold option_Guarantee option_Assume
+  cStepsS
+  let QQ : retr_type.{g+1,g+1,rt} «Σ» SAny.t.{g} R :=
+    fun r_s r_t => iprop(
+      winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (E1, E2) ∗
+      (HelpDone (hhelp := hhelp) reqid r_s -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+          R_s R_t RR true false
+          (ktr_s (Any.upcast (T := SchUnit.{g}) (ULift.up ()))) (ktr_t r_t)))
+  cBind QQ [SIM] as (r_s r_t) Q
+  icases Q with ⟨W, K⟩
+  iapply (wsim_fold (Γ := Γ) (α := α) (β := β)
+    (fl_s := fl_s) (fl_t := fl_t) (Ist := Ist)
+    (R_s := R_s) (R_t := R_t) (g := g) (RR := RR)
+    (ps := false) (pt := false) (Ew := E1) (E := E2))
+  isplitl [W]
+  · iexact W
   cStepsS
   iintro ASM
   cStepsS

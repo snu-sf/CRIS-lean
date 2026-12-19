@@ -139,10 +139,10 @@ theorem helping_exports_long (mn fn : String) :
   rcases hmem with hrun | hhelp
   · subst fn
     simp [String.length_append]
-    native_decide
+    decide
   · subst fn
     simp [String.length_append]
-    native_decide
+    decide
 
 private abbrev fidsOf (md : Mod.t.{g+1} «Σ») : GSet String :=
   get_fids (Iris.Std.FiniteMap.dom_set (Mod.fnsems md) : GSet fname)
