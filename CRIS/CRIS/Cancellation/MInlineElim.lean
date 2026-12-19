@@ -477,21 +477,21 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
     (msk : emask.{g} «Σ») (SCP : msk_sub msk (msk_scp (Mod.scopes md) msk_true))
     (ps pt : Bool)
     (it : Citree.{g} (crisE.{g} «Σ») (Any.t.{g})) :
-    iprop(IstEq md STATE ∗
+    iprop(IstEq (STATE := STATE) md ∗
       winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (((∅ : CoPset), (∅ : CoPset)) : CoPset × CoPset)) ⊢
       isim (ctx := contextuality.closed)
         (fl_src := sandbox_fnsemmap (Mod.fnsems md))
         (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-        (Ist := IstEq md STATE) (ibot («Σ» := «Σ»))
-        (ist_with_eq (IstEq md STATE))
+        (Ist := IstEq (STATE := STATE) md) (ibot («Σ» := «Σ»))
+        (ist_with_eq (IstEq (STATE := STATE) md))
         ps pt
         (SB.sandbox msk it)
         (SB.sandbox (msk_scp (Mod.scopes md) msk_true)
           (inline_body (sandboxed_prog md)
             (SB.sandbox msk it))) := by
   let P : inlineElimPack (md := md) → iProp «Σ» :=
-    fun _ => iprop(IstEq md STATE ∗
+    fun _ => iprop(IstEq (STATE := STATE) md ∗
       winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (((∅ : CoPset), (∅ : CoPset)) : CoPset × CoPset))
   let srcA : (a : inlineElimPack (md := md)) →
@@ -508,11 +508,11 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
   refine (isim_coind (ctx := contextuality.closed)
     (fl_src := sandbox_fnsemmap (Mod.fnsems md))
     (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-    (Ist := IstEq md STATE) (grel := ibot («Σ» := «Σ»))
+    (Ist := IstEq (STATE := STATE) md) (grel := ibot («Σ» := «Σ»))
     (A := inlineElimPack (md := md)) (P := P)
     (RsA := fun _ => Any.t.{g})
     (RtA := fun _ => Any.t.{g})
-    (RRA := fun _ => ist_with_eq (IstEq md STATE))
+    (RRA := fun _ => ist_with_eq (IstEq (STATE := STATE) md))
     (psA := fun a => a.ps) (ptA := fun a => a.pt)
     (srcA := srcA) (tgtA := tgtA)
     ?_ init)
@@ -669,9 +669,9 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
                         (ctx := contextuality.closed)
                         (fl_src := sandbox_fnsemmap (Mod.fnsems md))
                         (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-                        (Ist := IstEq md STATE)
+                        (Ist := IstEq (STATE := STATE) md)
                         (grel := g0)
-                        (RR := ist_with_eq (IstEq md STATE))
+                        (RR := ist_with_eq (IstEq (STATE := STATE) md))
                         (fn := fn) (varg := arg)
                         (CLOSED := rfl)
                         (FIND := by
@@ -684,9 +684,9 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
                             (ctx := contextuality.closed)
                             (fl_src := sandbox_fnsemmap (Mod.fnsems md))
                             (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-                            (Ist := IstEq md STATE)
+                            (Ist := IstEq (STATE := STATE) md)
                             (grel := g0)
-                            (RR := ist_with_eq (IstEq md STATE))
+                            (RR := ist_with_eq (IstEq (STATE := STATE) md))
                             (fn := fn) (varg := arg)
                             (CLOSED := rfl)
                             (FIND := by
@@ -698,9 +698,9 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
                             (ctx := contextuality.closed)
                             (fl_src := sandbox_fnsemmap (Mod.fnsems md))
                             (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-                            (Ist := IstEq md STATE)
+                            (Ist := IstEq (STATE := STATE) md)
                             (grel := g0)
-                            (RR := ist_with_eq (IstEq md STATE))
+                            (RR := ist_with_eq (IstEq (STATE := STATE) md))
                             (f := SB.sandbox_body (msk0, bd0))
                             (fn := fn) (varg := arg)
                             (FIND := by
@@ -722,10 +722,10 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
                           iapply (isim_bind (ctx := contextuality.closed)
                             (fl_src := sandbox_fnsemmap (Mod.fnsems md))
                             (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-                            (Ist := IstEq md STATE)
+                            (Ist := IstEq (STATE := STATE) md)
                             (grel := g0)
-                            (RR := ist_with_eq (IstEq md STATE))
-                            (QQ := ist_with_eq (IstEq md STATE)))
+                            (RR := ist_with_eq (IstEq (STATE := STATE) md))
+                            (QQ := ist_with_eq (IstEq (STATE := STATE) md)))
                           isplitl [HIST HwinvCall]
                           · have hlookup_omap :
                                 PartialMap.get? (omap_id (Mod.fnsems md)) (fname.funid fn) =
@@ -947,7 +947,7 @@ private theorem inline_elim_body [STATE : stateGS «Σ»]
                         (Mod.fnsems (MInline.inline md)))
                       (S := LawfulSet.ofList (Mod.scopes md))
                       (g := g0)
-                      (RR := ist_with_eq (IstEq md STATE))
+                      (RR := ist_with_eq (IstEq (STATE := STATE) md))
                       (ps := ps) (pt := pt) (k := k) (v' := v)
                       (k_s := fun u : EventUnit.{g} =>
                         SB.sandbox msk (ktr u))
@@ -1185,7 +1185,7 @@ private theorem inline_elim_fsem [STATE : stateGS «Σ»]
       (ctx := contextuality.closed)
       (fl_src := sandbox_fnsemmap (Mod.fnsems md))
       (fl_tgt := sandbox_fnsemmap (Mod.fnsems (MInline.inline md)))
-      (Ist := IstEq md STATE)
+      (Ist := IstEq (STATE := STATE) md)
       (SB.sandbox_body (msk, bd))
       (SB.sandbox_body (inline_fsem md (msk, bd))) := by
   iunfold isim_fsem
@@ -1203,15 +1203,17 @@ private theorem inline_elim_fsem [STATE : stateGS «Σ»]
 @[rocq_alias inline_elim]
 theorem inline_elim (md : Mod.t.{g} «Σ») :
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
-      contextuality.closed md (MInline.inline md) (IstEq md) := by
+      contextuality.closed md (MInline.inline md) := by
   iunfold ISim.t
+  iintro %STATE
+  iexists (IstEq (STATE := STATE) md)
   isplitl []
   · iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       exact List.Subperm.refl (Mod.scopes md)
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave EQ := (state_eq_init_same (STATE := STATE)
         (LawfulSet.ofList (Mod.scopes md)) (Mod.initial_st md)) $$ SRC TGT
       iexact EQ
@@ -1236,7 +1238,7 @@ theorem inline_elim (md : Mod.t.{g} «Σ») :
           Std.ExtTreeMap.getElem?_map] using Hfn
     · iintro %fn %Hfn
       iunfold ISim.sim_fun
-      iintro %STATE %WFS %WFT %fs %Hfs
+      iintro %WFS %WFT %fs %Hfs
       rw [sandbox_fnsemmap_lookup] at Hfs
       change Option.map (Option.map SB.sandbox_body)
         ((Mod.fnsems md)[fn]?) = some (some fs) at Hfs

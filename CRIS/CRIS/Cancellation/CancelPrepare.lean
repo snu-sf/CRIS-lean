@@ -69,16 +69,17 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (SMod.to_mod_cancel (Γ := Γ) (α := α) (β := β) sps md)
-      (SMod.to_mod (Γ := Γ) (α := α) (β := β) spt md)
-      (IstEq (SMod.to_mod (Γ := Γ) (α := α) (β := β) spt md)) := by
+      (SMod.to_mod (Γ := Γ) (α := α) (β := β) spt md) := by
   iunfold ISim.t
+  iintro %STATE
+  iexists (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ) (α := α) (β := β) spt md))
   isplitl []
   · iunfold ISim.init_ist
     iintro %Hwf
     isplitl []
     · ipure_intro
       exact List.Subperm.refl (SMod.scopes md)
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave EQ := (state_eq_init_same (STATE := STATE)
         (LawfulSet.ofList (SMod.scopes md)) (SMod.initial_st md)) $$ SRC TGT
       iexact EQ
@@ -116,7 +117,7 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
           PartialMap.get?, Std.ExtTreeMap.getElem?_map] using Hfn
     · iintro %fn %Hfn
       iunfold ISim.sim_fun
-      iintro %STATE %WFS %WFT %fs %Hfs
+      iintro %WFS %WFT %fs %Hfs
       rw [sandbox_fnsemmap_lookup] at Hfs
       unfold SMod.to_mod_cancel Mod.fnsems SMod.fnsems at Hfs
       simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
@@ -158,8 +159,8 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                 dsimp only
                 have HYP (ps pt : Bool)
                     (itr : itree (crisE.{g} «Σ») Any.t.{g}) :
-                    (IstEq (SMod.to_mod (Γ := Γ) (α := α) (β := β)
-                      spt md) STATE) ⊢
+                    (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ) (α := α) (β := β)
+                      spt md)) ⊢
                       wsim (Γ := Γ) (α := α) (β := β)
                         (sandbox_fnsemmap
                           (Mod.fnsems (SMod.to_mod_cancel (Γ := Γ)
@@ -167,11 +168,11 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                         (sandbox_fnsemmap
                           (Mod.fnsems (SMod.to_mod (Γ := Γ)
                             (α := α) (β := β) spt md)))
-                        (IstEq (SMod.to_mod (Γ := Γ) (α := α) (β := β)
-                          spt md) STATE) ((∅, ∅) : CoPset × CoPset)
+                        (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ) (α := α) (β := β)
+                          spt md)) ((∅, ∅) : CoPset × CoPset)
                         (ibot («Σ» := «Σ»)) Any.t.{g} Any.t.{g}
-                        (ist_with_eq (IstEq (SMod.to_mod (Γ := Γ)
-                          (α := α) (β := β) spt md) STATE)) ps pt
+                        (ist_with_eq (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ)
+                          (α := α) (β := β) spt md))) ps pt
                         (SB.sandbox msk
                           (SModTr._trans (Γ := Γ) (α := α) (β := β)
                             sps (some msk) itr))
@@ -1206,8 +1207,8 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                       (g := grel)
                                       (Rs := Any.t.{g}) (Rt := Any.t.{g})
                                       (RR := ist_with_eq
-                                        (IstEq (SMod.to_mod (Γ := Γ)
-                                          (α := α) (β := β) spt md) STATE))
+                                        (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ)
+                                          (α := α) (β := β) spt md)))
                                       (ps := ps) (pt := pt) (k := k)
                                       (v' := v)
                                       (k_s := fun u : EventUnit.{g} =>
@@ -1290,8 +1291,8 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                                       (Ep := ((∅, ∅) : CoPset × CoPset))
                                       (g := grel)
                                       (RR := ist_with_eq
-                                        (IstEq (SMod.to_mod (Γ := Γ)
-                                          (α := α) (β := β) spt md) STATE))
+                                        (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ)
+                                          (α := α) (β := β) spt md)))
                                       (ps := ps) (pt := pt) (k := k))
                                     · rw [← LawfulSet.mem_ofList]
                                       exact HGET k Hdirect
@@ -1475,8 +1476,8 @@ theorem prepare_sim (spt sps : specmap.{g} «Σ») (md : SMod.t.{g} «Σ»)
                             cStepsT
                             iapply (wsim_bind_ibot
                               (QQ := ist_with_eq
-                                (IstEq (SMod.to_mod (Γ := Γ)
-                                  (α := α) (β := β) spt md) STATE)))
+                                (IstEq (STATE := STATE) (SMod.to_mod (Γ := Γ)
+                                  (α := α) (β := β) spt md))))
                             isplitl [IST]
                             · iapply (HYP true true (fbd varg))
                               iexact IST

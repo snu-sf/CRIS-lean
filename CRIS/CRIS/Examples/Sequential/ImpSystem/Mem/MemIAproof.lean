@@ -1082,16 +1082,16 @@ private theorem compare_val_succ_bool (v0 v1 : val.{g+1}) (succ : Int)
       cases v1 <;> simp [MemA.compare_val] at CMP
 
 @[rocq_alias MemIA.simF_alloc]
-theorem simF_alloc :
+theorem simF_alloc [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.alloc.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -1247,16 +1247,16 @@ theorem simF_alloc :
         iexact B
 
 @[rocq_alias MemIA.simF_free]
-theorem simF_free :
+theorem simF_free [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.free.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -1447,16 +1447,16 @@ theorem simF_free :
           iexact B
 
 @[rocq_alias MemIA.simF_load]
-theorem simF_load :
+theorem simF_load [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.load.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -1571,16 +1571,16 @@ theorem simF_load :
         iexact B
 
 @[rocq_alias MemIA.simF_store]
-theorem simF_store :
+theorem simF_store [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.store.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -1786,16 +1786,16 @@ theorem simF_store :
           iexact B
 
 @[rocq_alias MemIA.simF_cmp]
-theorem simF_cmp :
+theorem simF_cmp [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.cmp.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -1925,16 +1925,16 @@ theorem simF_cmp :
 
 set_option maxHeartbeats 2000000 in
 @[rocq_alias MemIA.simF_cas]
-theorem simF_cas :
+theorem simF_cas [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
       (Kt := TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) genv)
-      (Ist := IstFull («Σ» := «Σ»))
+      (Ist := IstFull («Σ» := «Σ») STATE)
       (fname.funid (fn_name MemHdr.cas.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   unfold SRC CRIS.MemA.t at Hfs
   rw [smod_sandbox_lookup_of_fnsems
     (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) sp
@@ -2346,17 +2346,18 @@ theorem sim :
     CRIS.MemA.init_cond («Σ» := «Σ») genv ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
         (SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
-        (TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) genv)
-        (IstFull («Σ» := «Σ»)) := by
+        (TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) genv) := by
   iintro INIT
   iunfold ISim.t
+  iintro %STATE
+  iexists (IstFull («Σ» := «Σ») STATE)
   isplitl [INIT]
   · iunfold ISim.init_ist
     iintro %Hwf
     isplitl []
     · ipure_intro
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave ⟨%ov, ⟨%Hmem, ⟨MEM, _⟩⟩⟩ :=
         state_init_tgt_acc _ _ MemI.v_mem (by
           simp [TGT, MemI.t, SMod.to_mod, Mod.scopes, SMod.scopes,
@@ -2570,8 +2571,7 @@ theorem ctxr :
   iintro INIT
   iapply (main_adequacy (τ := τ)
     (TGT (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) genv)
-    (SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp)
-    (IstFull («Σ» := «Σ»)))
+    (SRC (Γ := Γ) (α := α) (β := β) (τ := τ) sp))
   iapply (sim (genv := genv) (sp := sp))
   iexact INIT
 

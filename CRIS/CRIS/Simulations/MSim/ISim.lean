@@ -2677,42 +2677,43 @@ variable [α : GAT.t.{g+1}] [β : GATIntp.t (iProp «Σ») α]
 variable {τ : TypG.t.{g+1}}
 variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 
+section Internal
+variable [STATE : stateGS «Σ»]
+
 @[rocq_alias ISim.init_ist]
 noncomputable def init_ist
     (Ms Mt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») : iProp «Σ» :=
+    (Ist : iProp «Σ») : iProp «Σ» :=
   iprop(⌜Mod.wf Mt⌝ →
     ⌜List.Subperm (Mod.scopes Ms) (Mod.scopes Mt)⌝ ∧
-    ∀ (STATE : stateGS «Σ»),
-      state_init_src
+      (state_init_src
           (LawfulSet.ofList (Mod.scopes Ms) : GSet String)
           (Mod.initial_st Ms) STATE -∗
       state_init_tgt
           (LawfulSet.ofList (Mod.scopes Mt) : GSet String)
           (Mod.initial_st Mt) STATE -∗
-      Ist STATE)
+      Ist))
 
 @[rocq_alias ISim.sim_fun]
 noncomputable def sim_fun
     (ctx : contextuality)
     (Ks Kt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ»)
+    (Ist : iProp «Σ»)
     (fn : fname) : iProp «Σ» :=
   let fl_src := sandbox_fnsemmap (Mod.fnsems Ks)
   let fl_tgt := sandbox_fnsemmap (Mod.fnsems Kt)
-  iprop(∀ (STATE : stateGS «Σ»),
-    ⌜Mod.wf Ks⌝ →
+  iprop(⌜Mod.wf Ks⌝ →
     ⌜Mod.wf Kt⌝ →
     ∀ fs, ⌜PartialMap.get? fl_src fn = some (some fs)⌝ →
     ∃ ft, ⌜PartialMap.get? fl_tgt fn = some (some ft)⌝ ∧
       isim_fsem (Γ := Γ) (α := α) (β := β)
-        fl_src fl_tgt (Ist STATE) ctx fs ft)
+        fl_src fl_tgt Ist ctx fs ft)
 
 @[rocq_alias ISim.sim_funs]
 noncomputable def sim_funs
     (ctx : contextuality)
     (Ks Kt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ»)
+    (Ist : iProp «Σ»)
     (Ms Mt : Mod.t.{g} «Σ») : iProp «Σ» :=
   iprop(⌜Mod.wf Mt⌝ →
     ⌜FinMap.map_Forall
@@ -2723,13 +2724,15 @@ noncomputable def sim_funs
     ∀ fn, ⌜fn ∈ FinMapDom.dom (Mod.fnsems Ms)⌝ →
       sim_fun (Γ := Γ) (α := α) (β := β) ctx Ks Kt Ist fn)
 
+end Internal
+
 @[rocq_alias ISim.t]
 noncomputable def t
     (ctx : contextuality)
-    (Ms Mt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») : iProp «Σ» :=
-  iprop(init_ist Ms Mt Ist ∗
-    sim_funs (Γ := Γ) (α := α) (β := β) ctx Ms Mt Ist Ms Mt)
+    (Ms Mt : Mod.t.{g} «Σ») : iProp «Σ» :=
+  iprop(∀ STATE : stateGS «Σ», ∃ Ist : iProp «Σ»,
+    init_ist (STATE := STATE) Ms Mt Ist ∗
+    sim_funs (Γ := Γ) (α := α) (β := β) (STATE := STATE) ctx Ms Mt Ist Ms Mt)
 
 end ISim
 
@@ -2749,11 +2752,12 @@ variable [subHG Γ «Σ»] [invGS Γ «Σ» α] [crisG Γ «Σ» α β τ]
 theorem ISim_wf
     (ctx : contextuality)
     (ms mt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
-    ISim.t (Γ := Γ) (α := α) (β := β) ctx ms mt Ist ⊢
+    [pre : stateGpreS «Σ»] :
+    ISim.t (Γ := Γ) (α := α) (β := β) ctx ms mt ⊢
       iprop(⌜Mod.wf mt → Mod.wf ms⌝) := by
   unfold ISim.t
-  iintro ⟨INIT, SIM⟩ %WFT
+  iintro H %WFT
+  ihave ⟨%Ist, INIT, SIM⟩ := H $$ %(⟨Pos.P1, Pos.P1⟩ : stateGS «Σ»)
   iunfold ISim.init_ist in INIT
   ieval (simp [WFT]) in INIT
   ispecialize INIT $$ [#]
@@ -2777,13 +2781,14 @@ theorem ISim_wf
 theorem ISim_dom
     (contextual : contextuality)
     (ms mt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
-    ISim.t (Γ := Γ) (α := α) (β := β) contextual ms mt Ist ⊢
+    [pre : stateGpreS «Σ»] :
+    ISim.t (Γ := Γ) (α := α) (β := β) contextual ms mt ⊢
       iprop(⌜Mod.wf mt →
         ∀ fn, fn ∈ FinMapDom.dom (Mod.fnsems ms) →
           fn ∈ FinMapDom.dom (Mod.fnsems mt)⌝) := by
   unfold ISim.t
-  iintro ⟨_, SIM⟩ %WFT
+  iintro H %WFT
+  ihave ⟨%Ist, _, SIM⟩ := H $$ %(⟨Pos.P1, Pos.P1⟩ : stateGS «Σ»)
   iunfold ISim.sim_funs in SIM
   ieval (simp [WFT]) in SIM
   ispecialize SIM $$ [#]

@@ -101,13 +101,9 @@ abbrev Ist (mn : String) (sp : specmap.{g+1} «Σ»)
   letI : helpingGS.{g} «Σ» :=
     subHG_helpingGS (Γ := Γ) («Σ» := «Σ»)
       (inferInstance : helpingGS.{g} Γ.toGRA)
-  iprop(IstHelp (IstEq
-      (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      STATE) ⊤ ∗
-    IstEq
-      (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp ★
-        SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      STATE)
+  iprop(IstHelp (IstEq (STATE := STATE) (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)) ⊤ ∗
+    IstEq (STATE := STATE) (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp ★
+        SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn))
 
 private abbrev stackMemA_mask : emask.{g+1} «Σ» := by
   letI : memGS «Σ» :=
@@ -806,7 +802,7 @@ private theorem stackI_fl_tgt_lookup_mem_store (mn : String)
   rfl
 
 @[rocq_alias StackIM.new_stack_simF]
-theorem new_stack_simF (mn : String) (sp : specmap.{g+1} «Σ»)
+theorem new_stack_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ»)
     (Ist : stateGS «Σ» → iProp «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
@@ -814,10 +810,10 @@ theorem new_stack_simF (mn : String) (sp : specmap.{g+1} «Σ»)
         (τ := τ) mn sp)
       (Kt := StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) mn sp)
-      (Ist := Ist)
+      (Ist := Ist STATE)
       (fname.funid (fn_name StackHdr.new_stack.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [stackM_fl_src_lookup_new_stack (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) mn sp] at Hfs
   cases Hfs

@@ -196,12 +196,14 @@ variable {τ : TypG.t.{g+1}}
 variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG Γ «Σ» α β τ]
 
+variable [STATE : stateGS «Σ»]
+
 @[rocq_alias ISim_sim_funs_ist_acc]
 theorem ISim_sim_funs_ist_acc
     (ctx : contextuality) (Ks Kt : Mod.t.{g} «Σ»)
-    (P Q : stateGS «Σ» → iProp «Σ»)
+    (P Q : iProp «Σ»)
     (Ms Mt : Mod.t.{g} «Σ») :
-    ⊢@{iProp «Σ»} iprop((□ ∀ STATE, Q STATE -∗ P STATE ∗ (P STATE -∗ Q STATE)) -∗
+    ⊢@{iProp «Σ»} iprop((□ (Q -∗ P ∗ (P -∗ Q))) -∗
       ISim.sim_funs (Γ := Γ) (α := α) (β := β) ctx Ks Kt P Ms Mt -∗
       ISim.sim_funs (Γ := Γ) (α := α) (β := β) ctx Ks Kt Q Ms Mt) := by
   iintro #ACC SIM
@@ -222,8 +224,7 @@ theorem ISim_sim_funs_ist_acc
       exact IN
     iunfold ISim.sim_fun in SIM
     iunfold ISim.sim_fun
-    iintro %STATE %WFS %WFT %fs %LOOK
-    ispecialize SIM $$ %STATE
+    iintro %WFS %WFT %fs %LOOK
     ispecialize SIM $$ [#]
     · ipure_intro
       exact WFS
@@ -242,9 +243,8 @@ theorem ISim_sim_funs_ist_acc
     · iapply (isim_fsem_ist_acc (Γ := Γ) (α := α) (β := β)
         (ctx := ctx) (fl_src := sandbox_fnsemmap (Mod.fnsems Ks))
         (fl_tgt := sandbox_fnsemmap (Mod.fnsems Kt))
-        (P := P STATE) (Q := Q STATE) (fs := fs) (ft := ft))
-      · ispecialize ACC $$ %STATE
-        iexact ACC
+        (P := P) (Q := Q) (fs := fs) (ft := ft))
+      · iexact ACC
       · iexact FSIM
 
 end ISIM_SIM_FUNS_FRAME

@@ -91,10 +91,10 @@ instance (priority := default + 80) wOptionNorm_cannon_div_one_one :
 
 set_option linter.unusedTactic false in
 @[rocq_alias CannonIA.simF_fire]
-theorem simF_fire :
+theorem simF_fire [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (CannonAMod (τ := τ) sp) (CannonIMod (τ := τ))
-      Ist (fname.funid (fn_name CannonHdr.fire.{g})) := by
+      (Ist STATE) (fname.funid (fn_name CannonHdr.fire.{g})) := by
   let ftCannonI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
       (SMod.fnsem_to_mod (Γ := Γ) (α := α) (β := β)
@@ -103,7 +103,7 @@ theorem simF_fire :
           (none, cfunU (E := crisE.{g+1} «Σ»)
             CannonHdr.fire.{g} CannonI.fire)))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [CannonAMod, CannonA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     CannonA.smod, CannonA.fnsems, sandbox_fnsemmap_lookup,
     cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton] at Hfs
@@ -190,7 +190,7 @@ set_option maxHeartbeats 2000000 in
 theorem sim :
     CannonA.Ready ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
-        (CannonAMod (τ := τ) sp) (CannonIMod (τ := τ)) Ist := by
+        (CannonAMod (τ := τ) sp) (CannonIMod (τ := τ)) := by
   have Hsrc (fn : fname) :
       fn ∈ FinMapDom.dom (Mod.fnsems (CannonAMod (τ := τ) sp)) ↔
         fname.funid (fn_name CannonHdr.fire.{g}) = fn := by
@@ -236,13 +236,15 @@ theorem sim :
       simp [h]
   iintro Ready
   iunfold ISim.t
+  iintro %STATE
+  iexists (Ist STATE)
   isplitl [Ready]
   · iunfold ISim.init_ist
     iintro %Hwf
     isplitl []
     · ipure_intro
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave ⟨%ov, ⟨%Hlv, ⟨LV, _⟩⟩⟩ :=
         state_init_tgt_acc _ _ CannonI.v_lv (by
           simp [CannonIMod, CannonI.t, SMod.to_mod, Mod.scopes,
@@ -283,7 +285,7 @@ theorem ctxr :
         (CannonIMod (τ := τ)) (CannonAMod (τ := τ) sp) := by
   iintro Ready
   iapply (main_adequacy (τ := τ) (CannonIMod (τ := τ))
-    (CannonAMod (τ := τ) sp) Ist)
+    (CannonAMod (τ := τ) sp))
   iapply (sim (sp := sp))
   iexact Ready
 

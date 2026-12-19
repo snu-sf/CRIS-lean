@@ -49,12 +49,12 @@ abbrev APCIMod : Mod.t.{g+1} «Σ» :=
 
 set_option maxHeartbeats 2000000 in
 @[rocq_alias APCIA.simF_apc]
-theorem simF_apc :
+theorem simF_apc [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
-      contextuality.open (APCAMod SpA SpPure) APCIMod Ist
+      contextuality.open (APCAMod SpA SpPure) APCIMod (Ist STATE)
       (fname.funid (fn_name APC.apc.{g})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [sandbox_fnsemmap_lookup] at Hfs
   simp [APCAMod, APCA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     APCA.smod, APCA.fnsems, PartialMap.get?] at Hfs
@@ -129,8 +129,8 @@ set_option maxHeartbeats 2000000 in
 @[rocq_alias APCIA.sim]
 theorem sim :
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
-      contextuality.open (APCAMod SpA SpPure) APCIMod Ist := by
-  cStartModSim
+      contextuality.open (APCAMod SpA SpPure) APCIMod := by
+  cStartModSim Ist
   · iunfold Ist
     ipure_intro
     trivial
@@ -141,7 +141,7 @@ set_option maxHeartbeats 2000000 in
 theorem ctxr :
     ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
       APCIMod (APCAMod SpA SpPure) := by
-  iapply (main_adequacy (τ := τ) APCIMod (APCAMod SpA SpPure) Ist)
+  iapply (main_adequacy (τ := τ) APCIMod (APCAMod SpA SpPure))
   iapply (sim (SpA := SpA) (SpPure := SpPure))
 
 end APCIA

@@ -43,7 +43,7 @@ local instance {PROP : Type _} [BI PROP] [BIPersistentlyForall PROP]
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 
-universe g u
+universe g u v
 
 variable {«Σ» : GRA.{g+1}}
 
@@ -60,19 +60,20 @@ private theorem Own_exists_extract {X : Type u}
   exact ⟨x, Own_general_completeness HOLDS⟩
 
 @[rocq_alias Own_bupd_exists_split]
-private theorem Own_bupd_exists_split {X : Type u}
-    (a : GRAUR «Σ») (P : X → iProp «Σ») (Q : iProp «Σ»)
+private theorem Own_bupd_exists_split {X : Type u} {Y : Type v}
+    (a : GRAUR «Σ») (P : X → Y → iProp «Σ») (Q : iProp «Σ»)
     (VALID : ✓ a)
-    (DERIV : (Own a : iProp «Σ») ⊢ iprop(|==> ((∃ x, P x) ∗ Q))) :
-    ∃ x a1 a2,
+    (DERIV : (Own a : iProp «Σ») ⊢ iprop(|==> ((∃ x y, P x y) ∗ Q))) :
+    ∃ x y a1 a2,
       ((Own a : iProp «Σ») ⊢ iprop(|==> (Own a1 ∗ Own a2))) ∧
-      ((Own a1 : iProp «Σ») ⊢ P x) ∧
+      ((Own a1 : iProp «Σ») ⊢ P x y) ∧
       ((Own a2 : iProp «Σ») ⊢ Q) := by
   rcases Own_bupd_split DERIV VALID with
     ⟨a1, a2, UPD, HP, HQ, VALID12⟩
   have VALID1 : ✓ a1 := Discrete.CMRA.valid_op_left VALID12
-  rcases Own_exists_extract a1 P VALID1 HP with ⟨x, HPx⟩
-  exact ⟨x, a1, a2, UPD, HPx, HQ⟩
+  rcases Own_exists_extract a1 (fun x => iprop(∃ y, P x y)) VALID1 HP with ⟨x, HPx⟩
+  rcases Own_exists_extract a1 (P x) VALID1 HPx with ⟨y, HPxy⟩
+  exact ⟨x, y, a1, a2, UPD, HPxy, HQ⟩
 
 section ISIM_ADEQUACY
 
@@ -85,9 +86,8 @@ variable [_crisG : crisG Γ «Σ» α β τ]
 include τ _crisG in
 @[rocq_alias ISim_adequacy]
 theorem ISim_adequacy
-    (contextual : contextuality) (ms mt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
-    ISim.t (Γ := Γ) (α := α) (β := β) contextual ms mt Ist ⊢
+    (contextual : contextuality) (ms mt : Mod.t.{g} «Σ») :
+    ISim.t (Γ := Γ) (α := α) (β := β) contextual ms mt ⊢
       lsim_mod (Γ := Γ) (α := α) (β := β) ms mt := by
   apply entails_pointwise
   intro r VALID SIM
@@ -100,7 +100,7 @@ theorem ISim_adequacy
     iintro H
     ihave HSIM := SIM $$ H
     ihave HWF := ISim_wf (Γ := Γ) (α := α) (β := β)
-      contextual ms mt Ist $$ HSIM
+      (pre := _crisG.cris_state) contextual ms mt $$ HSIM
     icases HWF with %HWF
     ipure_intro
     exact HWF WFT
@@ -114,24 +114,35 @@ theorem ISim_adequacy
       (fun _ (v : Option (Any.t.{g})) => v.isSome = true)
       (Mod.initial_st mt) :=
     Mod.nodup_init mt WFT.wf_scopes
-  let FSIM : iProp «Σ» :=
+  let fsimFor (STATE : stateGS «Σ») (Ist : iProp «Σ») : iProp «Σ» :=
     iprop(∀ fn, ⌜fn ∈ FinMapDom.dom (Mod.fnsems ms)⌝ →
       ISim.sim_fun (Γ := Γ) (α := α) (β := β)
-        contextual ms mt Ist fn)
+        (STATE := STATE) contextual ms mt Ist fn)
   have SUB' : (Own rs : iProp «Σ») ⊢
       iprop(|==>
-        ((∃ STATE : stateGS «Σ»,
+        ((∃ STATE : stateGS «Σ», ∃ Ist : iProp «Σ»,
           ((@SI_src «Σ» STATE (Mod.initial_st ms) ∗
             @SI_tgt «Σ» STATE (Mod.initial_st mt)) ∗
-           (FSIM ∗
+           (fsimFor STATE Ist ∗
             winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-            Ist STATE))) ∗ Own rt)) := by
+            Ist))) ∗ Own rt)) := by
     iintro Hrs
     ihave HSUB := SUB $$ Hrs
     icases HSUB with ⟨RT, R, WINV⟩
     ihave HSIM := SIM $$ R
     iunfold ISim.t in HSIM
-    icases HSIM with ⟨INIT, FUNS⟩
+    iunfold winv in WINV
+    icases WINV with ⟨ADMIN, E, WSATS⟩
+    ihave ALLOC := state_alloc
+      (PRE := _crisG.cris_state)
+      (LawfulSet.ofList (Mod.scopes ms))
+      (LawfulSet.ofList (Mod.scopes mt))
+      (Mod.initial_st ms) (Mod.initial_st mt)
+      NODUPS NODUPT
+    iunfold own_bupd in ALLOC
+    imod ALLOC $$ ADMIN with ⟨ADMIN1, ALLOC1⟩
+    icases ALLOC1 with ⟨%STATE, SIS, SIT, PTS, PTT⟩
+    ihave ⟨%Ist, INIT, FUNS⟩ := HSIM $$ %STATE
     iunfold ISim.init_ist in INIT
     ieval (simp [WFT]) in INIT
     ispecialize INIT $$ [#]
@@ -144,21 +155,11 @@ theorem ISim_adequacy
     · ipure_intro
       trivial
     icases FUNS with ⟨_, FUNS⟩
-    iunfold winv in WINV
-    icases WINV with ⟨ADMIN, E, WSATS⟩
-    ihave ALLOC := state_alloc
-      (PRE := _crisG.cris_state)
-      (LawfulSet.ofList (Mod.scopes ms))
-      (LawfulSet.ofList (Mod.scopes mt))
-      (Mod.initial_st ms) (Mod.initial_st mt)
-      NODUPS NODUPT
-    iunfold own_bupd in ALLOC
-    imod ALLOC $$ ADMIN with ⟨ADMIN1, ALLOC1⟩
-    icases ALLOC1 with ⟨%STATE, SIS, SIT, PTS, PTT⟩
-    ispecialize INIT $$ %STATE PTS PTT
+    ispecialize INIT $$ PTS PTT
     imodintro
     isplitr [RT]
     · iexists STATE
+      iexists Ist
       isplitl [SIS SIT]
       · iframe
       · iunfold winv
@@ -166,14 +167,15 @@ theorem ISim_adequacy
         iframe
     · iexact RT
   rcases Own_bupd_exists_split rs
-      (fun STATE : stateGS «Σ» =>
+      (fun (STATE : stateGS «Σ») (Ist : iProp «Σ») =>
         iprop(((@SI_src «Σ» STATE (Mod.initial_st ms) ∗
           @SI_tgt «Σ» STATE (Mod.initial_st mt)) ∗
-          (FSIM ∗
+          (fsimFor STATE Ist ∗
             winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-            Ist STATE))))
+            Ist))))
       (Own rt) WF SUB' with
-    ⟨STATE, rinit, rrt, SUBOWN, HINIT, HRT⟩
+    ⟨STATE, Ist, rinit, rrt, SUBOWN, HINIT, HRT⟩
+  let FSIM := fsimFor STATE Ist
   let _ : stateGS «Σ» := STATE
   have VALID_INIT : ✓ rinit := by
     have WAND : (Own rs : iProp «Σ») ⊢
@@ -189,7 +191,7 @@ theorem ISim_adequacy
         ((SI_src (Mod.initial_st ms) ∗ SI_tgt (Mod.initial_st mt)) ∗
           (FSIM ∗
             winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-            Ist STATE))) := by
+            Ist))) := by
     iintro H
     imodintro
     iapply HINIT
@@ -198,7 +200,7 @@ theorem ISim_adequacy
     ⟨state_res, fmr, INITOWN, HSTATE, HFMR, VALID_STATE⟩
   refine ⟨IstWorld iprop(FSIM ∗
     winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-    Ist STATE), ?_⟩
+    Ist), ?_⟩
   refine
     { wf_nil := ?_
       wf_winit := ?_
@@ -206,7 +208,7 @@ theorem ISim_adequacy
   · refine interp_inv.interp_inv_intro
       (Ist := iprop(FSIM ∗
         winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-        Ist STATE))
+        Ist))
       (ctx := []) (mr_src := rs) (mr_tgt := rt)
       (st_src := Mod.initial_st ms) (st_tgt := Mod.initial_st mt)
       (mr := fmr) (state_res := state_res) WF ?_ ?_ ?_ NODUPS NODUPT
@@ -236,7 +238,7 @@ theorem ISim_adequacy
       refine interp_inv.interp_inv_intro
         (Ist := iprop(FSIM ∗
           winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-          Ist STATE))
+          Ist))
         (ctx := w ++ [(Discrete.CMRA.unit : GRAUR «Σ»)])
         (mr_src := mr_src) (mr_tgt := mr_tgt)
         (st_src := st_src) (st_tgt := st_tgt)
@@ -268,7 +270,7 @@ theorem ISim_adequacy
           iintro H
           ihave HSIM := SIM $$ H
           iunfold ISim.t in HSIM
-          icases HSIM with ⟨_, FUNS⟩
+          ihave ⟨%Ist', _, FUNS⟩ := HSIM $$ %STATE
           iunfold ISim.sim_funs in FUNS
           ieval (simp [WFT]) in FUNS
           ispecialize FUNS $$ [#]
@@ -280,7 +282,6 @@ theorem ISim_adequacy
           · ipure_intro
             exact Iris.Std.elem_of_dom_2 Hms
           iunfold ISim.sim_fun in FUNS
-          ispecialize FUNS $$ %STATE
           ispecialize FUNS $$ [#]
           · ipure_intro
             exact WFS
@@ -386,7 +387,7 @@ theorem ISim_adequacy
                   (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                   (Ist := iprop(FSIM ∗
                     winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-                    Ist STATE))
+                    Ist))
                   (my_tid := my_tid)
                   (fl_src0 := LMod.fnsems (Mod.to_lmod ms rs))
                   (fl_tgt0 := LMod.fnsems (Mod.to_lmod mt rt))
@@ -397,7 +398,7 @@ theorem ISim_adequacy
                   (itr_tgt := SB.sandbox_body tgt_body arg)
                   (RR := iprop(FSIM ∗
                     winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-                    Ist STATE))
+                    Ist))
                   (ctx0 := w) (ctx := w)
                   (mr_src := mr_src) (mr_tgt := mr_tgt)
                   (fmr := mr) (state_res := state_res)
@@ -406,7 +407,7 @@ theorem ISim_adequacy
                   (CTXLE := le_mine_refl
                     (lw := IstWorld iprop(FSIM ∗
                       winv (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (∅, ∅) ∗
-                      Ist STATE)) my_tid w)
+                      Ist)) my_tid w)
                   («TID» := «TID»)
                   (SIM := by
                     let gf : msim_rel.{g,g+1,g+1} «Σ» →
@@ -418,38 +419,37 @@ theorem ISim_adequacy
                         (Ist := iprop(FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE)) rel RR
+                          Ist)) rel RR
                     have ENTAIL :
                         iprop(|==> (FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE)) ⊢
+                          Ist)) ⊢
                         isim (ctx := contextual)
                           (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                           (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                           (Ist := iprop(FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅) ∗
-                            Ist STATE))
+                            Ist))
                           (ibot («Σ» := «Σ»))
                           (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗
                             FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅) ∗
-                            Ist STATE)) false false
+                            Ist)) false false
                           (SB.sandbox_body src_body arg)
                           (SB.sandbox_body tgt_body arg) := by
                       iintro H
                       iapply isim_upd
                       imod H with ⟨FUNS, I, HIST⟩
                       imodintro
-                      iunfold FSIM, ISim.sim_fun, isim_fsem in FUNS
+                      iunfold FSIM, fsimFor, ISim.sim_fun, isim_fsem in FUNS
                       icases FUNS with #FUNS
                       ihave FSIM := FUNS $$ %fn
                       ispecialize FSIM $$ [#]
                       · ipure_intro
                         exact Iris.Std.elem_of_dom_2 Hms
-                      ispecialize FSIM $$ %STATE
                       ispecialize FSIM $$ [#]
                       · ipure_intro
                         exact WFS
@@ -476,18 +476,18 @@ theorem ISim_adequacy
                         (Ist := iprop(FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE))
+                          Ist))
                         (grel := ibot («Σ» := «Σ»))
                         (ps := false) (pt := false)
                         (RR0 := fun r_src r_tgt => iprop(
                           (FSIM ∗ winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅)) ∗
-                          ist_with_eq (Ist STATE) r_src r_tgt))
+                          ist_with_eq Ist r_src r_tgt))
                         (RR1 := fun r_src r_tgt => iprop(
                           ⌜r_src = r_tgt⌝ ∗ FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE))
+                          Ist))
                         (i_src := SB.sandbox_body src_body arg)
                         (i_tgt := SB.sandbox_body tgt_body arg))
                       · intro r_src r_tgt
@@ -502,20 +502,20 @@ theorem ISim_adequacy
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅)) $$ [I']
                         · isplitl []
-                          · iunfold FSIM, ISim.sim_fun, isim_fsem
+                          · iunfold FSIM, fsimFor, ISim.sim_fun, isim_fsem
                             iexact FUNS
                           · iexact I'
                         iapply (isim_ist_acc
                           (ctx := contextual)
-                          (P := Ist STATE)
+                          (P := Ist)
                           (Q := iprop(FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅) ∗
-                            Ist STATE))
+                            Ist))
                           (R := iprop(FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅)))
-                          (RR := ist_with_eq (Ist STATE))
+                          (RR := ist_with_eq Ist)
                           (fl_src := sandbox_fnsemmap (Mod.fnsems ms))
                           (fl_tgt := sandbox_fnsemmap (Mod.fnsems mt))
                           (ps := false) (pt := false)
@@ -537,7 +537,7 @@ theorem ISim_adequacy
                           FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE)) false false
+                          Ist)) false false
                         (SB.sandbox_body src_body arg)
                         (SB.sandbox_body tgt_body arg) mr :=
                       isim_init
@@ -547,20 +547,20 @@ theorem ISim_adequacy
                         (Ist := iprop(FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE))
+                          Ist))
                         (grel := ibot («Σ» := «Σ»)) (grel' := Bot8)
                         (ps := false) (pt := false)
                         (RR := fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗
                           FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE))
+                          Ist))
                         (sti_src := SB.sandbox_body src_body arg)
                         (sti_tgt := SB.sandbox_body tgt_body arg)
                         (iP := iprop(|==> (FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE)))
+                          Ist)))
                         (fmr := mr) ENTAIL MR
                         (iunlift_ibot («Σ» := «Σ»))
                     exact gpaco8_init gf (cpn8 gf)
@@ -571,7 +571,7 @@ theorem ISim_adequacy
                         (Ist := iprop(FSIM ∗
                           winv (Γ := Γ) («Σ» := «Σ»)
                             (α := α) (β := β) (∅, ∅) ∗
-                          Ist STATE)))
+                          Ist)))
                       (cpn8_wcompat gf
                         (_msim_mon
                           (ctx := contextual)
@@ -580,13 +580,13 @@ theorem ISim_adequacy
                           (Ist := iprop(FSIM ∗
                             winv (Γ := Γ) («Σ» := «Σ»)
                               (α := α) (β := β) (∅, ∅) ∗
-                            Ist STATE))))
+                            Ist))))
                       Any.t.{g} Any.t.{g}
                       (fun r_src r_tgt => iprop(⌜r_src = r_tgt⌝ ∗
                         FSIM ∗
                         winv (Γ := Γ) («Σ» := «Σ»)
                           (α := α) (β := β) (∅, ∅) ∗
-                        Ist STATE)) false false
+                        Ist)) false false
                       (SB.sandbox_body src_body arg)
                       (SB.sandbox_body tgt_body arg) mr SIMbot)
                   (WF := WF') (FMR := MRS) (STATE := STATE')

@@ -137,11 +137,11 @@ theorem lsim_closed_adequacy
 include τ crisG0 in
 @[rocq_alias ISim_closed_adequacy]
 theorem ISim_closed_adequacy
-    (Mt Ms : Mod.t.{g} «Σ») (Ist : stateGS «Σ» → iProp «Σ») :
+    (Mt Ms : Mod.t.{g} «Σ») :
     ISim.t (Γ := Γ) (α := α) (β := β)
-        contextuality.closed Ms Mt Ist ⊢
+        contextuality.closed Ms Mt ⊢
       refines (Γ := Γ) (α := α) (β := β) Mt Ms := by
-  exact (ISim_adequacy (τ := τ) contextuality.closed Ms Mt Ist).trans
+  exact (ISim_adequacy (τ := τ) contextuality.closed Ms Mt).trans
     (lsim_closed_adequacy Mt Ms)
 
 end ADEQUACY

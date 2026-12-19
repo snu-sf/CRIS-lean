@@ -43,16 +43,16 @@ variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG Γ «Σ» α β τ]
 
 @[rocq_alias ISim_sim_funs_reflL]
-theorem ISim_sim_funs_reflL
+theorem ISim_sim_funs_reflL [STATE : stateGS «Σ»]
     (ctx : contextuality) (A B C : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
+    (Ist : iProp «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_funs (Γ := Γ) (α := α) (β := β)
       ctx (C ★ A) (C ★ B)
-      (fun STATE => iprop(IstEq C STATE ∗ Ist STATE)) C C := by
+      iprop(IstEq C ∗ Ist) C C := by
   iapply (ISim_sim_funs_ist_acc (Γ := Γ) (α := α) (β := β)
     ctx (C ★ A) (C ★ B) (IstEq C)
-    (fun STATE => iprop(IstEq C STATE ∗ Ist STATE)) C C)
-  · iintro !# %STATE H
+    iprop(IstEq C ∗ Ist) C C)
+  · iintro !# H
     icases H with ⟨EQ, IST⟩
     isplitl [EQ]
     · iexact EQ
@@ -66,17 +66,17 @@ theorem ISim_sim_funs_reflL
       contextuality.open C)
 
 @[rocq_alias ISim_sim_funs_reflR]
-theorem ISim_sim_funs_reflR
+theorem ISim_sim_funs_reflR [STATE : stateGS «Σ»]
     (ctx : contextuality) (A B C : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
+    (Ist : iProp «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_funs (Γ := Γ) (α := α) (β := β)
       ctx (A ★ C) (B ★ C)
-      (fun STATE => iprop(Ist STATE ∗ IstEq C STATE)) C C := by
+      iprop(Ist ∗ IstEq C) C C := by
   rw [Mod.add_comm A C, Mod.add_comm B C]
   iapply (ISim_sim_funs_ist_acc (Γ := Γ) (α := α) (β := β)
     ctx (C ★ A) (C ★ B) (IstEq C)
-    (fun STATE => iprop(Ist STATE ∗ IstEq C STATE)) C C)
-  · iintro !# %STATE H
+    iprop(Ist ∗ IstEq C) C C)
+  · iintro !# H
     icases H with ⟨IST, EQ⟩
     isplitl [EQ]
     · iexact EQ
@@ -94,15 +94,16 @@ theorem ISim_reflL
     (ctx : contextuality) (A B C : Mod.t.{g} «Σ»)
     (Ist : stateGS «Σ» → iProp «Σ») :
     ⊢@{iProp «Σ»} iprop(
-      ISim.init_ist A B Ist -∗
-      ISim.sim_funs (Γ := Γ) (α := α) (β := β)
-        ctx (C ★ A) (C ★ B)
-        (fun STATE => iprop(IstEq C STATE ∗ Ist STATE)) A B -∗
-      ISim.t (Γ := Γ) (α := α) (β := β)
-        ctx (C ★ A) (C ★ B)
-        (fun STATE => iprop(IstEq C STATE ∗ Ist STATE))) := by
+      (∀ STATE : stateGS «Σ», ISim.init_ist (STATE := STATE) A B (Ist STATE)) -∗
+      (∀ STATE : stateGS «Σ», ISim.sim_funs (Γ := Γ) (α := α) (β := β)
+        (STATE := STATE) ctx (C ★ A) (C ★ B) iprop(IstEq (STATE := STATE) C ∗ Ist STATE) A B) -∗
+      ISim.t (Γ := Γ) (α := α) (β := β) ctx (C ★ A) (C ★ B)) := by
   iintro INIT SIM
   iunfold ISim.t
+  iintro %STATE
+  iexists iprop(IstEq (STATE := STATE) C ∗ Ist STATE)
+  ispecialize INIT $$ %STATE
+  ispecialize SIM $$ %STATE
   isplitl [INIT]
   · iapply add_init_ist
     isplitl []
@@ -118,15 +119,16 @@ theorem ISim_reflR
     (ctx : contextuality) (A B C : Mod.t.{g} «Σ»)
     (Ist : stateGS «Σ» → iProp «Σ») :
     ⊢@{iProp «Σ»} iprop(
-      ISim.init_ist A B Ist -∗
-      ISim.sim_funs (Γ := Γ) (α := α) (β := β)
-        ctx (A ★ C) (B ★ C)
-        (fun STATE => iprop(Ist STATE ∗ IstEq C STATE)) A B -∗
-      ISim.t (Γ := Γ) (α := α) (β := β)
-        ctx (A ★ C) (B ★ C)
-        (fun STATE => iprop(Ist STATE ∗ IstEq C STATE))) := by
+      (∀ STATE : stateGS «Σ», ISim.init_ist (STATE := STATE) A B (Ist STATE)) -∗
+      (∀ STATE : stateGS «Σ», ISim.sim_funs (Γ := Γ) (α := α) (β := β)
+        (STATE := STATE) ctx (A ★ C) (B ★ C) iprop(Ist STATE ∗ IstEq (STATE := STATE) C) A B) -∗
+      ISim.t (Γ := Γ) (α := α) (β := β) ctx (A ★ C) (B ★ C)) := by
   iintro INIT SIM
   iunfold ISim.t
+  iintro %STATE
+  iexists iprop(Ist STATE ∗ IstEq (STATE := STATE) C)
+  ispecialize INIT $$ %STATE
+  ispecialize SIM $$ %STATE
   isplitl [INIT]
   · iapply add_init_ist
     isplitl [INIT]
@@ -152,17 +154,16 @@ variable [crisG Γ «Σ» α β τ]
 
 @[rocq_alias ISim_ctx]
 theorem ISim_ctx
-    (ms mt C : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») :
+    (ms mt C : Mod.t.{g} «Σ») :
     ISim.t (Γ := Γ) (α := α) (β := β)
-      contextuality.open ms mt Ist ⊢
+      contextuality.open ms mt ⊢
     ISim.t (Γ := Γ) (α := α) (β := β)
-      contextuality.open (ms ★ C) (mt ★ C)
-      (fun STATE => iprop(IstEq C STATE ∗ Ist STATE)) := by
+      contextuality.open (ms ★ C) (mt ★ C) := by
   rw [Mod.add_comm ms C, Mod.add_comm mt C]
   iunfold ISim.t
-  iintro H
-  icases H with ⟨INIT, FUNS⟩
+  iintro H %STATE
+  ihave ⟨%Ist, INIT, FUNS⟩ := H $$ %STATE
+  iexists iprop(IstEq (STATE := STATE) C ∗ Ist)
   isplitl [INIT]
   · iapply add_init_ist
     isplitl []
@@ -173,8 +174,8 @@ theorem ISim_ctx
     · iapply ISim_sim_funs_reflL
     · iapply (ISim_sim_funs_ist_acc (Γ := Γ) (α := α) (β := β)
         contextuality.open (C ★ ms) (C ★ mt) Ist
-        (fun STATE => iprop(IstEq C STATE ∗ Ist STATE)) ms mt)
-      · iintro !# %STATE H
+        iprop(IstEq (STATE := STATE) C ∗ Ist) ms mt)
+      · iintro !# H
         icases H with ⟨EQ, IST⟩
         isplitl [IST]
         · iexact IST

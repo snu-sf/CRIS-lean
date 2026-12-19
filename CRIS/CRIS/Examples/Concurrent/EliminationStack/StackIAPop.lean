@@ -67,7 +67,7 @@ private theorem sandbox_trans_bind_ret (msk : emask.{g+1} «Σ») (sp : specmap.
   rw [SRed.bind, SBRed.bind]
   simp only [SRed.ret, SBRed.ret]
 
-theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
+theorem pop_simF [STATE : stateGS «Σ»] (mn : String) (sp : specmap.{g+1} «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := StackIM.StackMMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
@@ -75,10 +75,10 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
       (Kt := StackIM.StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) mn sp)
       (Ist := StackIM.Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) mn sp)
+        (τ := τ) mn sp STATE)
       (fname.funid (fn_name StackHdr.pop.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hsrc :
       PartialMap.get?
           (sandbox_fnsemmap (Mod.fnsems
@@ -203,14 +203,12 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
           · iexact IST
           · iintro IST
             ihave ISTnested := (IstHelp_nested_equiv
-              (IstEq (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α)
-                (β := β) (τ := τ) mn) STATE)
-              (IstEq
-                (StackIM.MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              (IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α)
+                (β := β) (τ := τ) mn))
+              (IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                     (τ := τ) mn sp ★
                   StackIM.SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                    (τ := τ) mn)
-                STATE) ⊤).mp $$ IST
+                    (τ := τ) mn)) ⊤).mp $$ IST
             iunfold IstHelp in ISTnested
             icases ISTnested with ⟨HE, IST⟩
             have HstackN :
@@ -378,28 +376,23 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                             iunfold BI.intuitionisticallyIf in HE
                             ieval (simp only [Bool.false_eq_true, ↓reduceIte]) in HE
                             ihave ISTnested : IstHelp (hhelp := inferInstance)
-                                iprop(IstEq
-                                    (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
-                                      (α := α) (β := β) (τ := τ) mn) STATE ∗
-                                  IstEq
-                                    (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
+                                iprop(IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
+                                      (α := α) (β := β) (τ := τ) mn) ∗
+                                  IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
                                         (α := α) (β := β) (τ := τ) mn sp ★
                                       StackIM.SchI (Γ := Γ) («Σ» := «Σ»)
-                                        (α := α) (β := β) (τ := τ) mn)
-                                    STATE) ⊤ $$ [HE IST]
+                                        (α := α) (β := β) (τ := τ) mn)) ⊤ $$ [HE IST]
                             · iunfold IstHelp
                               isplitl [HE]
                               · iexact HE
                               · iexact IST
                             ihave IST := (IstHelp_nested_equiv
-                              (IstEq (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
-                                (α := α) (β := β) (τ := τ) mn) STATE)
-                              (IstEq
-                                (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
+                              (IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
+                                (α := α) (β := β) (τ := τ) mn))
+                              (IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
                                     (α := α) (β := β) (τ := τ) mn sp ★
                                   StackIM.SchI (Γ := Γ) («Σ» := «Σ»)
-                                    (α := α) (β := β) (τ := τ) mn)
-                                STATE) ⊤).mpr $$ ISTnested
+                                    (α := α) (β := β) (τ := τ) mn)) ⊤).mpr $$ ISTnested
                             iapply tac_wsim_yield_N_r.{g,g+2,g+2}
                             · exact Iris.Std.lookup_empty
                             · exact Iris.Std.lookup_empty
@@ -523,28 +516,23 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                           iunfold BI.intuitionisticallyIf in HE
                           ieval (simp only [Bool.false_eq_true, ↓reduceIte]) in HE
                           ihave ISTnested : IstHelp (hhelp := inferInstance)
-                              iprop(IstEq
-                                  (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
-                                    (α := α) (β := β) (τ := τ) mn) STATE ∗
-                                IstEq
-                                  (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
+                              iprop(IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
+                                    (α := α) (β := β) (τ := τ) mn) ∗
+                                IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
                                       (α := α) (β := β) (τ := τ) mn sp ★
                                     StackIM.SchI (Γ := Γ) («Σ» := «Σ»)
-                                      (α := α) (β := β) (τ := τ) mn)
-                                  STATE) ⊤ $$ [HE IST]
+                                      (α := α) (β := β) (τ := τ) mn)) ⊤ $$ [HE IST]
                           · iunfold IstHelp
                             isplitl [HE]
                             · iexact HE
                             · iexact IST
                           ihave IST := (IstHelp_nested_equiv
-                            (IstEq (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
-                              (α := α) (β := β) (τ := τ) mn) STATE)
-                            (IstEq
-                              (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
+                            (IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ) («Σ» := «Σ»)
+                              (α := α) (β := β) (τ := τ) mn))
+                            (IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ) («Σ» := «Σ»)
                                   (α := α) (β := β) (τ := τ) mn sp ★
                                 StackIM.SchI (Γ := Γ) («Σ» := «Σ»)
-                                  (α := α) (β := β) (τ := τ) mn)
-                              STATE) ⊤).mpr $$ ISTnested
+                                  (α := α) (β := β) (τ := τ) mn)) ⊤).mpr $$ ISTnested
                           cStepsT
                           iapply tac_wsim_yield_N_r.{g,g+2,g+2}
                           · exact Iris.Std.lookup_empty
@@ -623,18 +611,15 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                         cStepsT
                                         ihave ISTnested :=
                                           (IstHelp_nested_equiv
-                                            (IstEq
-                                              (StackIM.StackHelpM (Γ := Γ)
+                                            (IstEq (STATE := STATE) (StackIM.StackHelpM (Γ := Γ)
                                                 («Σ» := «Σ») (α := α) (β := β)
-                                                (τ := τ) mn) STATE)
-                                            (IstEq
-                                              (StackIM.MemA (Γ := Γ)
+                                                (τ := τ) mn))
+                                            (IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ)
                                                   («Σ» := «Σ») (α := α) (β := β)
                                                   (τ := τ) mn sp ★
                                                 StackIM.SchI (Γ := Γ)
                                                   («Σ» := «Σ») (α := α) (β := β)
-                                                  (τ := τ) mn)
-                                              STATE) ⊤).mp $$ IST
+                                                  (τ := τ) mn)) ⊤).mp $$ IST
                                         iunfold IstHelp in ISTnested
                                         icases ISTnested with ⟨HE, IST⟩
                                         ihave Hacc :=
@@ -1014,14 +999,12 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                       ihave ISTnested :
                                                           IstHelp
                                                             (hhelp := inferInstance)
-                                                            iprop(IstEq
-                                                                (StackIM.StackHelpM
+                                                            iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                   (Γ := Γ)
                                                                   («Σ» := «Σ»)
                                                                   (α := α) (β := β)
-                                                                  (τ := τ) mn) STATE ∗
-                                                              IstEq
-                                                                (StackIM.MemA
+                                                                  (τ := τ) mn) ∗
+                                                              IstEq (STATE := STATE) (StackIM.MemA
                                                                     (Γ := Γ)
                                                                     («Σ» := «Σ»)
                                                                     (α := α) (β := β)
@@ -1030,29 +1013,25 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                     (Γ := Γ)
                                                                     («Σ» := «Σ»)
                                                                     (α := α) (β := β)
-                                                                    (τ := τ) mn)
-                                                                STATE) ⊤ $$ [HE IST]
+                                                                    (τ := τ) mn)) ⊤ $$ [HE IST]
                                                       · iunfold IstHelp
                                                         isplitl [HE]
                                                         · iexact HE
                                                         · iexact IST
                                                       ihave IST :=
                                                         (IstHelp_nested_equiv
-                                                          (IstEq
-                                                            (StackIM.StackHelpM
+                                                          (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                               (Γ := Γ) («Σ» := «Σ»)
                                                               (α := α) (β := β)
-                                                              (τ := τ) mn) STATE)
-                                                          (IstEq
-                                                            (StackIM.MemA
+                                                              (τ := τ) mn))
+                                                          (IstEq (STATE := STATE) (StackIM.MemA
                                                                 (Γ := Γ) («Σ» := «Σ»)
                                                                 (α := α) (β := β)
                                                                 (τ := τ) mn sp ★
                                                               StackIM.SchI
                                                                 (Γ := Γ) («Σ» := «Σ»)
                                                                 (α := α) (β := β)
-                                                              (τ := τ) mn)
-                                                            STATE) ⊤).mpr $$ ISTnested
+                                                              (τ := τ) mn)) ⊤).mpr $$ ISTnested
                                                       iapply
                                                         tac_wsim_yield_N_r.{g,g+2,g+2}
                                                       · exact Iris.Std.lookup_empty
@@ -1462,42 +1441,36 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                     ↓reduceIte]) in HE
                                                 ihave ISTnested :
                                                     IstHelp (hhelp := inferInstance)
-                                                      iprop(IstEq
-                                                          (StackIM.StackHelpM
+                                                      iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                             (Γ := Γ) («Σ» := «Σ»)
                                                             (α := α) (β := β)
-                                                            (τ := τ) mn) STATE ∗
-                                                        IstEq
-                                                          (StackIM.MemA (Γ := Γ)
+                                                            (τ := τ) mn) ∗
+                                                        IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ)
                                                               («Σ» := «Σ»)
                                                               (α := α) (β := β)
                                                               (τ := τ) mn sp ★
                                                             StackIM.SchI (Γ := Γ)
                                                               («Σ» := «Σ»)
                                                               (α := α) (β := β)
-                                                              (τ := τ) mn)
-                                                          STATE) ⊤ $$ [HE IST]
+                                                              (τ := τ) mn)) ⊤ $$ [HE IST]
                                                 · iunfold IstHelp
                                                   isplitl [HE]
                                                   · iexact HE
                                                   · iexact IST
                                                 ihave IST :=
                                                   (IstHelp_nested_equiv
-                                                    (IstEq
-                                                      (StackIM.StackHelpM
+                                                    (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                         (Γ := Γ) («Σ» := «Σ»)
                                                         (α := α) (β := β)
-                                                        (τ := τ) mn) STATE)
-                                                    (IstEq
-                                                      (StackIM.MemA (Γ := Γ)
+                                                        (τ := τ) mn))
+                                                    (IstEq (STATE := STATE) (StackIM.MemA (Γ := Γ)
                                                           («Σ» := «Σ»)
                                                           (α := α) (β := β)
                                                           (τ := τ) mn sp ★
                                                         StackIM.SchI (Γ := Γ)
                                                           («Σ» := «Σ»)
                                                           (α := α) (β := β)
-                                                          (τ := τ) mn)
-                                                      STATE) ⊤).mpr $$ ISTnested
+                                                          (τ := τ) mn)) ⊤).mpr $$ ISTnested
                                                 iapply
                                                   tac_wsim_yield_N_r.{g,g+2,g+2}
                                                 · exact Iris.Std.lookup_empty
@@ -1698,14 +1671,12 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                           cStepsT
                                                           ihave ISTnested :=
                                                             (IstHelp_nested_equiv
-                                                              (IstEq
-                                                                (StackIM.StackHelpM
+                                                              (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                   (Γ := Γ)
                                                                   («Σ» := «Σ»)
                                                                   (α := α) (β := β)
-                                                                  (τ := τ) mn) STATE)
-                                                              (IstEq
-                                                                (StackIM.MemA
+                                                                  (τ := τ) mn))
+                                                              (IstEq (STATE := STATE) (StackIM.MemA
                                                                     (Γ := Γ)
                                                                     («Σ» := «Σ»)
                                                                     (α := α) (β := β)
@@ -1714,8 +1685,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                     (Γ := Γ)
                                                                     («Σ» := «Σ»)
                                                                     (α := α) (β := β)
-                                                                    (τ := τ) mn)
-                                                                STATE) ⊤).mp $$ IST
+                                                                    (τ := τ) mn)) ⊤).mp $$ IST
                                                           iunfold IstHelp in ISTnested
                                                           icases ISTnested with
                                                             ⟨HE, IST⟩
@@ -2038,16 +2008,13 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                           IstHelp
                                                                             (hhelp :=
                                                                               inferInstance)
-                                                                            iprop(IstEq
-                                                                                (StackIM.StackHelpM
+                                                                            iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                   (Γ := Γ)
                                                                                   («Σ» := «Σ»)
                                                                                   (α := α)
                                                                                   (β := β)
-                                                                                  (τ := τ) mn)
-                                                                                STATE ∗
-                                                                              IstEq
-                                                                                (StackIM.MemA
+                                                                                  (τ := τ) mn) ∗
+                                                                              IstEq (STATE := STATE) (StackIM.MemA
                                                                                     (Γ := Γ)
                                                                                     («Σ» := «Σ»)
                                                                                     (α := α)
@@ -2060,8 +2027,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                     (α := α)
                                                                                     (β := β)
                                                                                     (τ := τ)
-                                                                                    mn)
-                                                                                STATE) ⊤ $$
+                                                                                    mn)) ⊤ $$
                                                                         [HE IST]
                                                                       · iunfold IstHelp
                                                                         isplitl [HE]
@@ -2069,16 +2035,13 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                         · iexact IST
                                                                       ihave IST :=
                                                                         (IstHelp_nested_equiv
-                                                                          (IstEq
-                                                                            (StackIM.StackHelpM
+                                                                          (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                               (Γ := Γ)
                                                                               («Σ» := «Σ»)
                                                                               (α := α)
                                                                               (β := β)
-                                                                              (τ := τ) mn)
-                                                                            STATE)
-                                                                          (IstEq
-                                                                            (StackIM.MemA
+                                                                              (τ := τ) mn))
+                                                                          (IstEq (STATE := STATE) (StackIM.MemA
                                                                                 (Γ := Γ)
                                                                                 («Σ» := «Σ»)
                                                                                 (α := α)
@@ -2090,8 +2053,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                 («Σ» := «Σ»)
                                                                                 (α := α)
                                                                                 (β := β)
-                                                                                (τ := τ) mn)
-                                                                            STATE) ⊤).mpr $$
+                                                                                (τ := τ) mn)) ⊤).mpr $$
                                                                           ISTnested
                                                                       cNormT
                                                                       cStepsT
@@ -2278,16 +2240,13 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                         IstHelp
                                                                           (hhelp :=
                                                                             inferInstance)
-                                                                          iprop(IstEq
-                                                                              (StackIM.StackHelpM
+                                                                          iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                 (Γ := Γ)
                                                                                 («Σ» := «Σ»)
                                                                                 (α := α)
                                                                                 (β := β)
-                                                                                (τ := τ) mn)
-                                                                              STATE ∗
-                                                                            IstEq
-                                                                              (StackIM.MemA
+                                                                                (τ := τ) mn) ∗
+                                                                            IstEq (STATE := STATE) (StackIM.MemA
                                                                                   (Γ := Γ)
                                                                                   («Σ» := «Σ»)
                                                                                   (α := α)
@@ -2300,8 +2259,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                   (α := α)
                                                                                   (β := β)
                                                                                   (τ := τ)
-                                                                                  mn)
-                                                                              STATE) ⊤ $$
+                                                                                  mn)) ⊤ $$
                                                                       [HE IST]
                                                                     · iunfold IstHelp
                                                                       isplitl [HE]
@@ -2309,16 +2267,13 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                       · iexact IST
                                                                     ihave IST :=
                                                                       (IstHelp_nested_equiv
-                                                                        (IstEq
-                                                                          (StackIM.StackHelpM
+                                                                        (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                             (Γ := Γ)
                                                                             («Σ» := «Σ»)
                                                                             (α := α)
                                                                             (β := β)
-                                                                            (τ := τ) mn)
-                                                                          STATE)
-                                                                        (IstEq
-                                                                          (StackIM.MemA
+                                                                            (τ := τ) mn))
+                                                                        (IstEq (STATE := STATE) (StackIM.MemA
                                                                               (Γ := Γ)
                                                                               («Σ» := «Σ»)
                                                                               (α := α)
@@ -2329,8 +2284,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                               («Σ» := «Σ»)
                                                                               (α := α)
                                                                               (β := β)
-                                                                              (τ := τ) mn)
-                                                                          STATE) ⊤).mpr $$
+                                                                              (τ := τ) mn)) ⊤).mpr $$
                                                                         ISTnested
                                                                     cNormT
                                                                     iapply
@@ -2357,16 +2311,13 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                       · iintro IST
                                                                         ihave ISTnested :=
                                                                           (IstHelp_nested_equiv
-                                                                            (IstEq
-                                                                              (StackIM.StackHelpM
+                                                                            (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                 (Γ := Γ)
                                                                                 («Σ» := «Σ»)
                                                                                 (α := α)
                                                                                 (β := β)
-                                                                                (τ := τ) mn)
-                                                                              STATE)
-                                                                            (IstEq
-                                                                              (StackIM.MemA
+                                                                                (τ := τ) mn))
+                                                                            (IstEq (STATE := STATE) (StackIM.MemA
                                                                                   (Γ := Γ)
                                                                                   («Σ» := «Σ»)
                                                                                   (α := α)
@@ -2377,8 +2328,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                   («Σ» := «Σ»)
                                                                                   (α := α)
                                                                                   (β := β)
-                                                                                  (τ := τ) mn)
-                                                                              STATE) ⊤).mp $$
+                                                                                  (τ := τ) mn)) ⊤).mp $$
                                                                             IST
                                                                         iunfold IstHelp in ISTnested
                                                                         icases ISTnested with
@@ -2942,17 +2892,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                           (DFrac.own
                                                                                             (q₁ / 2))
                                                                                           stackrep ∗
-                                                                                      (IstEq
-                                                                                              (StackIM.StackHelpM
+                                                                                      (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                                 (Γ := Γ)
                                                                                                 («Σ» := «Σ»)
                                                                                                 (α := α)
                                                                                                 (β := β)
                                                                                                 (τ := τ)
-                                                                                                mn)
-                                                                                              STATE ∗
-                                                                                            IstEq
-                                                                                              (StackIM.MemA
+                                                                                                mn) ∗
+                                                                                            IstEq (STATE := STATE) (StackIM.MemA
                                                                                                     (Γ := Γ)
                                                                                                     («Σ» := «Σ»)
                                                                                                     (α := α)
@@ -2965,8 +2912,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                   (α := α)
                                                                                                   (β := β)
                                                                                                   (τ := τ)
-                                                                                                  mn)
-                                                                                              STATE) ∗
+                                                                                                  mn)) ∗
                                                                                         hinv_ownE
                                                                                             (hhelp :=
                                                                                               inferInstance)
@@ -3407,17 +3353,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                 (DFrac.own
                                                                                                   (q₁ / 2))
                                                                                                 stackrep ∗
-                                                                                              (IstEq
-                                                                                                      (StackIM.StackHelpM
+                                                                                              (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                                         (Γ := Γ)
                                                                                                         («Σ» := «Σ»)
                                                                                                         (α := α)
                                                                                                         (β := β)
                                                                                                         (τ := τ)
-                                                                                                        mn)
-                                                                                                      STATE ∗
-                                                                                                    IstEq
-                                                                                                      (StackIM.MemA
+                                                                                                        mn) ∗
+                                                                                                    IstEq (STATE := STATE) (StackIM.MemA
                                                                                                             (Γ := Γ)
                                                                                                             («Σ» := «Σ»)
                                                                                                             (α := α)
@@ -3430,8 +3373,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                           (α := α)
                                                                                                           (β := β)
                                                                                                           (τ := τ)
-                                                                                                          mn)
-                                                                                                      STATE) ∗
+                                                                                                          mn)) ∗
                                                                                                 mem_points_to_singleton
                                                                                                     («Σ» := «Σ»)
                                                                                                     (offerb,
@@ -4025,17 +3967,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                     IstHelp
                                                                                                       (hhelp :=
                                                                                                         inferInstance)
-                                                                                                      iprop(IstEq
-                                                                                                          (StackIM.StackHelpM
+                                                                                                      iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                                             (Γ := Γ)
                                                                                                             («Σ» := «Σ»)
                                                                                                             (α := α)
                                                                                                             (β := β)
                                                                                                             (τ := τ)
-                                                                                                            mn)
-                                                                                                          STATE ∗
-                                                                                                        IstEq
-                                                                                                          (StackIM.MemA
+                                                                                                            mn) ∗
+                                                                                                        IstEq (STATE := STATE) (StackIM.MemA
                                                                                                               (Γ := Γ)
                                                                                                               («Σ» := «Σ»)
                                                                                                               (α := α)
@@ -4048,8 +3987,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                               (α := α)
                                                                                                               (β := β)
                                                                                                               (τ := τ)
-                                                                                                              mn)
-                                                                                                          STATE) ⊤ $$
+                                                                                                              mn)) ⊤ $$
                                                                                                 [HEOffer IST]
                                                                                                 · iunfold IstHelp
                                                                                                   isplitl [HEOffer]
@@ -4057,17 +3995,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                   · iexact IST
                                                                                                 ihave IST :=
                                                                                                   (IstHelp_nested_equiv
-                                                                                                    (IstEq
-                                                                                                      (StackIM.StackHelpM
+                                                                                                    (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                                         (Γ := Γ)
                                                                                                         («Σ» := «Σ»)
                                                                                                         (α := α)
                                                                                                         (β := β)
                                                                                                         (τ := τ)
-                                                                                                        mn)
-                                                                                                      STATE)
-                                                                                                    (IstEq
-                                                                                                      (StackIM.MemA
+                                                                                                        mn))
+                                                                                                    (IstEq (STATE := STATE) (StackIM.MemA
                                                                                                           (Γ := Γ)
                                                                                                           («Σ» := «Σ»)
                                                                                                           (α := α)
@@ -4080,8 +4015,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                                           (α := α)
                                                                                                           (β := β)
                                                                                                           (τ := τ)
-                                                                                                          mn)
-                                                                                                      STATE) ⊤).mpr $$
+                                                                                                          mn)) ⊤).mpr $$
                                                                                                     ISTnested
                                                                                                 _atomicRewriteS
                                                                                                   (rw [SRed._bind])
@@ -4741,17 +4675,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                     IstHelp
                                                                                       (hhelp :=
                                                                                         inferInstance)
-                                                                                      iprop(IstEq
-                                                                                          (StackIM.StackHelpM
+                                                                                      iprop(IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                             (Γ := Γ)
                                                                                             («Σ» := «Σ»)
                                                                                             (α := α)
                                                                                             (β := β)
                                                                                             (τ := τ)
-                                                                                            mn)
-                                                                                          STATE ∗
-                                                                                        IstEq
-                                                                                          (StackIM.MemA
+                                                                                            mn) ∗
+                                                                                        IstEq (STATE := STATE) (StackIM.MemA
                                                                                               (Γ := Γ)
                                                                                               («Σ» := «Σ»)
                                                                                               (α := α)
@@ -4764,8 +4695,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                               (α := α)
                                                                                               (β := β)
                                                                                               (τ := τ)
-                                                                                              mn)
-                                                                                          STATE) ⊤ $$
+                                                                                              mn)) ⊤ $$
                                                                                   [HEoffer IST]
                                                                                 · iunfold IstHelp
                                                                                   isplitl [HEoffer]
@@ -4773,17 +4703,14 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                   · iexact IST
                                                                                 ihave IST :=
                                                                                   (IstHelp_nested_equiv
-                                                                                    (IstEq
-                                                                                      (StackIM.StackHelpM
+                                                                                    (IstEq (STATE := STATE) (StackIM.StackHelpM
                                                                                         (Γ := Γ)
                                                                                         («Σ» := «Σ»)
                                                                                         (α := α)
                                                                                         (β := β)
                                                                                         (τ := τ)
-                                                                                        mn)
-                                                                                      STATE)
-                                                                                    (IstEq
-                                                                                      (StackIM.MemA
+                                                                                        mn))
+                                                                                    (IstEq (STATE := STATE) (StackIM.MemA
                                                                                           (Γ := Γ)
                                                                                           («Σ» := «Σ»)
                                                                                           (α := α)
@@ -4796,8 +4723,7 @@ theorem pop_simF (mn : String) (sp : specmap.{g+1} «Σ») :
                                                                                           (α := α)
                                                                                           (β := β)
                                                                                           (τ := τ)
-                                                                                          mn)
-                                                                                      STATE) ⊤).mpr $$
+                                                                                          mn)) ⊤).mpr $$
                                                                                     ISTnested
                                                                                 cNormT
                                                                                 iapply

@@ -66,8 +66,7 @@ abbrev SpinLockI : Mod.t.{g+1} «Σ» :=
 @[rocq_alias LockIA.IstFull]
 def IstFull (E : CoPset) (sp : specmap.{g+1} «Σ»)
     (STATE : stateGS «Σ») : iProp «Σ» :=
-  iprop(True ∗ IstEq
-    (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp) STATE)
+  iprop(True ∗ IstEq (STATE := STATE) (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp))
 
 @[rocq_alias LockIA.MA]
 abbrev MA (E : CoPset) (sp : specmap.{g+1} «Σ») : Mod.t.{g+1} «Σ» :=
@@ -793,7 +792,7 @@ local instance cProgNormS_spinlock_bind_impossibleU
     rfl
 
 @[rocq_alias LockIA.newlock_simF]
-theorem newlock_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
+theorem newlock_simF [STATE : stateGS «Σ»] (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
     (sp_user sp : specmap.{g+1} «Σ»)
     (_SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_user E ⊆ sp) :
@@ -804,10 +803,10 @@ theorem newlock_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) E sp)
+        (τ := τ) E sp STATE)
       (fname.funid (fn_name SpinLockHdr.newlock.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have HfindS := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) E sp)
@@ -1173,7 +1172,7 @@ theorem newlock_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E
                               · iexact IST
 
 @[rocq_alias LockIA.acquire_simF]
-theorem acquire_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
+theorem acquire_simF [STATE : stateGS «Σ»] (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
     (sp_user sp : specmap.{g+1} «Σ»)
     (_SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_user E ⊆ sp) :
@@ -1184,10 +1183,10 @@ theorem acquire_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) E sp)
+        (τ := τ) E sp STATE)
       (fname.funid (fn_name SpinLockHdr.acquire.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have HfindS := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) E sp)
@@ -1662,7 +1661,7 @@ theorem acquire_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E
                                       · iexact HIST
 
 @[rocq_alias LockIA.release_simF]
-theorem release_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
+theorem release_simF [STATE : stateGS «Σ»] (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
     (sp_user sp : specmap.{g+1} «Σ»)
     (_SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_user E ⊆ sp) :
@@ -1673,10 +1672,10 @@ theorem release_simF (E : CoPset) (_Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) E sp)
+        (τ := τ) E sp STATE)
       (fname.funid (fn_name SpinLockHdr.release.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have HfindS := lookup_fnsems_r2
     (m1 := SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) E sp)
@@ -1997,9 +1996,7 @@ theorem sim (E : CoPset) (Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
         (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
           (τ := τ) E sp)
         (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) sp)
-        (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) E sp) := by
+          (τ := τ) sp) := by
   iintro _
   iapply (ISim_reflR contextuality.open
     (SpinLockA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
@@ -2009,16 +2006,18 @@ theorem sim (E : CoPset) (Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
     (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) sp)
     (fun _ : stateGS «Σ» => iprop(True)))
-  · iunfold ISim.init_ist
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       change List.Subperm LockA.scopes CRIS.SpinLockI.scopes
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ipure_intro
       trivial
-  · iunfold ISim.sim_funs
+  · iintro %STATE
+    iunfold ISim.sim_funs
     iintro %WF
     isplitl []
     · ipure_intro
@@ -2111,8 +2110,6 @@ theorem ctxr (E : CoPset) (Hsub : (↑LockA.N_SpinLockA : CoPset) ⊆ E)
   iapply (main_adequacy (τ := τ)
     (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
     (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-      (τ := τ) E sp)
-    (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) E sp))
   iapply (sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) E Hsub sp_user sp SchInSp)

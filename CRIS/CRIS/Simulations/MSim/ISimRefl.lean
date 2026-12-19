@@ -44,8 +44,8 @@ noncomputable def state_eq (S : GSet String) (STATE : stateGS «Σ») : iProp «
     state_init_src S st_src STATE ∗ state_init_tgt S st_tgt STATE)
 
 @[rocq_alias IstEq]
-noncomputable def IstEq (M : Mod.t.{g} «Σ») : stateGS «Σ» → iProp «Σ» :=
-  fun STATE => state_eq (LawfulSet.ofList (Mod.scopes M)) STATE
+noncomputable def IstEq [STATE : stateGS «Σ»] (M : Mod.t.{g} «Σ») : iProp «Σ» :=
+  state_eq (LawfulSet.ofList (Mod.scopes M)) STATE
 
 @[rocq_alias state_eq_acc]
 theorem state_eq_acc [STATE : stateGS «Σ»] (S : GSet String) (k : key)
@@ -576,21 +576,21 @@ variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG Γ «Σ» α β τ]
 
 @[rocq_alias ISim_init_ist_refl]
-theorem ISim_init_ist_refl (M : Mod.t.{ug} «Σ») :
+theorem ISim_init_ist_refl [STATE : stateGS «Σ»] (M : Mod.t.{ug} «Σ») :
     ⊢@{iProp «Σ»} ISim.init_ist M M (IstEq M) := by
   iunfold ISim.init_ist
   iintro %WF
   isplitl []
   · ipure_intro
     exact List.Subperm.refl (Mod.scopes M)
-  · iintro %STATE SRC TGT
+  · iintro SRC TGT
     ihave EQ := (state_eq_init_same (STATE := STATE)
       (LawfulSet.ofList (Mod.scopes M)) (Mod.initial_st M)) $$ SRC TGT
     iunfold IstEq
     iexact EQ
 
 @[rocq_alias ISim_sim_funs_refl]
-theorem ISim_sim_funs_refl (ctx : contextuality) (M : Mod.t.{ug} «Σ») :
+theorem ISim_sim_funs_refl [STATE : stateGS «Σ»] (ctx : contextuality) (M : Mod.t.{ug} «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_funs ctx M M (IstEq M) M M := by
   iunfold ISim.sim_funs
   iintro %WF
@@ -599,7 +599,7 @@ theorem ISim_sim_funs_refl (ctx : contextuality) (M : Mod.t.{ug} «Σ») :
     exact ⟨WF.wf_fns, fun _ h => h⟩
   · iintro %fn %Hfn
     iunfold ISim.sim_fun
-    iintro %STATE %WFS %WFT %fs %Hfs
+    iintro %WFS %WFT %fs %Hfs
     rw [sandbox_fnsemmap_lookup] at Hfs
     cases Hc : PartialMap.get? (Mod.fnsems M) fn with
     | none => simp [Hc] at Hfs
@@ -639,8 +639,10 @@ theorem ISim_sim_funs_refl (ctx : contextuality) (M : Mod.t.{ug} «Σ») :
 
 @[rocq_alias ISim_refl]
 theorem ISim_refl (ctx : contextuality) (M : Mod.t.{ug} «Σ») :
-    ⊢@{iProp «Σ»} ISim.t ctx M M (IstEq M) := by
+    ⊢@{iProp «Σ»} ISim.t ctx M M := by
   iunfold ISim.t
+  iintro %STATE
+  iexists (IstEq (STATE := STATE) M)
   isplitl []
   · iapply ISim_init_ist_refl
   · iapply ISim_sim_funs_refl

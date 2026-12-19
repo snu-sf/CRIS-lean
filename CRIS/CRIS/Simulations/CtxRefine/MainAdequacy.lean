@@ -41,9 +41,9 @@ variable [crisG0 : crisG Γ «Σ» α β τ]
 include τ crisG0 in
 @[rocq_alias main_adequacy]
 theorem main_adequacy
-    (Mt Ms : Mod.t.{g} «Σ») (Ist : stateGS «Σ» → iProp «Σ») :
+    (Mt Ms : Mod.t.{g} «Σ») :
     ISim.t (Γ := Γ) (α := α) (β := β)
-        contextuality.open Ms Mt Ist ⊢
+        contextuality.open Ms Mt ⊢
       ctx_refines (Γ := Γ) (α := α) (β := β) Mt Ms := by
   iintro SIM %Ctx
   iapply lsim_closed_adequacy

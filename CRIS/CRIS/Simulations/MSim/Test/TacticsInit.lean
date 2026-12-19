@@ -47,14 +47,13 @@ example
       FinMap.map_Forall
         (fun _ (v : Option (mod_fnsem.{g} sigma)) => v.isSome = true)
         (Mod.fnsems A))
-    (Hsim : ∀ fn, fn ∈ FinMapDom.dom (Mod.fnsems A) →
+    (Hsim : ∀ [STATE : stateGS sigma] fn, fn ∈ FinMapDom.dom (Mod.fnsems A) →
       ⊢@{iProp sigma} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
         ctx (A ★ C) (B ★ C)
-        (fun STATE => iprop((emp : iProp sigma) ∗ IstEq C STATE)) fn) :
+        iprop((emp : iProp sigma) ∗ IstEq C) fn) :
     ⊢@{iProp sigma} ISim.t (Γ := Γ) (α := α) (β := β)
-      ctx (A ★ C) (B ★ C)
-      (fun STATE => iprop((emp : iProp sigma) ∗ IstEq C STATE)) := by
-  cStartModSim
+      ctx (A ★ C) (B ★ C) := by
+  cStartModSim (fun _ => (emp : iProp sigma))
   all_goals
     first
     | exact Hscp
@@ -73,12 +72,12 @@ example
       FinMap.map_Forall
         (fun _ (v : Option (mod_fnsem.{g} sigma)) => v.isSome = true)
         (Mod.fnsems m))
-    (Hfun : ∀ fn, ⊢@{iProp sigma}
+    (Hfun : ∀ [STATE : stateGS sigma] fn, ⊢@{iProp sigma}
       ISim.sim_fun (Γ := Γ) (α := α) (β := β)
-        ctx m m (fun _ => (emp : iProp sigma)) fn) :
+        ctx m m (emp : iProp sigma) fn) :
     ⊢@{iProp sigma} ISim.t (Γ := Γ) (α := α) (β := β)
-      ctx m m (fun _ => (emp : iProp sigma)) := by
-  cStartModSim
+      ctx m m := by
+  cStartModSim (fun _ => (emp : iProp sigma))
   all_goals
     first
     | exact Hnodup
@@ -92,12 +91,12 @@ example (P : iProp sigma)
       FinMap.map_Forall
         (fun _ (v : Option (mod_fnsem.{g} sigma)) => v.isSome = true)
         (Mod.fnsems m))
-    (Hfun : ∀ fn, ⊢@{iProp sigma}
+    (Hfun : ∀ [STATE : stateGS sigma] fn, ⊢@{iProp sigma}
       ISim.sim_fun (Γ := Γ) (α := α) (β := β)
-        ctx m m (fun _ => P) fn) :
+        ctx m m P fn) :
     P ⊢@{iProp sigma} ISim.t (Γ := Γ) (α := α) (β := β)
-      ctx m m (fun _ => P) := by
-  cStartModSim
+      ctx m m := by
+  cStartModSim (fun _ => P)
   all_goals
     first
     | exact Hnodup
@@ -174,7 +173,7 @@ noncomputable abbrev startFunLinkedRightMod
     (fn : fname) (body : fbody.{g} sigma) : Mod.t.{g} sigma :=
   Mod.empty.{g} sigma ★ startFunSingletonMod fn body
 
-variable (Ist : stateGS sigma → iProp sigma)
+variable [STATE : stateGS sigma] (Ist : iProp sigma)
 
 def startFunRetBody : fbody.{g} sigma :=
   fun arg => Ret arg

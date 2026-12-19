@@ -112,9 +112,7 @@ theorem ctxr (md : Mod.t.{g+1} «Σ») :
       (Mt := SingleCoinIP.MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) mn)
       (Ms := SingleCoinIP.MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) mn)
-      (Ist := SingleCoinIP.IstFull (Γ := Γ) («Σ» := «Σ») (α := α)
-        (β := β) (τ := τ) mn))
+        (τ := τ) mn))
     iapply (SingleCoinIP.sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) (mn := mn))
   · isplitl [HP]
@@ -125,8 +123,7 @@ theorem ctxr (md : Mod.t.{g+1} «Σ») :
         (Mt := SingleCoinPA.MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
           (τ := τ) mn)
         (Ms := SingleCoinPA.MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) (sp := sp))
-        (Ist := SingleCoinPA.Ist («Σ» := «Σ»)))
+          (τ := τ) (sp := sp)))
       iapply (SingleCoinPA.sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) (mn := mn) (sp := sp))
       iexact HC

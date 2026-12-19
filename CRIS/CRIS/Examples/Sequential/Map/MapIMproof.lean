@@ -216,7 +216,7 @@ abbrev TGT : Mod.t.{g+1} «Σ» :=
 @[rocq_alias MapIM.IstFull]
 abbrev IstFull (STATE : stateGS «Σ») : iProp «Σ» :=
   iprop(Ist («Σ» := «Σ») STATE ∗
-    IstEq (MemA.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_mem) STATE)
+    IstEq (STATE := STATE) (MemA.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_mem))
 
 private abbrev mapM_init_fnsem : fnsem_type.{g+1} «Σ» :=
   (msk_scp MapM.scopes msk_true,
@@ -442,17 +442,17 @@ private theorem smod_link_left_sandbox_lookup_of_fnsems
           (Γ := Γ) (α := α) (β := β) sp x))) := Hbase
 
 @[rocq_alias MapIM.simF_init]
-theorem simF_init
+theorem simF_init [STATE : stateGS «Σ»]
     (MapInSp : MapM.sp («Σ» := «Σ») ⊆ sp_s) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (α := α) (β := β) (τ := τ)
         (sp_s := sp_s) (sp_mem := sp_mem))
       (Kt := TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
-      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
+      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem) STATE)
       (fname.funid (fn_name MapHdr.init.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hsrc := smod_link_left_sandbox_lookup_of_fnsems
     (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s
     (MapM.smod («Σ» := «Σ»))
@@ -703,8 +703,8 @@ theorem simF_init
                       Z.{g+1} → Z.{g+1})↑) : Any.t.{g+1})) -∗
                   (MapI.v_hptr ↦tgt
                     (((Vptr (blk, 0) : val.{g+1})↑) : Any.t.{g+1})) -∗
-                  IstEq (MemA.t (Γ := Γ) (α := α) (β := β)
-                    (τ := τ) sp_mem) STATE -∗
+                  IstEq (STATE := STATE) (MemA.t (Γ := Γ) (α := α) (β := β)
+                    (τ := τ) sp_mem) -∗
                   mem_points_to («Σ» := «Σ») (blk, 0)
                     (DFrac.own (1 : Qp))
                     (List.replicate cur (Vint 0 : val.{g+1}) ++
@@ -862,17 +862,17 @@ theorem simF_init
     ihave BAD := MapM.pending_unique $$ P P'
     iexact BAD
 @[rocq_alias MapIM.simF_get]
-theorem simF_get
+theorem simF_get [STATE : stateGS «Σ»]
     (MapInSp : MapM.sp («Σ» := «Σ») ⊆ sp_s) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (α := α) (β := β) (τ := τ)
         (sp_s := sp_s) (sp_mem := sp_mem))
       (Kt := TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
-      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
+      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem) STATE)
       (fname.funid (fn_name MapHdr.get.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hsrc := smod_link_left_sandbox_lookup_of_fnsems
     (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s
     (MapM.smod («Σ» := «Σ»))
@@ -1112,17 +1112,17 @@ theorem simF_get
                   iexact M
                 · iexact MEMEQ
 @[rocq_alias MapIM.simF_set]
-theorem simF_set
+theorem simF_set [STATE : stateGS «Σ»]
     (MapInSp : MapM.sp («Σ» := «Σ») ⊆ sp_s) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (α := α) (β := β) (τ := τ)
         (sp_s := sp_s) (sp_mem := sp_mem))
       (Kt := TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
-      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
+      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem) STATE)
       (fname.funid (fn_name MapHdr.set.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hsrc := smod_link_left_sandbox_lookup_of_fnsems
     (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s
     (MapM.smod («Σ» := «Σ»))
@@ -1372,17 +1372,17 @@ theorem simF_set
                     iexact Mlist
                   · iexact MEMEQ
 @[rocq_alias MapIM.simF_set_by_user]
-theorem simF_set_by_user
+theorem simF_set_by_user [STATE : stateGS «Σ»]
     (MapInSp : MapM.sp («Σ» := «Σ») ⊆ sp_s) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := SRC (α := α) (β := β) (τ := τ)
         (sp_s := sp_s) (sp_mem := sp_mem))
       (Kt := TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
-      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
+      (Ist := IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem) STATE)
       (fname.funid (fn_name MapHdr.set_by_user.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hsrc := smod_link_left_sandbox_lookup_of_fnsems
     (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s
     (MapM.smod («Σ» := «Σ»))
@@ -1563,7 +1563,7 @@ private theorem mapM_dom_mapI_dom (fn : fname) :
           cases Hfn
 
 set_option maxHeartbeats 2000000 in
-private theorem sim_fun_of_mapM_dom
+private theorem sim_fun_of_mapM_dom [STATE : stateGS «Σ»]
     (MapInSp : MapM.sp («Σ» := «Σ») ⊆ sp_s) :
     ∀ fn, fn ∈ FinMapDom.dom (Mod.fnsems
       (MapM.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s)) →
@@ -1573,7 +1573,7 @@ private theorem sim_fun_of_mapM_dom
           (sp_mem := sp_mem))
         (Kt := TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
         (Ist := IstFull (α := α) (β := β) (τ := τ)
-          (sp_mem := sp_mem)) fn := by
+          (sp_mem := sp_mem) STATE) fn := by
   intro fn Hfn
   change fn ∈ FinMapDom.dom (Mod.fnsems
     (MapM.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s)) at Hfn
@@ -1613,20 +1613,20 @@ theorem sim
       contextuality.open
       (SRC (α := α) (β := β) (τ := τ)
         (sp_s := sp_s) (sp_mem := sp_mem))
-      (TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
-      (IstFull (α := α) (β := β) (τ := τ) (sp_mem := sp_mem)) := by
+      (TGT (α := α) (β := β) (τ := τ) (sp_mem := sp_mem)) := by
   iapply (ISim_reflR contextuality.open
     (MapM.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_s)
     (MapI.t (Γ := Γ) (α := α) (β := β) (τ := τ))
     (MemA.t (Γ := Γ) (α := α) (β := β) (τ := τ) sp_mem)
     (Ist («Σ» := «Σ»)))
-  · iunfold ISim.init_ist
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       change List.Subperm MapM.scopes MapI.scopes
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       iunfold state_init_src in SRC
       iunfold state_init_tgt in TGT
       icases SRC with ⟨SRC, _⟩
@@ -1718,7 +1718,8 @@ theorem sim
       iunfold Ist
       ileft
       iframe
-  · iunfold ISim.sim_funs
+  · iintro %STATE
+    iunfold ISim.sim_funs
     iintro %WF
     isplitl []
     · ipure_intro
@@ -1770,9 +1771,7 @@ theorem ctxr
   iapply (main_adequacy (τ := τ)
     (TGT (Γ := Γ) (α := α) (β := β) (τ := τ) (sp_mem := sp_mem))
     (SRC (Γ := Γ) (α := α) (β := β) (τ := τ)
-      (sp_s := sp_s) (sp_mem := sp_mem))
-    (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-      (τ := τ) (sp_mem := sp_mem)))
+      (sp_s := sp_s) (sp_mem := sp_mem)))
   iapply (sim (sp_s := sp_s) (sp_mem := sp_mem) MapInSp)
 
 end MapIM

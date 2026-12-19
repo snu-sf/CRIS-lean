@@ -22,6 +22,14 @@ state management and recursive function-map lookup.  The only architectural
 adaptation is that the current Rocq definitions of `ISim.t`, `ISim.init_ist`,
 `ISim.sim_funs`, and `ISim.sim_fun` are Iris propositions, so the generated
 proof terms enter and leave Iris proof mode at those boundaries.
+
+Rocq to Lean mapping
+* `lazymatch goal` → `cStartEntailsRhs?`, `cStartParseModAdd?` and `cStartParseFunArgs?`.
+* `first [ ... | ... ]` at the module boundary → save and restore the tactic state.
+* `iApply ISim_reflR` → `iapply (ISim_reflR (Ist := ...))`.
+* `iIntros (STATE); iExists (Ist STATE)` → `iintro %STATE; iexists (ist STATE)`.
+* `mod_tac` and domain simplification → `_cStart_mod_nodup`, `_cStart_mod_dom`.
+* `iApply wsim_isim` → `iapply wsim_isim` in `_cStart_fun_body`.
 -/
 
 namespace CRIS
@@ -240,10 +248,10 @@ public meta def cStartGuardReflRShape : TacticM Unit := do
   unless target.getAppFn.constName? == some ``ISim.t do
     throwError "cStartModSim: goal is not an `ISim.t` entailment"
   let args := target.getAppArgs
-  unless 4 ≤ args.size do
+  unless 3 ≤ args.size do
     throwError "cStartModSim: unexpected `ISim.t` argument shape"
-  let msSrc := args[args.size - 3]!
-  let msTgt := args[args.size - 2]!
+  let msSrc := args[args.size - 2]!
+  let msTgt := args[args.size - 1]!
   let some (_, srcRight) ← cStartParseModAdd? msSrc |
     throwError "cStartModSim: source module has no common right component"
   let some (_, tgtRight) ← cStartParseModAdd? msTgt |
@@ -272,7 +280,7 @@ macro "_cStart_init_ist" : tactic =>
           | exact List.Subperm.refl _
           | exact List.nil_subperm
           | skip)
-       | iintro %STATE SRC TGT))
+       | iintro SRC TGT))
 
 macro "_cStart_sim_funs" : tactic =>
   `(tactic|
@@ -317,16 +325,19 @@ public meta def cStartProcessSimFunsGoal (goal : MVarId) : TacticM (List MVarId)
   | _ =>
       throwError "cStartModSim: `ISim.sim_funs` produced an unexpected subgoal shape"
 
-public meta def cStartModSimReflRBranch : TacticM Unit := do
+public meta def cStartModSimReflRBranch (ist : Term) : TacticM Unit := do
   -- The pre-sync tactic checked this shape before elaborating `ISim_reflR`.
   -- Without the guard, unification searches for a nonexistent shared right
   -- module on ordinary (non-linked) simulations and can exhaust the heartbeat
   -- budget before the direct branch is tried.
+  -- Coq: | |- ?P ⊢ ISim.t ?ctx (?ms_src ★ ?md) (?ms_tgt ★ ?md) =>
   cStartGuardReflRShape
   match ← getUnsolvedGoals with
   | [] => throwError "cStartModSim: no goals"
   | mainGoal :: rest =>
-      let generated ← runInitOnGoalOpaque mainGoal (← `(tactic| iapply ISim_reflR))
+      -- Rocq: iApply (ISim_reflR _ _ _ _ Ist); iIntros (STATE).
+      let generated ← runInitOnGoalOpaque mainGoal
+        (← `(tactic| (iapply (ISim_reflR (Ist := $ist)) <;> iintro %STATE)))
       match generated with
       | gInit :: gSim :: more =>
           let rInit ← runInitOnGoalOpaque gInit (← `(tactic| _cStart_init_ist))
@@ -335,10 +346,11 @@ public meta def cStartModSimReflRBranch : TacticM Unit := do
       | _ =>
           throwError "cStartModSim: `ISim_reflR` produced an unexpected subgoal shape"
 
-public meta def cStartModSimDirectBranch : TacticM Unit := do
+public meta def cStartModSimDirectBranch (ist : Term) : TacticM Unit := do
   match ← getUnsolvedGoals with
   | [] => throwError "cStartModSim: no goals"
   | mainGoal :: rest =>
+      -- Coq: | |- ?P ⊢ ISim.t ?ctx ?ms_src ?ms_tgt =>
       let hasAntecedent ← mainGoal.withContext do
         let target ← instantiateMVars (← mainGoal.getType)
         return target.consumeMData.getAppFn.constName? == some ``Iris.BI.BIBase.Entails
@@ -350,11 +362,15 @@ public meta def cStartModSimDirectBranch : TacticM Unit := do
             (← `(tactic|
               (iintro INIT
                iunfold ISim.t
+               iintro %STATE
+               iexists ($ist STATE)
                isplitl [INIT])))
         else
           runInitOnGoalOpaque mainGoal
             (← `(tactic|
               (iunfold ISim.t
+               iintro %STATE
+               iexists ($ist STATE)
                isplitl [])))
       match generated with
       | gInit :: gSim :: more =>
@@ -364,35 +380,41 @@ public meta def cStartModSimDirectBranch : TacticM Unit := do
       | _ =>
           throwError "cStartModSim: `ISim.t` produced an unexpected subgoal shape"
 
-elab "cStartModSim" : tactic => do
+/-- Rocq's `cStartModSim_with` tries the common-right rule before the
+direct existential witness. In both branches the caller supplies a family
+of invariants. `cStartModSim_infer` leaves the family to unification. -/
+elab "cStartModSim" ist:(colGt term)? : tactic => do
+  let ist ← match ist with
+    | some ist => pure ist
+    | none => `((_ : stateGS _ → iProp _))
   let saved ← saveState
   try
-    cStartModSimReflRBranch
+    cStartModSimReflRBranch ist
   catch _ =>
     saved.restore
-    cStartModSimDirectBranch
+    cStartModSimDirectBranch ist
 
 /-! ## Starting a function simulation -/
 
 theorem cStart_sim_fun_intro.{g}
     {Γ : HRA.{g+1}} {«Σ» : GRA.{g+1}} [α : GAT.t.{g+1}]
     [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
-    {ctx : contextuality}
+    [STATE : stateGS «Σ»] {ctx : contextuality}
     {ms_src ms_tgt : Mod.t.{g} «Σ»}
-    {Ist : stateGS «Σ» → iProp «Σ»} {fno : fname}
+    {Ist : iProp «Σ»} {fno : fname}
     {fs ft : fbody.{g} «Σ»}
     (Hsrc : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
       PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_src)) fno = some (some fs))
     (Htgt : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
       PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fno = some (some ft))
-    (Hsim : ∀ [STATE : stateGS «Σ»] (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
+    (Hsim : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
       ⊢@{iProp «Σ»} isim_fsem (Γ := Γ) (α := α) (β := β)
         (sandbox_fnsemmap (Mod.fnsems ms_src))
-        (sandbox_fnsemmap (Mod.fnsems ms_tgt)) (Ist STATE) ctx fs ft) :
+        (sandbox_fnsemmap (Mod.fnsems ms_tgt)) Ist ctx fs ft) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       ctx ms_src ms_tgt Ist fno := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs' %Hfs
+  iintro %WFS %WFT %fs' %Hfs
   have Hsrc' := Hsrc WFS WFT
   rw [Hsrc'] at Hfs
   simp only [Option.some.injEq] at Hfs
@@ -401,7 +423,7 @@ theorem cStart_sim_fun_intro.{g}
   isplitl []
   · ipure_intro
     exact Htgt WFS WFT
-  · exact @Hsim STATE WFS WFT
+  · exact Hsim WFS WFT
 
 public meta partial def cStartContainsConstDeep (name : Name) (e : Expr) : Bool :=
   let e := e.consumeMData
@@ -662,7 +684,7 @@ macro "_cStartFunSimLegacy" : tactic =>
      | iunfold ISim.sim_fun
      | (iintro #Hpre; iunfold ISim.sim_fun)
      | (iintro Hpre; iunfold ISim.sim_fun)
-     iintro %STATE %WFS %WFT %fs %Hfs
+     iintro %WFS %WFT %fs %Hfs
      _cStart_simpl_map
      iexists _
      isplitl []
@@ -678,6 +700,7 @@ structure CStartFunArgs where
   β : Expr
   hsub : Expr
   hinv : Expr
+  state : Expr
   ctx : Expr
   msSrc : Expr
   msTgt : Expr
@@ -691,7 +714,7 @@ public meta def cStartParseFunArgs? (target : Expr) : TacticM (Option CStartFunA
   unless target.getAppFn.constName? == some ``ISim.sim_fun do
     return none
   let args := target.getAppArgs
-  unless args.size == 11 do
+  unless args.size == 12 do
     return none
   return some {
     levels := target.getAppFn.constLevels!
@@ -701,6 +724,7 @@ public meta def cStartParseFunArgs? (target : Expr) : TacticM (Option CStartFunA
     β := args[3]!
     hsub := args[4]!
     hinv := args[5]!
+    state := args[6]!
     ctx := args[args.size - 5]!
     msSrc := args[args.size - 4]!
     msTgt := args[args.size - 3]!
@@ -726,7 +750,7 @@ public meta def cStartApplyFunExplicit : TacticM CStartAppliedFun := do
         let fs ← mkFreshExprMVar bodyTy
         let ft ← mkFreshExprMVar bodyTy
         let proof := mkAppN (mkConst ``cStart_sim_fun_intro args.levels)
-          #[args.Γ, args.«Σ», args.α, args.β, args.hsub, args.hinv,
+          #[args.Γ, args.«Σ», args.α, args.β, args.hsub, args.hinv, args.state,
             args.ctx, args.msSrc, args.msTgt, args.Ist, args.fno, fs, ft]
         let ⟨premises, _, _⟩ ← forallMetaTelescope (← inferType proof)
         unless premises.size == 3 do
@@ -767,7 +791,7 @@ public meta def cStartFunSimRecursiveFast : TacticM Unit := do
       solveSandboxFnsemLookup tgtLookup applied.args.msTgt
         (mkFVar tgtWfs[1]!) cStartTrySolveLookupLeaf 32
       let rBody ← runInitOnGoalOpaque gBody
-        (← `(tactic| (intro STATE WFS WFT; _cStart_fun_body)))
+        (← `(tactic| (intro WFS WFT; _cStart_fun_body)))
       setGoals (rBody ++ more ++ applied.rest)
   | _ =>
       throwError "cStartFunSim: function introduction produced an unexpected subgoal shape"

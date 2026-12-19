@@ -257,14 +257,14 @@ private theorem MapM_sandbox_lookup_set_by_user :
   rfl
 
 @[rocq_alias MapMA.simF_init]
-theorem simF_init
+theorem simF_init [STATE : stateGS «Σ»]
     (MapInSpS : MapA.sp («Σ» := «Σ») ⊆ sp_s)
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
-      Ist (fname.funid (fn_name MapHdr.init.{g+1})) := by
+      (Ist STATE) (fname.funid (fn_name MapHdr.init.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MapA_sandbox_lookup_init (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) sp_s] at Hfs
   cases Hfs
@@ -365,14 +365,14 @@ theorem simF_init
     iexact BAD
 
 @[rocq_alias MapMA.simF_get]
-theorem simF_get
+theorem simF_get [STATE : stateGS «Σ»]
     (MapInSpS : MapA.sp («Σ» := «Σ») ⊆ sp_s)
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
-      Ist (fname.funid (fn_name MapHdr.get.{g+1})) := by
+      (Ist STATE) (fname.funid (fn_name MapHdr.get.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MapA_sandbox_lookup_get (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) sp_s] at Hfs
   cases Hfs
@@ -487,14 +487,14 @@ theorem simF_get
                 iframe
 
 @[rocq_alias MapMA.simF_set]
-theorem simF_set
+theorem simF_set [STATE : stateGS «Σ»]
     (MapInSpS : MapA.sp («Σ» := «Σ») ⊆ sp_s)
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
-      Ist (fname.funid (fn_name MapHdr.set.{g+1})) := by
+      (Ist STATE) (fname.funid (fn_name MapHdr.set.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MapA_sandbox_lookup_set (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) sp_s] at Hfs
   cases Hfs
@@ -622,14 +622,14 @@ theorem simF_set
                   iframe
 
 @[rocq_alias MapMA.simF_set_by_user]
-theorem simF_set_by_user
+theorem simF_set_by_user [STATE : stateGS «Σ»]
     (MapInSpS : MapA.sp («Σ» := «Σ») ⊆ sp_s)
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t)
-      Ist (fname.funid (fn_name MapHdr.set_by_user.{g+1})) := by
+      (Ist STATE) (fname.funid (fn_name MapHdr.set_by_user.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MapA_sandbox_lookup_set_by_user (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) sp_s] at Hfs
   cases Hfs
@@ -855,9 +855,11 @@ private theorem sim_body
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     MapA.init_cond («Σ» := «Σ») ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
-        (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t) Ist := by
+        (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t) := by
   iintro INIT
   iunfold ISim.t
+  iintro %STATE
+  iexists (Ist STATE)
   isplitl [INIT]
   · iunfold ISim.init_ist
     iintro %Hwf
@@ -866,7 +868,7 @@ private theorem sim_body
       simp [MapA, MapM, CRIS.MapA.t, CRIS.MapM.t, SMod.to_mod,
         Mod.scopes, SMod.scopes, CRIS.MapA.smod, CRIS.MapM.smod,
         CRIS.MapA.scopes, CRIS.MapM.scopes]
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       iunfold state_init_src in SRC
       iunfold state_init_tgt in TGT
       ieval (simp only [MapA, MapM, CRIS.MapA.t, CRIS.MapM.t, SMod.to_mod,
@@ -1021,7 +1023,7 @@ theorem sim
     (MapInSpT : MapM.sp («Σ» := «Σ») ⊆ sp_t) :
     MapA.init_cond («Σ» := «Σ») ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
-        (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t) Ist := by
+        (MapA (τ := τ) sp_s) (MapM (τ := τ) sp_t) := by
   exact sim_body (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
     (sp_s := sp_s) (sp_t := sp_t) MapInSpS MapInSpT
 
@@ -1034,7 +1036,7 @@ theorem ctxr
         (MapM (τ := τ) sp_t) (MapA (τ := τ) sp_s) := by
   iintro INIT
   iapply (main_adequacy (τ := τ) (MapM (τ := τ) sp_t)
-    (MapA (τ := τ) sp_s) Ist)
+    (MapA (τ := τ) sp_s))
   iapply (sim (sp_s := sp_s) (sp_t := sp_t) MapInSpS MapInSpT)
   iexact INIT
 

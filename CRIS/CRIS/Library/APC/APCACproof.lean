@@ -136,7 +136,7 @@ abbrev APCAMod (SpA SpPure : specmap.{g+1} «Σ») (md : Mod.t.{g+1} «Σ») :
   APCA.t (Γ := Γ) (α := α) (β := β) SpPure SpA ★ md
 
 abbrev IstFull (md : Mod.t.{g+1} «Σ») (STATE : stateGS «Σ») : iProp «Σ» :=
-  iprop(Ist STATE ∗ IstEq md STATE)
+  iprop(Ist STATE ∗ IstEq (STATE := STATE) md)
 
 private theorem APCC_fnsems_dom (SpC : specmap.{g+1} «Σ») :
     FinMapDom.dom (Mod.fnsems (APCC.t (Γ := Γ) (α := α) (β := β) SpC)) =
@@ -213,7 +213,7 @@ private theorem APCA_initial_st (SpA SpPure : specmap.{g+1} «Σ») :
 set_option maxHeartbeats 1600000
 
 @[rocq_alias APCAC.simF_apc]
-theorem simF_apc
+theorem simF_apc [STATE : stateGS «Σ»]
     (APCInSpA : APCA.sp («Σ» := «Σ») ⊆ sp_a)
     (PureInSpA : sp_pure ⊆ sp_a)
     (PureIsPure :
@@ -244,10 +244,10 @@ theorem simF_apc
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (APCCMod (τ := τ) sp_c md)
       (APCAMod (τ := τ) sp_a sp_pure md)
-      (IstFull md) (fname.funid (fn_name APC.apc.{g})) := by
+      (IstFull md STATE) (fname.funid (fn_name APC.apc.{g})) := by
   letI : concGS «Σ» := crisG_conc (Γ := Γ) (α := α) (β := β) (τ := τ)
   cStartFunSim
-  rename_i STATE WFS WFT arg
+  rename_i WFS WFT arg
   · unfold APCA.apc_body
     cNormS
     iapply wsim_take_src_fspec
@@ -655,24 +655,25 @@ theorem sim
                 (agE.Guarantee P)) = true)) :
     APCC.init_cond («Σ» := «Σ») ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
-        (APCCMod (τ := τ) sp_c md) (APCAMod (τ := τ) sp_a sp_pure md)
-        (IstFull md) := by
+        (APCCMod (τ := τ) sp_c md) (APCAMod (τ := τ) sp_a sp_pure md) := by
   letI : concGS «Σ» := crisG_conc (Γ := Γ) (α := α) (β := β) (τ := τ)
   iintro _
   iapply (ISim_reflR contextuality.open
     (APCC.t (Γ := Γ) (α := α) (β := β) sp_c)
     (APCA.t (Γ := Γ) (α := α) (β := β) sp_pure sp_a) md Ist)
-  · iunfold ISim.init_ist
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       change List.Subperm APCI.scp APCI.scp
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       iunfold Ist
       ipure_intro
       trivial
-  · iunfold ISim.sim_funs
+  · iintro %STATE
+    iunfold ISim.sim_funs
     iintro %WF
     isplitl []
     · ipure_intro
@@ -726,7 +727,7 @@ theorem ctxr
       (APCAMod (τ := τ) sp_a sp_pure md) (APCCMod (τ := τ) sp_c md) := by
   letI : concGS «Σ» := crisG_conc (Γ := Γ) (α := α) (β := β) (τ := τ)
   iapply (main_adequacy (τ := τ) (APCAMod (τ := τ) sp_a sp_pure md)
-    (APCCMod (τ := τ) sp_c md) (IstFull md))
+    (APCCMod (τ := τ) sp_c md))
   iapply (sim (sp_c := sp_c) (sp_a := sp_a) (sp_pure := sp_pure)
     (md := md) APCInSpA PureInSpA PureIsPure)
   iunfold APCC.init_cond

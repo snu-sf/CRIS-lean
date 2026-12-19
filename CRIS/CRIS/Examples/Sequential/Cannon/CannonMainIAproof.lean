@@ -54,18 +54,18 @@ abbrev MainIMod : Mod.t.{g+1} «Σ» :=
 
 set_option linter.unusedTactic false in
 @[rocq_alias CannonMainIA.simF_main]
-theorem simF_main
+theorem simF_main [STATE : stateGS «Σ»]
     (CannonInMain : CannonA.sp («Σ» := «Σ») ⊆ sp) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open (MainAMod (τ := τ) sp) (MainIMod (τ := τ))
-      Ist fname.entry := by
+      (Ist STATE) fname.entry := by
   let ftMainI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
       (msk_scp MainI.scopes msk_true,
         SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β)
           (∅ : specmap.{g+1} «Σ») (none, MainI.main 1))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [MainAMod, MainA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     MainA.smod, MainA.fnsems, sandbox_fnsemmap_lookup,
     cStart_lookup_extTreeMap_map, Iris.Std.lookup_singleton] at Hfs
@@ -205,7 +205,7 @@ theorem simF_main
 theorem sim
     (CannonInMain : CannonA.sp («Σ» := «Σ») ⊆ sp) :
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
-      contextuality.open (MainAMod (τ := τ) sp) (MainIMod (τ := τ)) Ist := by
+      contextuality.open (MainAMod (τ := τ) sp) (MainIMod (τ := τ)) := by
   have Hsrc (fn : fname) :
       fn ∈ FinMapDom.dom (Mod.fnsems (MainAMod (τ := τ) sp)) ↔
         fname.entry = fn := by
@@ -246,6 +246,8 @@ theorem sim
     · rw [Iris.Std.lookup_singleton_ne h]
       simp [h]
   iunfold ISim.t
+  iintro %STATE
+  iexists (Ist STATE)
   isplitl []
   · iunfold ISim.init_ist
     iintro %Hwf
@@ -254,7 +256,7 @@ theorem sim
       simp [MainAMod, MainIMod, MainA.t, MainI.t, SMod.to_mod,
         Mod.scopes, SMod.scopes, MainA.smod, MainI.smod,
         MainA.scopes, MainI.scopes]
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       iunfold Ist
       ipure_intro
       trivial
@@ -285,7 +287,7 @@ theorem ctxr
     ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
       (MainIMod (τ := τ)) (MainAMod (τ := τ) sp) := by
   iapply (main_adequacy (τ := τ) (MainIMod (τ := τ))
-    (MainAMod (τ := τ) sp) Ist)
+    (MainAMod (τ := τ) sp))
   iapply (sim (sp := sp) CannonInMain)
 
 end CannonMainIA

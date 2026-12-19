@@ -1007,7 +1007,7 @@ variable (sp sp_user : specmap.{g+1} «Σ»)
 
 set_option maxHeartbeats 1600000 in
 @[rocq_alias SchIA.simF_inner_spawn]
-theorem simF_inner_spawn
+theorem simF_inner_spawn [STATE : stateGS «Σ»]
     (SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
         sp_user (⊤ : CoPset) ⊆ sp)
     (FunInSp : sp_user ⊆ sp) :
@@ -1015,7 +1015,7 @@ theorem simF_inner_spawn
       contextuality.open
       (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ))
+      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr._spawn.{g})) := by
   let ftSchI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
@@ -1025,7 +1025,7 @@ theorem simF_inner_spawn
           (none, cfunU (E := crisE.{g+1} «Σ») SchHdr._spawn.{g}
             (SchI.inner_spawn («Σ» := «Σ»)))))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     SchA.smod, SchA.fnsems, sandbox_fnsemmap_lookup,
     cStart_lookup_extTreeMap_map, PartialMap.get?] at Hfs
@@ -1395,7 +1395,7 @@ theorem simF_inner_spawn
 
 set_option maxHeartbeats 1600000 in
 @[rocq_alias SchIA.simF_spawn]
-theorem simF_spawn
+theorem simF_spawn [STATE : stateGS «Σ»]
     (SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
         sp_user (⊤ : CoPset) ⊆ sp)
     (FunInSp : sp_user ⊆ sp)
@@ -1404,7 +1404,7 @@ theorem simF_spawn
       contextuality.open
       (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ))
+      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.spawn.{g})) := by
   let ftSchI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
@@ -1414,7 +1414,7 @@ theorem simF_spawn
           (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.spawn.{g}
             (SchI.spawn («Σ» := «Σ»)))))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
   cases Hfs
@@ -1622,7 +1622,7 @@ theorem simF_spawn
               iexact HYIELDnew
 
 @[rocq_alias SchIA.simF_yield]
-theorem simF_yield
+theorem simF_yield [STATE : stateGS «Σ»]
     (SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
         sp_user (⊤ : CoPset) ⊆ sp)
     (FunInSp : sp_user ⊆ sp)
@@ -1631,7 +1631,7 @@ theorem simF_yield
       contextuality.open
       (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ))
+      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.yield.{g})) := by
   let ftSchI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
@@ -1641,7 +1641,7 @@ theorem simF_yield
           (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.yield.{g}
             (SchI.yield (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)))))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
   cases Hfs
@@ -1873,7 +1873,7 @@ theorem simF_yield
 
 set_option maxHeartbeats 1600000 in
 @[rocq_alias SchIA.simF_join]
-theorem simF_join
+theorem simF_join [STATE : stateGS «Σ»]
     (SchInSp : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
         sp_user (⊤ : CoPset) ⊆ sp)
     (FunInSp : sp_user ⊆ sp) :
@@ -1881,7 +1881,7 @@ theorem simF_join
       contextuality.open
       (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
       (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ))
+      (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
       (fname.funid (fn_name SchHdr.join.{g})) := by
   let ftSchI : fbody.{g+1} «Σ» :=
     SB.sandbox_body
@@ -1891,7 +1891,7 @@ theorem simF_join
           (none, cfunU (E := crisE.{g+1} «Σ») SchHdr.join.{g}
             (SchI.join («Σ» := «Σ»)))))
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   simp [SchAMod, SchA.t, SMod.to_mod, Mod.fnsems, SMod.fnsems,
     SchA.smod, SchA.fnsems, PartialMap.get?] at Hfs
   cases Hfs
@@ -2304,11 +2304,12 @@ theorem sim
     SchA.init_cond (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
         (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
-        (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-        (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)) := by
+        (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ)) := by
   iintro INIT
   unfold SchAMod SchIMod
   iunfold ISim.t
+  iintro %STATE
+  iexists (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) STATE)
   isplitl [INIT]
   · iunfold ISim.init_ist
     iintro %Hwf
@@ -2316,7 +2317,7 @@ theorem sim
     · ipure_intro
       simpa [SchA.t, SchI.t, SMod.to_mod, Mod.scopes, SMod.scopes,
         SchA.smod, SchI.smod] using! List.Subperm.refl SchI.scopes
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       isimp only [SchA.t, SchI.t, SMod.to_mod, Mod.scopes, Mod.initial_st, SMod.scopes,
         SchA.smod, SchI.smod, SchA.scopes, SchA.initial_st, SchI.scopes, SchI.initial_st,
         SchA.v_tid, SchA.v_ths, SchI.v_tid, SchI.v_ths] at SRC TGT
@@ -2405,8 +2406,7 @@ theorem ctxr (sp sp_user : specmap.{g+1} «Σ»)
   iintro INIT
   iapply (main_adequacy (τ := τ)
     (SchIMod (Γ := Γ) (α := α) (β := β) (τ := τ))
-    (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp)
-    (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)))
+    (SchAMod (Γ := Γ) (α := α) (β := β) (τ := τ) sp_user sp))
   iapply (sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
     (sp := sp) (sp_user := sp_user) SchInGlobal UserInGlobal ConcInGlobal)
   iexact INIT

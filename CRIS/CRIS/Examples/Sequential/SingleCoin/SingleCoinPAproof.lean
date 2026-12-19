@@ -563,15 +563,15 @@ private theorem MI_lookup_read :
 
 set_option maxHeartbeats 1200000 in
 @[rocq_alias SingleCoinPA.simF_new]
-theorem simF_new :
+theorem simF_new [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (Ist («Σ» := «Σ»))
+      (Ist («Σ» := «Σ») STATE)
       (fname.funid (fn_name SingleCoinHdr.«new».{g})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MA_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) sp] at Hfs
   cases Hfs
@@ -858,15 +858,15 @@ theorem simF_new :
 
 set_option maxHeartbeats 1200000 in
 @[rocq_alias SingleCoinPA.simF_read]
-theorem simF_read :
+theorem simF_read [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (Ist («Σ» := «Σ»))
+      (Ist («Σ» := «Σ») STATE)
       (fname.funid (fn_name SingleCoinHdr.read.{g})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MA_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) sp] at Hfs
   cases Hfs
@@ -1205,10 +1205,11 @@ theorem sim :
     SingleCoinA.init_cond («Σ» := «Σ») ⊢@{iProp «Σ»}
       ISim.t (Γ := Γ) (α := α) (β := β) contextuality.open
         (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
-        (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-        (Ist («Σ» := «Σ»)) := by
+        (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn) := by
   iintro INIT
   iunfold ISim.t
+  iintro %STATE
+  iexists (Ist («Σ» := «Σ») STATE)
   isplitl [INIT]
   · iunfold ISim.init_ist
     iintro %Hwf
@@ -1218,7 +1219,7 @@ theorem sim :
         SMod.to_mod, Mod.scopes, SMod.scopes, Mod.add, SingleCoinA.Mod,
         SingleCoinP.Mod, ProphecyA.Mod, SingleCoinA.scopes,
         SingleCoinP.scopes, ProphecyA.scopes]
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave ⟨%ov, ⟨%Hcoins, ⟨COINS, _⟩⟩⟩ :=
         state_init_tgt_acc _ _ SingleCoinP.v_coins (by
           simp [MI, SingleCoinP.t, ProphecyA.t, SMod.to_mod, Mod.scopes,

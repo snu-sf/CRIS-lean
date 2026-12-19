@@ -103,13 +103,15 @@ variable {τ : TypG.t.{g+1}}
 variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG Γ «Σ» α β τ]
 
+variable [STATE : stateGS «Σ»]
+
 @[rocq_alias add_init_ist]
 theorem add_init_ist
     (Ms Mt Ns Nt : Mod.t.{g} «Σ»)
-    (IstM IstN : stateGS «Σ» → iProp «Σ») :
+    (IstM IstN : iProp «Σ») :
     iprop(ISim.init_ist Ms Mt IstM ∗ ISim.init_ist Ns Nt IstN) ⊢
       ISim.init_ist (Ms ★ Ns) (Mt ★ Nt)
-        (fun STATE => iprop(IstM STATE ∗ IstN STATE)) := by
+        iprop(IstM ∗ IstN) := by
   iintro H
   icases H with ⟨HM, HN⟩
   iunfold ISim.init_ist
@@ -198,7 +200,7 @@ theorem add_init_ist
       rcases SCPN with ⟨lsN, PERMN, SUBN⟩
       exact ⟨lsM ++ lsN, PERMM.append PERMN, SUBM.append SUBN⟩
     exact SRCPERM.subperm_right.mpr (TGTPERM.subperm_left.mpr APP)
-  · iintro %STATE SRC TGT
+  · iintro SRC TGT
     ieval (rewrite [mod_add_scope_set Ms Ns]) in SRC
     ieval (rewrite [mod_add_scope_set Mt Nt]) in TGT
     ihave SRC' := (state_init_src_union SMs SNs
@@ -216,14 +218,14 @@ theorem add_init_ist
     ihave TGTN := (state_init_tgt_ext SNt (Mod.initial_st (Mt ★ Nt))
       (Mod.initial_st Nt) SLICE_TGT_N).mp $$ TGTN
     isplitl [HM SRCM TGTM]
-    · iapply HM $$ %STATE SRCM TGTM
-    · iapply HN $$ %STATE SRCN TGTN
+    · iapply HM $$ SRCM TGTM
+    · iapply HN $$ SRCN TGTN
 
 @[rocq_alias add_sim_funs]
 theorem add_sim_funs
     (ctx : contextuality)
     (Ks Kt : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ»)
+    (Ist : iProp «Σ»)
     (Ms Mt Ns Nt : Mod.t.{g} «Σ») :
     iprop(ISim.sim_funs (Γ := Γ) (α := α) (β := β) ctx Ks Kt Ist Ms Mt ∗
       ISim.sim_funs (Γ := Γ) (α := α) (β := β) ctx Ks Kt Ist Ns Nt) ⊢

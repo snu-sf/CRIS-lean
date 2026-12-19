@@ -358,13 +358,15 @@ variable {τ : TypG.t.{g+1}}
 variable [_S : subHG Γ «Σ»] [_I : invGS Γ «Σ» α]
 variable [crisG Γ «Σ» α β τ]
 
+variable [STATE : stateGS «Σ»]
 /-- Transport open function simulations to larger ambient modules. `DOM`
 ensures that extension does not introduce a new selected source function whose
 previous `sim_fun` obligation was vacuous. -/
+
 @[rocq_alias ISim_sim_funs_extend_ctx]
 theorem ISim_sim_funs_extend_ctx
     (contextual : contextuality) (Ks Kt Cs Ct : Mod.t.{g} «Σ»)
-    (Ist : stateGS «Σ» → iProp «Σ») (Ms Mt : Mod.t.{g} «Σ»)
+    (Ist : iProp «Σ») (Ms Mt : Mod.t.{g} «Σ»)
     (DOM : ∀ fn, fn ∈ FinMapDom.dom (Mod.fnsems Ms) →
       fn ∈ FinMapDom.dom (Mod.fnsems Ks)) :
     ISim.sim_funs (Γ := Γ) (α := α) (β := β)
@@ -389,10 +391,9 @@ theorem ISim_sim_funs_extend_ctx
       exact IN
     iunfold ISim.sim_fun in SIM
     iunfold ISim.sim_fun
-    iintro %STATE %WFS %WFT %fs %LOOK
+    iintro %WFS %WFT %fs %LOOK
     have WFKS : Mod.wf Ks := (Mod.add_wf_inv Ks Cs WFS).1
     have WFKT : Mod.wf Kt := (Mod.add_wf_inv Kt Ct WFT).1
-    ispecialize SIM $$ %STATE
     ispecialize SIM $$ [#]
     · ipure_intro
       exact WFKS
@@ -411,7 +412,7 @@ theorem ISim_sim_funs_extend_ctx
     · ipure_intro
       exact sandbox_fnsemmap_lookup_add_l_extend_ctx Kt Ct WFT LOOKT
     · iapply (isim_fsem_extend_ctx (Γ := Γ) (α := α) (β := β)
-        contextual Ks Kt Cs Ct (Ist STATE) fs ft WFS WFT)
+        contextual Ks Kt Cs Ct Ist fs ft WFS WFT)
       iexact FSIM
 
 end ISIM_EXTEND_CTX

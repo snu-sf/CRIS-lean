@@ -439,28 +439,24 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
         (StackMMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
           (τ := τ) mn sp)
         (StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (τ := τ) mn sp)
-        (Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
           (τ := τ) mn sp) := by
   letI : helpingGS.{g} «Σ» :=
     subHG_helpingGS (Γ := Γ) («Σ» := «Σ»)
       (inferInstance : helpingGS.{g} Γ.toGRA)
   iintro HE
-  ihave INIT : ISim.init_ist
+  ihave INIT : iprop(∀ STATE : stateGS «Σ», ISim.init_ist (STATE := STATE)
       (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
       (CFilter.filter (Helping.exports mn)
           (CRIS.StackI.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)) ★
         HelpingDummy (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (fun STATE : stateGS «Σ» =>
-        IstHelp (IstEq
-          (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-          STATE) ⊤) $$ [HE]
-  · iunfold ISim.init_ist
+      (IstHelp (IstEq (STATE := STATE) (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)) ⊤)) $$ [HE]
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       _cStart_try_mod_tac
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       iunfold IstHelp
       isplitl [HE]
       · iexact HE
@@ -489,9 +485,8 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
     (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp ★
       SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
     (fun STATE : stateGS «Σ» =>
-      IstHelp (IstEq
-        (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-        STATE) ⊤)) $$ INIT
+      IstHelp (IstEq (STATE := STATE) (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)) ⊤)) $$ INIT
+  iintro %STATE
   iunfold ISim.sim_funs
   iintro %WF
   isplitl []
@@ -544,14 +539,12 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
         iapply (new_stack_simF (Γ := Γ) («Σ» := «Σ») (α := α)
           (β := β) (τ := τ) mn sp
           (fun STATE : stateGS «Σ» => iprop(
-            IstHelp (IstEq
-              (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                (τ := τ) mn) STATE) ⊤ ∗
-            IstEq
-              (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+            IstHelp (IstEq (STATE := STATE) (StackHelpM (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+                (τ := τ) mn)) ⊤ ∗
+            IstEq (STATE := STATE) (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
                   (τ := τ) mn sp ★
                 SchI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                  (τ := τ) mn) STATE)))
+                  (τ := τ) mn))))
       · subst fn
         iapply (push_simF (Γ := Γ) («Σ» := «Σ») (α := α)
           (β := β) (τ := τ) mn sp)
@@ -563,7 +556,7 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
       rcases Hhelp with Hhelp | Hrun
       · subst fn
         iunfold ISim.sim_fun
-        iintro %STATE %WFS %WFT %fs %Hfs
+        iintro %WFS %WFT %fs %Hfs
         rw [StackIMCommon.stackM_fl_src_lookup_helping_help
           (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp] at Hfs
         cases Hfs
@@ -594,7 +587,7 @@ theorem sim (mn : String) (sp : specmap.{g+1} «Σ») :
           exact x.down.down.elim
       · subst fn
         iunfold ISim.sim_fun
-        iintro %STATE %WFS %WFT %fs %Hfs
+        iintro %WFS %WFT %fs %Hfs
         rw [StackIMCommon.stackM_fl_src_lookup_helping_run
           (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn sp] at Hfs
         cases Hfs
@@ -1061,8 +1054,6 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
       (StackIM.StackIMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) mn sp)
       (StackIM.StackMMod (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) mn sp)
-      (StackIM.Ist (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) mn sp))
     iapply (StackIM.sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) mn sp)
@@ -1103,10 +1094,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
         HelpingOff.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn
           (CRIS.StackM.jobCode (Γ := Γ) («Σ» := «Σ»))) ★ C)
       (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) ★ C)
-      (fun STATE : stateGS «Σ» => iprop(
-        state_init_tgt ({mn} : GSet String) (∅ : initMap.{g+1}) STATE ∗
-        IstEq C STATE)))
+        (τ := τ) ★ C))
     iapply (ISim_reflR contextuality.open
       (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ))
@@ -1116,12 +1104,13 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
           (CRIS.StackM.jobCode (Γ := Γ) («Σ» := «Σ»))) C
       (fun STATE : stateGS «Σ» =>
         state_init_tgt ({mn} : GSet String) (∅ : initMap.{g+1}) STATE))
-    · iunfold ISim.init_ist
+    · iintro %STATE
+      iunfold ISim.init_ist
       iintro %WF
       isplitl []
       · ipure_intro
         exact List.nil_subperm
-      · iintro %STATE SRC TGT
+      · iintro SRC TGT
         have Hscopes :
             (LawfulSet.ofList (Mod.scopes
               (CRIS.StackM.t (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
@@ -1146,7 +1135,8 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
           rfl
         ieval (rewrite [Hscopes, Hinit]) in TGT
         iexact TGT
-    · iunfold ISim.sim_funs
+    · iintro %STATE
+      iunfold ISim.sim_funs
       iintro %WF
       isplitl []
       · ipure_intro
@@ -1177,7 +1167,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
         rcases Hfn with Hnew | Hpush | Hpop
         · subst fn
           iunfold ISim.sim_fun
-          iintro %STATE %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.new_stack.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1238,7 +1228,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
           · _cStart_fun_body
             rename_i arg
             irename: (iprop(state_init_tgt ({mn} : GSet String)
-              (∅ : initMap.{g+1}) STATE ∗ IstEq C STATE)) => IST
+              (∅ : initMap.{g+1}) STATE ∗ IstEq (STATE := STATE) C)) => IST
             try unfold stackA_new_stack_body
             try unfold StackIMCommon.stackM_new_stack_body
             try unfold stackA_new_stack_fnsem
@@ -1304,7 +1294,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                   · iexact IST
         · subst fn
           iunfold ISim.sim_fun
-          iintro %STATE %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.push.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1357,7 +1347,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
           · _cStart_fun_body
             rename_i arg
             irename: (iprop(state_init_tgt ({mn} : GSet String)
-              (∅ : initMap.{g+1}) STATE ∗ IstEq C STATE)) => IST
+              (∅ : initMap.{g+1}) STATE ∗ IstEq (STATE := STATE) C)) => IST
             try unfold stackA_push_body
             try unfold StackIMCommon.stackM_push_body
             try unfold stackA_push_fnsem
@@ -1555,7 +1545,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
                           · iexact IST
         · subst fn
           iunfold ISim.sim_fun
-          iintro %STATE %WFS %WFT %fs %Hfs
+          iintro %WFS %WFT %fs %Hfs
           have HsrcDom : fname.funid (fn_name StackHdr.pop.{g+1}) ∈
               FinMapDom.dom (Mod.fnsems
                 (CRIS.StackA.t (Γ := Γ) («Σ» := «Σ») (α := α)
@@ -1608,7 +1598,7 @@ theorem ctxr (sp : specmap.{g+1} «Σ») :
           · _cStart_fun_body
             rename_i arg
             irename: (iprop(state_init_tgt ({mn} : GSet String)
-              (∅ : initMap.{g+1}) STATE ∗ IstEq C STATE)) => IST
+              (∅ : initMap.{g+1}) STATE ∗ IstEq (STATE := STATE) C)) => IST
             try unfold stackA_pop_body
             try unfold StackIMCommon.stackM_pop_body
             try unfold stackA_pop_fnsem

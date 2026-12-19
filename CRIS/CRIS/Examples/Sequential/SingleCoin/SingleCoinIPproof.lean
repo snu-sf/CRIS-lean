@@ -199,7 +199,7 @@ def Ist (STATE : stateGS «Σ») : iProp «Σ» :=
 @[instance_reducible, rocq_alias SingleCoinIP.IstFull]
 def IstFull (STATE : stateGS «Σ») : iProp «Σ» :=
   iprop(Ist («Σ» := «Σ») STATE ∗
-    IstEq (ProphecyI.t (Γ := Γ) (α := α) (β := β) mn) STATE)
+    IstEq (STATE := STATE) (ProphecyI.t (Γ := Γ) (α := α) (β := β) mn))
 
 private theorem smod_sandbox_lookup_of_fnsems
     (sp : specmap.{g+1} «Σ») (sm : SMod.t.{g+1} «Σ») {fno : fname}
@@ -438,15 +438,15 @@ private theorem MI_lookup_read :
   rfl
 
 @[rocq_alias SingleCoinIP.simF_new]
-theorem simF_new :
+theorem simF_new [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
+      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn STATE)
       (fname.funid (fn_name SingleCoinHdr.«new».{g})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MA_lookup_new (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) mn] at Hfs
   cases Hfs
@@ -565,15 +565,15 @@ theorem simF_new :
                   · iexact EQ
 
 @[rocq_alias SingleCoinIP.simF_read]
-theorem simF_read :
+theorem simF_read [STATE : stateGS «Σ»] :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
+      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn STATE)
       (fname.funid (fn_name SingleCoinHdr.read.{g})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MA_lookup_read (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
     (τ := τ) mn] at Hfs
   cases Hfs
@@ -739,21 +739,21 @@ theorem sim :
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
       contextuality.open
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn)
-      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn) := by
+      (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) mn) := by
   iapply (ISim_reflR contextuality.open
     (SingleCoinP.t (Γ := Γ) (α := α) (β := β) (τ := τ) mn)
     (CFilter.filter (Prophecy.exports mn)
       (SingleCoinI.t (Γ := Γ) (α := α) (β := β) (τ := τ)))
     (ProphecyI.t (Γ := Γ) (α := α) (β := β) mn)
     (Ist («Σ» := «Σ»)))
-  · iunfold ISim.init_ist
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       change List.Subperm SingleCoinP.scopes SingleCoinI.scopes
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ihave ⟨%ovs, ⟨%Hsrc, ⟨COINSS, _⟩⟩⟩ :=
         state_init_src_acc _ _ SingleCoinP.v_coins (by
           simp [SingleCoinP.t, SMod.to_mod, Mod.scopes, SMod.scopes,
@@ -776,7 +776,8 @@ theorem sim :
       iunfold Ist
       iexists ([] : List (Option SingleCoinBool.{g+1}))
       iframe
-  · iunfold ISim.sim_funs
+  · iintro %STATE
+    iunfold ISim.sim_funs
     iintro %WF
     isplitl []
     · ipure_intro

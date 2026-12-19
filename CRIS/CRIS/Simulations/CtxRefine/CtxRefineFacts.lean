@@ -146,10 +146,9 @@ include τ _crisG in
 theorem elim_module (M : Mod.t.{g} «Σ») :
     ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
       M (⌽ : Mod.t.{g} «Σ») := by
-  iapply (main_adequacy (τ := τ) M (⌽ : Mod.t.{g} «Σ»)
-    (fun _ => (emp : iProp «Σ»)))
+  iapply (main_adequacy (τ := τ) M (⌽ : Mod.t.{g} «Σ»))
   istop
-  cStartModSim
+  cStartModSim (fun _ => (emp : iProp «Σ»))
   all_goals
     first
     | iemp_intro

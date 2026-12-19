@@ -1011,9 +1011,9 @@ set_option maxHeartbeats 1200000 in
 theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
     (bl : GSet String) (m : Mod.t.{g} «Σ») :
-    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter bl m) m (IstEq m) := by
-  cStartModSim
-  · rename_i _ _ _ STATE
+    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter bl m) m := by
+  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
+  · rename_i STATE _
     irename: state_init_src _ _ STATE => SRC
     irename: state_init_tgt _ _ STATE => TGT
     ihave EQ := (state_eq_init_same (STATE := STATE)
@@ -1047,8 +1047,8 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
         change (Mod.fnsems m)[fn]?.isSome = true
         simp [h]
   · iunfold ISim.sim_fun
-    rename_i _ _ Hwf fn Hfn
-    iintro %STATE %WFS %WFT %fs %Hfs
+    rename_i STATE Hwf fn Hfn
+    iintro %WFS %WFT %fs %Hfs
     rw [sandbox_fnsemmap_lookup] at Hfs
     unfold filter Mod.fnsems at Hfs
     simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
@@ -1090,13 +1090,13 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                   (Γ := Γ) (α := α) (β := β)
                 (fl_s := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
                 (fl_t := sandbox_fnsemmap (Mod.fnsems m))
-                (Ist := IstEq m STATE) (Ep := (∅, ∅))
+                (Ist := IstEq (STATE := STATE) m) (Ep := (∅, ∅))
                 (g := (ibot («Σ» := «Σ»)))
                 (A := FilterIntroState «Σ»)
-                (P := fun _ => IstEq m STATE)
+                (P := fun _ => IstEq (STATE := STATE) m)
                 (RsA := fun _ => Any.t.{g})
                 (RtA := fun _ => Any.t.{g})
-                (RRA := fun _ => ist_with_eq (IstEq m STATE))
+                (RRA := fun _ => ist_with_eq (IstEq (STATE := STATE) m))
                 (psA := fun a => a.ps) (ptA := fun a => a.pt)
                 (srcA := fun a => SB.sandbox (msk_filter_out bl msk) a.itr)
                 (tgtA := fun a => SB.sandbox msk a.itr)
@@ -1742,9 +1742,9 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
     (bl : GSet String) (m : Mod.t.{g} «Σ»)
     (SUB : get_fids (Iris.Std.FiniteMap.dom_set (Mod.fnsems m) : GSet fname) ## bl) :
-    ⊢@{iProp «Σ»} ISim.t contextuality.closed m (filter bl m) (IstEq m) := by
-  cStartModSim
-  · rename_i _ _ _ STATE
+    ⊢@{iProp «Σ»} ISim.t contextuality.closed m (filter bl m) := by
+  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
+  · rename_i STATE _
     irename: state_init_src _ _ STATE => SRC
     irename: state_init_tgt _ _ STATE => TGT
     ihave EQ := (state_eq_init_same (STATE := STATE)
@@ -1776,8 +1776,8 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     | none => simp [h] at Hfn
     | some opt => simp [h]
   · iunfold ISim.sim_fun
-    rename_i _ _ Hwf fn Hfn
-    iintro %STATE %WFS %WFT %fs %Hfs
+    rename_i STATE Hwf fn Hfn
+    iintro %WFS %WFT %fs %Hfs
     rw [sandbox_fnsemmap_lookup] at Hfs
     simp at Hfs
     rcases Hfs with ⟨msk, bd, hlookup, Hbody⟩
@@ -1807,13 +1807,13 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
               (ctx := contextuality.closed)
               (fl_src := sandbox_fnsemmap (Mod.fnsems m))
               (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
-              (Ist := IstEq m STATE)
+              (Ist := IstEq (STATE := STATE) m)
               (grel := (ibot («Σ» := «Σ»)))
               (A := FilterIntroState «Σ»)
-              (P := fun _ => iprop(IstEq m STATE ∗ winv (∅, ∅)))
+              (P := fun _ => iprop(IstEq (STATE := STATE) m ∗ winv (∅, ∅)))
               (RsA := fun _ => Any.t.{g})
               (RtA := fun _ => Any.t.{g})
-              (RRA := fun _ => ist_with_eq (IstEq m STATE))
+              (RRA := fun _ => ist_with_eq (IstEq (STATE := STATE) m))
               (psA := fun a => a.ps) (ptA := fun a => a.pt)
               (srcA := fun a => SB.sandbox msk a.itr)
               (tgtA := fun a => SB.sandbox (msk_filter_out bl msk) a.itr)
@@ -1953,10 +1953,10 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     (ctx := contextuality.closed)
                                     (fl_src := sandbox_fnsemmap (Mod.fnsems m))
                                     (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
-                                    (Ist := IstEq m STATE)
+                                    (Ist := IstEq (STATE := STATE) m)
                                     (grel := g0)
                                     (RR := ist_with_eq
-                                      (IstEq m STATE))
+                                      (IstEq (STATE := STATE) m))
                                     (ps := ps) (pt := pt)
                                     (k_src := fun ret : Any.t.{g} =>
                                       SB.sandbox msk (ktr_call ret))
@@ -2044,10 +2044,10 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                                     (ctx := contextuality.closed)
                                     (fl_src := sandbox_fnsemmap (Mod.fnsems m))
                                     (fl_tgt := sandbox_fnsemmap (Mod.fnsems (filter bl m)))
-                                    (Ist := IstEq m STATE)
+                                    (Ist := IstEq (STATE := STATE) m)
                                     (grel := g0)
                                     (RR := ist_with_eq
-                                      (IstEq m STATE))
+                                      (IstEq (STATE := STATE) m))
                                     (ps := ps) (pt := pt)
                                     (k_src := fun tid : EventNat.{g} =>
                                       SB.sandbox msk
@@ -2422,7 +2422,7 @@ theorem intro_filter {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     ⊢@{iProp «Σ»} ctx_refines (Γ := Γ) (α := α) (β := β)
       m (filter fns m) := by
   iapply (main_adequacy (Γ := Γ) (α := α) (β := β) (τ := τ)
-    m (filter fns m) (IstEq m))
+    m (filter fns m))
   iapply (sim_filter_intro (Γ := Γ) (α := α) (β := β) fns m)
 
 @[rocq_alias CFilter.elim_filter]
@@ -2435,7 +2435,7 @@ theorem elim_filter {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
     ⊢@{iProp «Σ»} refines (Γ := Γ) (α := α) (β := β)
       (filter bl m) m := by
   iapply (ISim_closed_adequacy (Γ := Γ) (α := α) (β := β) (τ := τ)
-    (filter bl m) m (IstEq m))
+    (filter bl m) m)
   iapply (sim_filter_elim (Γ := Γ) (α := α) (β := β) bl m SUB)
 
 private theorem compile_none_eq_triggerUB

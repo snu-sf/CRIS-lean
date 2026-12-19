@@ -51,8 +51,7 @@ abbrev MemA (sp_m : specmap.{g+1} «Σ») : Mod.t.{g+1} «Σ» := by
 
 @[rocq_alias IncrIA.IstFull]
 def IstFull (sp_m : specmap.{g+1} «Σ») (STATE : stateGS «Σ») : iProp «Σ» :=
-  iprop(True ∗ IstEq
-    (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m) STATE)
+  iprop(True ∗ IstEq (STATE := STATE) (MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m))
 
 @[rocq_alias IncrIA.MA]
 abbrev MA (sp_m : specmap.{g+1} «Σ») : Mod.t.{g+1} «Σ» :=
@@ -365,16 +364,16 @@ private theorem MI_sandbox_lookup_incr (sp_m : specmap.{g+1} «Σ») :
     (α := α) (β := β) (τ := τ) sp_m]
   rfl
 @[rocq_alias IncrIA.incr_simF]
-theorem incr_simF (sp_m : specmap.{g+1} «Σ») :
+theorem incr_simF [STATE : stateGS «Σ»] (sp_m : specmap.{g+1} «Σ») :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (ctx := contextuality.open)
       (Ks := MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m)
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp_m)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) sp_m)
+        (τ := τ) sp_m STATE)
       (fname.funid (fn_name IncrHdr.incr.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   rw [MA_sandbox_lookup_incr (Γ := Γ) («Σ» := «Σ») (α := α)
     (β := β) (τ := τ) sp_m] at Hfs
   cases Hfs

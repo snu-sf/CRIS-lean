@@ -74,10 +74,8 @@ abbrev ClientI : Mod.t.{g+1} «Σ» :=
 @[rocq_alias ClientIA.IstFull]
 def IstFull (N : Namespace) (sp : specmap.{g+1} «Σ»)
     (STATE : stateGS «Σ») : iProp «Σ» :=
-  iprop(True ∗ IstEq
-    (IncrA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) ★
-      MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
-    STATE)
+  iprop(True ∗ IstEq (STATE := STATE) (IncrA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) ★
+      MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp))
 
 @[rocq_alias ClientIA.MA]
 abbrev MA (N : Namespace) (sp : specmap.{g+1} «Σ») : Mod.t.{g+1} «Σ» :=
@@ -1243,7 +1241,7 @@ private theorem counter_incr_atomic_update
       iexact INV
 
 @[rocq_alias ClientIA.incr_simF]
-theorem incr_simF (N : Namespace)
+theorem incr_simF [STATE : stateGS «Σ»] (N : Namespace)
     (sp_user sp : specmap.{g+1} «Σ»)
     (Hsch : SchA.sp (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) sp_user (↑N : CoPset) ⊆ sp) :
@@ -1254,10 +1252,10 @@ theorem incr_simF (N : Namespace)
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) N sp)
+        (τ := τ) N sp STATE)
       (fname.funid (fn_name ClientHdr.thread.{g+1})) := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hright := lookup_fnsems_None
     (m1 := IncrA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ))
@@ -1608,7 +1606,7 @@ theorem incr_simF (N : Namespace)
                       iexact INVp
 
 @[rocq_alias ClientIA.main_simF]
-theorem main_simF (N : Namespace)
+theorem main_simF [STATE : stateGS «Σ»] (N : Namespace)
     (sp_user sp : specmap.{g+1} «Σ»)
     (Hclient : CRIS.ClientA.sp (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N ⊆ sp_user)
@@ -1621,10 +1619,10 @@ theorem main_simF (N : Namespace)
       (Kt := MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
       (Ist := IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) N sp)
+        (τ := τ) N sp STATE)
       fname.entry := by
   iunfold ISim.sim_fun
-  iintro %STATE %WFS %WFT %fs %Hfs
+  iintro %WFS %WFT %fs %Hfs
   have Hright := lookup_fnsems_None
     (m1 := IncrA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ))
@@ -3511,9 +3509,7 @@ theorem sim (N : Namespace)
       (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) N sp)
       (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) sp)
-      (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (τ := τ) N sp) := by
+        (τ := τ) sp) := by
   iapply (ISim_reflR contextuality.open
     (ClientA (Γ := Γ) («Σ» := «Σ») (α := α)
       (β := β) (τ := τ) N sp)
@@ -3524,16 +3520,18 @@ theorem sim (N : Namespace)
       MemA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
         (τ := τ) sp)
     (fun _ : stateGS «Σ» => iprop(True)))
-  · iunfold ISim.init_ist
+  · iintro %STATE
+    iunfold ISim.init_ist
     iintro %WF
     isplitl []
     · ipure_intro
       change List.Subperm CRIS.ClientA.scopes CRIS.ClientI.scopes
       exact List.Subperm.refl _
-    · iintro %STATE SRC TGT
+    · iintro SRC TGT
       ipure_intro
       trivial
-  · iunfold ISim.sim_funs
+  · iintro %STATE
+    iunfold ISim.sim_funs
     iintro %WF
     isplitl []
     · ipure_intro
@@ -3570,8 +3568,6 @@ theorem ctxr (N : Namespace) (sp_user sp : specmap.{g+1} «Σ»)
   iapply (main_adequacy (τ := τ)
     (MI (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ) sp)
     (MA (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-      (τ := τ) N sp)
-    (IstFull (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
       (τ := τ) N sp))
   iapply (sim (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) (τ := τ)
     N sp_user sp Hclient Hsch)
