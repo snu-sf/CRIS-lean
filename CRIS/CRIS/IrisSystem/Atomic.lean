@@ -6,9 +6,11 @@ module
 
 public import CRIS.Common.ConcRA
 public import CRIS.Lib.Any
+public import CRIS.IrisCompat.Std.NamespaceSolver
 public import Iris.BI.Lib.Fixpoint
 public import Iris.ProofMode
 public import Iris.Std.CoPset
+public meta import Iris.ProofMode
 meta import Iris.Std.RocqPorting
 
 @[expose] public section
@@ -24,7 +26,22 @@ Ports `theories/iris_system/atomic.v`.
 The CRIS atomic update is source/target split and uses CRIS's stratified
 fancy update `=|n,Ew|={Eo,Ei}=>` together with the CRIS `own_bupd`
 modality.  This file follows the Coq declaration order: accessor, recursive
-atomic update, AU/AACC notation, and the non-Ltac proof-mode support lemmas.
+atomic update, AU/AACC notation, and proof-mode support.
+
+Rocq to Lean tactic mapping
+
+* `iAuIntro` → `iAuIntro`, `envs_entails (Envs Γp Γs _)` → `IrisGoal`.
+* `env_to_prop Γs`, `pm_reflexivity` → `Hyps.splitIntuitionisticSpatial`
+  constructs the spatial proposition and proves the split.
+* `notypeclasses refine (tac_aupd_intro ...)` → apply `tac_aupd_intro` via
+  `mkAppN`, retaining the goal's instances and `addBIGoal` context.
+* `iAaccIntro pat with sel` → `iAaccIntro pat with [sel]`.
+* `iStartProof` → `startProofMode`, `lazymatch goal` → `let_expr`.
+* `iApply (@aacc_intro ...)` → `iapply aacc_intro`.
+* `first try solve_ndisj` → `evalTacticAt (try solve_ndisj) mask`.
+* `iIntros pat; iFrame sel` → `iintro pat` followed by `iframe sel`.
+  The default `_ _ !>` becomes `%_ _ !>` to introduce a pure witness.
+  Empty selection skips framing because bare Lean `iframe` frames everything.
 -/
 
 set_option linter.unusedVariables false
@@ -470,6 +487,7 @@ instance elim_mod_aupd (n : Nat) (φ : Prop) (Ew Eo Ei E : CoPset)
       iexact HB
     · iexact Hcont
 
+@[rocq_alias cris.aupd_intro]
 theorem aupd_intro (n : Nat) (P P2 : iProp «Σ»)
     (αP_s : X_pub_s → iProp «Σ») (αP_t : X_pub_t → iProp «Σ»)
     (αQ_t : X_pub_t → Any.t.{g+1} → iProp «Σ»)
@@ -743,9 +761,136 @@ instance elim_acc_aacc {X : Type _} (n : Nat) (Ew E1 E2 Ei : CoPset)
       · dsimp [Inner]
         iunfold atomicAcc
         iexact Hinner
-#rocq_ignore tac_aupd_intro "Deferred: Coq envs_entails tactic lemma; Lean proof mode uses Hyps/Entails instead of Envs."
-#rocq_ignore iAuIntro "Deferred: Coq Ltac tactic."
-#rocq_ignore iAaccIntro "Deferred: Coq Ltac tactic."
+
+/-! ## Target-only accessors
+
+The retry resource `B` comes from the original atomic update's coiteration.
+On abort we restore both `Ist` and `B`. -/
+
+section Simple
+
+variable {X : Type (g+2)}
+
+@[rocq_alias cris.atomic_acc_simple]
+def atomicAccSimple (n : Nat) (Ew Eo Ei : CoPset) (Ist : iProp «Σ»)
+    (P : X → iProp «Σ») (B : iProp «Σ»)
+    (Q K : X → Any.t.{g+1} → iProp «Σ») : iProp «Σ» :=
+  iprop(=|n,Ew|={Eo,Ei}=>
+    (Ist o==∗ ∃ x, P x ∗
+      ((P x =|n,Ew|={Ei,Eo}=∗ Ist ∗ B) ∧
+       (∀ ret, Q x ret o==∗ =|n,Ew|={Ei,Eo}=> K x ret))))
+
+@[rocq_alias cris.atomic_acc_equiv_simple]
+theorem atomic_acc_equiv_simple (n : Nat) (Ew Eo Ei : CoPset) (Ist : iProp «Σ»)
+    (P : X → iProp «Σ») (B : iProp «Σ»)
+    (Q K : X → Any.t.{g+1} → iProp «Σ») :
+    atomicAcc (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+      n Ew Eo Ei (fun _ : PUnit => Ist) P B Q (fun _ _ => iprop(emp))
+      (fun _ x _ ret => K x ret) ⊣⊢
+    atomicAccSimple (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+      n Ew Eo Ei Ist P B Q K := by
+  have heq {A B : iProp «Σ»} (h : A ⊣⊢ B) : A = B :=
+    UPred.entails_antisymm h.mp h.mpr
+  have Hret (R : iProp «Σ») : iprop(∃ _ : Any.t.{g+1}, emp ∗ R) = R := by
+    apply heq
+    exact ⟨BI.exists_elim fun _ => BI.emp_sep.mp,
+      BI.emp_sep.mpr.trans (BI.exists_intro
+        (Ψ := fun _ : Any.t.{g+1} => iprop(emp ∗ R)) (Any.upcast PUnit.unit))⟩
+  have Hunit (R : iProp «Σ») : iprop(∀ _ : PUnit.{g+3}, R) = R := by
+    apply heq
+    exact ⟨BI.forall_elim PUnit.unit, BI.forall_intro fun _ => .rfl⟩
+  simp only [atomicAcc, atomicAccSimple, Hunit, Hret, BIBase.BiEntails.refl]
+
+syntax:20 "AACC" "<{" term "," "∃∃" ident "," term "," "ABORT" term "}>" "@"
+  term "," term "," term "," term "<{" "∀∀" ident "," term "," "COMM" term "}>" : term
+
+macro_rules
+  | `(AACC <{ $Ist:term, ∃∃ $x:ident, $P:term, ABORT $B:term }> @
+        $n:term, $Ew:term, $Eo:term, $Ei:term
+        <{ ∀∀ $ret:ident, $Q:term, COMM $K:term }>) =>
+      -- As in the CRIS fancy-update notation, the interpreter parameters
+      -- cannot be inferred from the iProp result alone.
+      let gammaId := Lean.mkIdent (Lean.Name.mkSimple "Γ")
+      let sigmaId := Lean.mkIdent (Lean.Name.mkSimple "Σ")
+      let alphaId := Lean.mkIdent (Lean.Name.mkSimple "α")
+      let betaId := Lean.mkIdent (Lean.Name.mkSimple "β")
+      `(atomicAccSimple (Γ := $gammaId) («Σ» := $sigmaId) (α := $alphaId) (β := $betaId)
+        $n $Ew $Eo $Ei iprop($Ist) (fun $x:ident => iprop($P))
+        iprop($B) (fun $x:ident $ret:ident => iprop($Q))
+        (fun $x:ident $ret:ident => iprop($K)))
+
+end Simple
+
+/-! ## Proof mode -/
+
+/-- The `!>` in `iAaccIntro` uses CRIS's own update modality. -/
+instance from_modal_own_bupd (P : iProp «Σ») :
+    FromModal io modality_id True (own_bupd P) (own_bupd P) P where
+  from_modal := by
+    simp [modality_id]
+    exact own_bupd_intro P
+
+/-- Split the environment, keeping exactly its spatial hypotheses for retries. -/
+@[rocq_alias cris.tac_aupd_intro]
+theorem tac_aupd_intro (n : Nat) (Ew Eo Ei : CoPset)
+    (αP_s : X_pub_s → iProp «Σ») (αP_t : X_pub_t → iProp «Σ»)
+    (αQ_t : X_pub_t → Any.t.{g+1} → iProp «Σ»)
+    (αQ_s : X_pub_s → Any.t.{g+1} → iProp «Σ»)
+    (Q : X_pub_s → X_pub_t → Any.t.{g+1} → Any.t.{g+1} → iProp «Σ»)
+    {e eI eS : iProp «Σ»} (hsplit : e ⊣⊢ eI ∗ eS) (hI : eI ⊢ □ eI)
+    (H : e ⊢ atomicAcc (Γ := Γ) (α := α) (β := β)
+      n Ew Eo Ei αP_s αP_t eS αQ_t αQ_s Q) :
+    e ⊢ atomicUpdate (Γ := Γ) (α := α) (β := β)
+      n Ew Eo Ei αP_s αP_t αQ_t αQ_s Q := by
+  have h : e ⊣⊢ <pers> eI ∧ eS := calc
+    _ ⊣⊢ eI ∗ eS        := hsplit
+    _ ⊣⊢ □ eI ∗ eS      := BI.sep_congr_left ⟨hI, BI.intuitionistically_elim⟩
+    _ ⊣⊢ <pers> eI ∧ eS := BI.persistently_and_intuitionistically_sep_left.symm
+  exact h.mp.trans <| aupd_intro (Γ := Γ) (α := α) (β := β)
+    n _ eS αP_s αP_t αQ_t αQ_s Ew Eo Ei Q (h.mpr.trans H)
+
+public meta section
+open Lean Lean.Meta Lean.Elab Lean.Elab.Tactic
+
+/-- Introduce an atomic update with its spatial context as the abort condition. -/
+elab "iAuIntro" : tactic => do
+  ProofModeM.runTactic `iAuIntro fun mvar { e, hyps, goal, .. } => do
+    let goal := (← instantiateMVars goal).consumeMData
+    -- Coq: | |- envs_entails (Envs ?Γp ?Γs _) (atomic_update ... ?Q) =>
+    let_expr atomicUpdate Γ «Σ» α β hs hi Xs Xt n Ew Eo Ei Ps Pt Qt Qs Q := goal
+      | throwIPMError "goal is not an atomic update"
+    let ⟨eI, eS, pfSplit, pfInt⟩ := hyps.splitIntuitionisticSpatial
+    let us := goal.getAppFn.constLevels!
+    let acc := mkAppN (mkConst ``atomicAcc us)
+      #[Γ, «Σ», α, β, hs, hi, Xs, Xt, n, Ew, Eo, Ei, Ps, Pt, eS, Qt, Qs, Q]
+    let h ← addBIGoal hyps acc
+    mvar.assign <| mkAppN (mkConst ``tac_aupd_intro us)
+      (goal.getAppArgs ++ (#[e, eI, eS, pfSplit, pfInt, h] : Array Expr))
+
+/-- Apply the accessor rule, introduce the source state and frame the selection. -/
+elab "iAaccIntro " pats:(colGt ppSpace introPat)+ " with " "[" sels:selPat* "]" : tactic => do
+  focus do
+    let (g, ig) ← startProofMode (← getMainGoal)
+    replaceMainGoal [g]
+    -- Coq: | |- envs_entails _ (@atomic_acc ... ?Q) =>
+    -- The lazymatch commits here: an introduction or framing failure propagates.
+    let_expr atomicAcc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := (← instantiateMVars ig.goal).consumeMData
+      -- Coq: | _ => fail "iAAccIntro: Goal is not an atomic accessor"
+      | throwError "iAAccIntro: Goal is not an atomic accessor"
+    evalTactic (← `(tactic| iapply aacc_intro))
+    let [mask, body] ← getUnsolvedGoals
+      | throwError "iAaccIntro: unexpected subgoals of aacc_intro"
+    let rest ← evalTacticAt (← `(tactic| try solve_ndisj)) mask
+    setGoals [body]
+    evalTactic (← `(tactic| iintro $pats:introPat*))
+    unless sels.isEmpty do
+      evalTactic (← `(tactic| iframe $sels:selPat*))
+    setGoals (rest ++ (← getUnsolvedGoals))
+
+macro "iAaccIntro" " with " "[" sels:selPat* "]" : tactic =>
+  `(tactic| iAaccIntro %_ _ !> with [$sels:selPat*])
+
+end
 
 /-! ## Notation: atomic updates -/
 
@@ -1089,7 +1234,7 @@ macro_rules
         (fun _ _ => iprop(emp))
         (fun _ _ _ _ => iprop($Q)))
 
-attribute [irreducible] atomicAcc atomicUpdate
+attribute [irreducible] atomicAcc atomicUpdate atomicAccSimple
 
 end
 

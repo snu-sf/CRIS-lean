@@ -1572,16 +1572,6 @@ theorem atomic_N_sem.{rs, rt}
           · ihave Hsim := Hpost $$ IST1
             iexact Hsim
 
-private theorem inv_elim_no_close [BI PROP] {X : Type} {p : Bool}
-    (Pinv : PROP) {Pin : PROP} {Pout : X → PROP} {Q : PROP} {Q' : X → PROP}
-    {φ : Prop} [h : ElimInv φ X Pinv Pin Pout false none Q Q'] (hφ : φ)
-    {e : PROP} (hin : (emp : PROP) ⊢ Pin) (hbody : ∀ x, e ∗ Pout x ⊢ Q' x) :
-    e ∗ □?p Pinv ⊢ Q := by
-  refine .trans (sep_mono_right intuitionisticallyIf_elim) ?_
-  refine .trans sep_comm.mp <| .trans (sep_mono_right ?_) (h.elim_inv hφ)
-  refine .trans emp_sep.mpr <| sep_mono hin <| forall_intro fun x => wand_intro ?_
-  exact .trans (sep_mono_right sep_emp.mp) (hbody x)
-
 @[rocq_alias atomic_N_inv_sem]
 theorem atomic_N_inv_sem.{rs, rt}
     [hstate : stateGS «Σ»]
@@ -1641,173 +1631,6 @@ theorem atomic_N_inv_sem.{rs, rt}
               (fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x)))) >>= ktr_t)) := by
   iintro H
   icases H with ⟨#Hinv, IST, %x_t, HP, Hcont⟩
-  let P2 : iProp «Σ» := iprop(αP x_t ∗
-    (∀ ret,
-      αQ x_t -∗
-      Ist -∗
-      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-        ((↑N_s : CoPset) \ (↑N : CoPset),
-          (↑N_s : CoPset) \ (↑N : CoPset))
-        g R_s R_t RR true true
-        (SB.sandbox msk_s
-          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-            (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-              (α := α) (β := β) (some N_s))) >>= ktr_s)
-        (ktr_t (ret, x_t))))
-  have hAAcc :
-      iprop(inv «Σ» α (Γ := Γ) (n := n) N_inv I ∧ P2) ⊢
-      atomicAcc (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (n + 1) ((↑N_s : CoPset) \ (↑N : CoPset))
-        ((↑N_s : CoPset) \ (↑N : CoPset)) ∅
-        (fun _ : EventUnit.{u+1} => iprop(emp))
-        (fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
-        P2
-        (fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
-        (fun _ _ => iprop(emp))
-        (fun _ x_t _ ret => iprop(
-          Ist -∗
-          wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-            ((↑N_s : CoPset) \ (↑N : CoPset),
-              (↑N_s : CoPset) \ (↑N : CoPset))
-            g R_s R_t RR true true
-            (SB.sandbox msk_s
-              (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-                (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                  (α := α) (β := β) (some N_s))) >>= ktr_s)
-            (ktr_t (ret, x_t)))) := by
-    iintro H
-    icases H with ⟨#Hinv, HP2⟩
-    iapply (inv_elim_no_close
-              (PROP := iProp «Σ») (X := Unit) (p := false)
-      (Pinv := inv «Σ» α (Γ := Γ) (n := n) N_inv I)
-      (Pout := fun _ : Unit => (GTermSem.t (β := β) n I : iProp «Σ»))
-      (e := P2)
-      (Q := atomicAcc (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-        (n + 1) ((↑N_s : CoPset) \ (↑N : CoPset))
-        ((↑N_s : CoPset) \ (↑N : CoPset)) ∅
-        (fun _ : EventUnit.{u+1} => iprop(emp))
-        (fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
-        P2
-        (fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
-        (fun _ _ => iprop(emp))
-        (fun _ x_t _ ret => iprop(
-          Ist -∗
-          wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-            ((↑N_s : CoPset) \ (↑N : CoPset),
-              (↑N_s : CoPset) \ (↑N : CoPset))
-            g R_s R_t RR true true
-            (SB.sandbox msk_s
-              (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-                (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                  (α := α) (β := β) (some N_s))) >>= ktr_s)
-            (ktr_t (ret, x_t)))))
-      (Q' := fun _ : Unit =>
-        atomicAcc (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (n + 1) ((↑N_s : CoPset) \ (↑N : CoPset))
-          (((↑N_s : CoPset) \ (↑N : CoPset)) \ (↑N_inv : CoPset)) ∅
-          (fun _ : EventUnit.{u+1} => iprop(emp))
-          (fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
-          (iprop(GTermSem.t (β := β) n I ∗ (emp -∗ P2)) : iProp «Σ»)
-          (fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
-          (fun _ _ => iprop(emp))
-          (fun _ x_t _ ret => iprop(GTermSem.t (β := β) n I ∗
-            (emp -∗ Ist -∗
-              wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-                ((↑N_s : CoPset) \ (↑N : CoPset),
-                  (↑N_s : CoPset) \ (↑N : CoPset))
-                g R_s R_t RR true true
-                (SB.sandbox msk_s
-                  (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-                    (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                      (α := α) (β := β) (some N_s))) >>= ktr_s)
-                (ktr_t (ret, x_t))))))
-      (φ := ((n < n + 1 ∧
-          (↑N_inv : CoPset) ⊆ ((↑N_s : CoPset) \ (↑N : CoPset)) ∧
-          ((↑N_s : CoPset) \ (↑N : CoPset)) ⊆
-            ((↑N_s : CoPset) \ (↑N : CoPset))) ∧ True))
-      (by
-        exact ⟨⟨Nat.lt_succ_self n, HNinv, Iris.Std.LawfulSet.subset_refl⟩, trivial⟩)
-      (hin := BIBase.Entails.rfl)
-      (hbody := by
-        intro u0
-        cases u0
-        iintro H
-        icases H with ⟨HP2, HI⟩
-        icases HP2 with ⟨HP, Hcont⟩
-        iapply (aacc_intro (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-          (n := n + 1) (Ew := (↑N_s : CoPset) \ (↑N : CoPset))
-          (Eo := ((↑N_s : CoPset) \ (↑N : CoPset)) \ (↑N_inv : CoPset))
-          (Ei := ∅)
-          (αP_s := fun _ : EventUnit.{u+1} => iprop(emp))
-          (αP_t := fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
-          (P := (iprop(GTermSem.t (β := β) n I ∗ (emp -∗ P2)) : iProp «Σ»))
-          (αQ_t := fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
-          (αQ_s := fun _ _ => iprop(emp))
-          (Q := fun _ x_t _ ret => iprop(GTermSem.t (β := β) n I ∗
-            (emp -∗ Ist -∗
-              wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-                ((↑N_s : CoPset) \ (↑N : CoPset),
-                  (↑N_s : CoPset) \ (↑N : CoPset))
-                g R_s R_t RR true true
-                (SB.sandbox msk_s
-                  (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-                    (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                      (α := α) (β := β) (some N_s))) >>= ktr_s)
-                (ktr_t (ret, x_t)))))
-          (HSub := by set_solver))
-        iintro %_ _Hemp
-        iapply own_bupd_intro
-        iexists x_t
-        isplitl [HI HP]
-        · isplitl [HI]
-          · iexact HI
-          · iexact HP
-        · isplit
-          · iintro Hpre
-            icases Hpre with ⟨HI, HP⟩
-            iapply (uPred_fupd_intro (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-              (n + 1) ((↑N_s : CoPset) \ (↑N : CoPset))
-              (((↑N_s : CoPset) \ (↑N : CoPset)) \ (↑N_inv : CoPset))
-              (iprop(emp ∗ GTermSem.t (β := β) n I ∗ (emp -∗ P2)) : iProp «Σ»))
-            isplitl []
-            · iemp_intro
-            · isplitl [HI]
-              · iexact HI
-              · iintro _Hemp
-                dsimp [P2]
-                isplitl [HP]
-                · iexact HP
-                · iexact Hcont
-          · iintro %ret Hpost
-            icases Hpost with ⟨HI, HQ⟩
-            iapply own_bupd_intro
-            iexists Sch.yieldArg
-            isplitl []
-            · iemp_intro
-            · iapply (uPred_fupd_intro (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
-                (n + 1) ((↑N_s : CoPset) \ (↑N : CoPset))
-                (((↑N_s : CoPset) \ (↑N : CoPset)) \ (↑N_inv : CoPset))
-                (iprop(GTermSem.t (β := β) n I ∗
-                  (emp -∗ Ist -∗
-                    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-                      ((↑N_s : CoPset) \ (↑N : CoPset),
-                        (↑N_s : CoPset) \ (↑N : CoPset))
-                      g R_s R_t RR true true
-                      (SB.sandbox msk_s
-                        (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-                          (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                            (α := α) (β := β) (some N_s))) >>= ktr_s)
-                      (ktr_t (ret, x_t)))) : iProp «Σ»))
-              isplitl [HI]
-              · iexact HI
-              · iintro _Hemp IST0
-                ihave Hsim := Hcont $$ %ret
-                ihave Hsim := Hsim $$ HQ
-                iapply Hsim
-                iexact IST0))
-    isplitl [HP2]
-    · iexact HP2
-    · iexact Hinv
   iapply (atomic_N_sem (Γ := Γ) (α := α) (β := β)
     (αP := fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
     (αQ := fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
@@ -1819,34 +1642,24 @@ theorem atomic_N_inv_sem.{rs, rt}
   isplitl [IST]
   · iexact IST
   · iexists (n + 1)
-    iapply (aupd_intro (Γ := Γ) (α := α) (β := β)
-      (X_pub_s := EventUnit.{u+1}) (X_pub_t := X)
-      (n := n + 1)
-      (P := inv «Σ» α (Γ := Γ) (n := n) N_inv I) (P2 := P2)
-      (αP_s := fun _ : EventUnit.{u+1} => iprop(emp))
-      (αP_t := fun x => iprop(GTermSem.t (β := β) n I ∗ αP x))
-      (αQ_t := fun x _ => iprop(GTermSem.t (β := β) n I ∗ αQ x))
-      (αQ_s := fun _ _ => iprop(emp))
-      (Ew := (↑N_s : CoPset) \ (↑N : CoPset))
-      (Eo := (↑N_s : CoPset) \ (↑N : CoPset)) (Ei := ∅)
-      (Q := fun _ x_t _ ret => iprop(
-        Ist -∗
-        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
-          ((↑N_s : CoPset) \ (↑N : CoPset),
-            (↑N_s : CoPset) \ (↑N : CoPset))
-          g R_s R_t RR true true
-          (SB.sandbox msk_s
-            (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
-              (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
-                (α := α) (β := β) (some N_s))) >>= ktr_s)
-          (ktr_t (ret, x_t))))
-      hAAcc)
+    iAuIntro
+    iinv Hinv with HI
+    iAaccIntro with [HI HP]
     isplit
-    · iexact Hinv
-    · dsimp [P2]
-      isplitl [HP]
-      · iexact HP
-      · iexact Hcont
+    · iintro ⟨HI, HP⟩
+      imodintro
+      iframe HI
+      iintro _
+      iframe HP Hcont
+    · iintro %ret ⟨HI, HQ⟩
+      imodintro
+      iexists Sch.yieldArg
+      isplitr
+      · itrivial
+      · imodintro
+        iframe HI
+        iintro _ IST
+        iapply Hcont $$ HQ IST
 
 @[rocq_alias atomic_sem_funsem]
 theorem atomic_sem_funsem.{rs, rt}
@@ -2626,6 +2439,118 @@ theorem atomic_update_src_sem.{rt}
             · iexact HAQ
             · simp only [SRed.ret, SBRed.ret, itreeS.bind_ret_l]
               iexact Hcont
+
+/-- The target can commit or abort its attempt. In the abort case the source
+    restores its precondition and retries the atomic update. -/
+@[rocq_alias atomic_update_src_abort_sem]
+theorem atomic_update_src_abort_sem.{rt}
+    [hstate : stateGS «Σ»]
+    {X : Type (u+2)} {R_mid : Type rt}
+    (N : Namespace)
+    (αP : X → iProp «Σ») (αQ : X → Any.t.{u+1} → iProp «Σ»)
+    (fl_s fl_t : GMap fname (fbody.{u+1} «Σ»))
+    (Ist : iProp «Σ»)
+    (ps pt : Bool) (E : CoPset)
+    (g : isim_rel.{u+1,u+2,rt} «Σ») {R_s : Type (u+2)} {R_t : Type rt}
+    (RR : retr_type.{u+1,u+2,rt} «Σ» R_s R_t)
+    (ktr_s : Any.t.{u+1} × X → itree (crisE.{u+1} «Σ») R_s)
+    (itr_t : itree (crisE.{u+1} «Σ») R_mid)
+    (ktr_t : R_mid → itree (crisE.{u+1} «Σ») R_t)
+    (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ») :
+    ⊢@{iProp «Σ»} iprop(
+      (∀ x_s,
+        αP x_s -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E, E) g
+          EventUnit.{u+1} R_mid
+          (fun _ ret_t => iprop((∃ ret_s, αQ x_s ret_s ∗
+            wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
+              ((∅, ∅) : CoPset × CoPset) g R_s R_t RR true false
+              (SB.sandbox msk_s
+                (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
+                  (Sch.yield_namespace (E := crisE.{u+1} «Σ») («Σ» := «Σ»)
+                    (α := α) (β := β) (some N))) ;;;
+              ktr_s (ret_s, x_s))
+              (ktr_t ret_t)) ∨
+            (αP x_s ∗
+              wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
+                ((∅, ∅) : CoPset × CoPset) g R_s R_t RR true false
+                (retx_s <- SB.sandbox msk_s
+                  (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
+                    (atomic_update_sem (Γ := Γ) (α := α) (β := β) N αP αQ)) ;;
+                 ktr_s retx_s)
+                (ktr_t ret_t))))
+          true pt
+          (Ret (E := crisE.{u+1} «Σ») PUnit.unit)
+          itr_t) -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E, E) g
+        R_s R_t RR ps pt
+        (retx_s <- SB.sandbox msk_s
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp_s
+            (atomic_update_sem (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              N αP αQ)) ;;
+         ktr_s retx_s)
+        (ret_t <- itr_t ;; ktr_t ret_t)) := by
+  iintro SIM
+  -- Keep the retry in SIM folded while exposing the source attempt.
+  rw (occs := .pos [2]) [unfold_atomic_update_sem]
+  cNormS
+  iapply wsim_yield_namespace_src
+  simp only [← itreeS.bind_trigger]
+  rw [SRed.bind, SRed.core, SBRed.bind]
+  let ev_take : crisE.{u+1} «Σ» X :=
+    subevent (E := coreE.{u+1}) (F := crisE.{u+1} «Σ») X (coreE.Take X)
+  cases Hmsk_take :
+      (msk_s X ev_take || SB.msk_default X ev_take) with
+  | false =>
+      rw [(cProgNormS_sandbox_trigger msk_s (coreE.Take X)).eq, Hmsk_take]
+      simp only [Bool.false_eq_true, ite_false, itreeS.bind_bind, msim_take_src]
+      cNormS
+      iapply wsim_take_src
+      iintro %bad
+      exact False.elim bad.down.down
+  | true =>
+      let : CMaskPass msk_s ev_take := ⟨Hmsk_take⟩
+      cStepS
+      iintro %x_s
+      simp only [← itreeS.bind_trigger]
+      rw [SRed.bind, SRed.ag, SBRed.bind]
+      let ev_assume : crisE.{u+1} «Σ» EventUnit.{u+1} :=
+        subevent (E := agE.{u+1} «Σ») (F := crisE.{u+1} «Σ») EventUnit.{u+1}
+          (agE.Assume (αP x_s))
+      cases Hmsk_assume :
+          (msk_s EventUnit.{u+1} ev_assume ||
+            SB.msk_default EventUnit.{u+1} ev_assume) with
+      | false =>
+          rw [(cProgNormS_sandbox_trigger msk_s (agE.Assume (αP x_s))).eq, Hmsk_assume]
+          simp only [Bool.false_eq_true, ite_false, itreeS.bind_bind, msim_take_src]
+          cNormS
+          iapply wsim_take_src
+          iintro %bad
+          exact False.elim bad.down.down
+      | true =>
+          let : CMaskPass msk_s ev_assume := ⟨Hmsk_assume⟩
+          cStepS
+          iintro Hpre
+          ihave Hsim := SIM $$ %x_s Hpre
+          prependRetS PUnit.unit
+          iapply wsim_bind
+          isplitl [Hsim]
+          · iexact Hsim
+          · iintro %_ %ret_t HQ
+            icases HQ with (⟨%ret_s, HAQ, Hcont⟩ | ⟨HAP, Hcont⟩)
+            · cForceS (Sum.inr ret_s : EventUnit.{u+1} ⊕ Any.t.{u+1})
+              cForceS
+              isplitl [HAQ]
+              · iexact HAQ
+              · simp only [SRed.ret, SBRed.ret, itreeS.bind_ret_l]
+                iexact Hcont
+            · cForceS (Sum.inl PUnit.unit : EventUnit.{u+1} ⊕ Any.t.{u+1})
+              cForceS
+              isplitl [HAP]
+              · iexact HAP
+              · cNormS
+                iapply wsim_tau_src
+                iexact Hcont
 
 @[rocq_alias yield_iter_prepend_yield_src]
 theorem yield_iter_prepend_yield_src.{qi, qr}
