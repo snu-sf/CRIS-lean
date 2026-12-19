@@ -55,6 +55,26 @@ def msk_filter_in (s : GSet String) (msk : emask.{g} «Σ») : emask.{g} «Σ» 
         bool_decide (fn ∈ s ∧ msk X e = true)
     | _, _ => msk X e
 
+/- Expose the membership conjunction to the Boolean normalizer. The mask
+definition itself stays opaque during Lean class search. -/
+instance (priority := default - 2) hNormBool_msk_filter_in_call
+    (fn : String) (arg : Any.t.{g}) (s : GSet String) (msk : emask.{g} «Σ») (b : Bool)
+    [mem : HNormSetMember 32 fn s]
+    [h : HNormBool (msk _
+      (subevent (E := callE.{g}) (F := crisE.{g} «Σ») _ (callE.Call fn arg))) b] :
+    HNormBool (msk_filter_in s msk _
+      (subevent (E := callE.{g}) (F := crisE.{g} «Σ») _ (callE.Call fn arg))) b :=
+  HNormBool_member_and fn s _ b
+
+instance (priority := default - 2) hNormBool_msk_filter_in_spawn
+    (fn : String) (arg : Any.t.{g}) (s : GSet String) (msk : emask.{g} «Σ») (b : Bool)
+    [mem : HNormSetMember 32 fn s]
+    [h : HNormBool (msk _
+      (subevent (E := callE.{g}) (F := crisE.{g} «Σ») _ (callE.Spawn fn arg))) b] :
+    HNormBool (msk_filter_in s msk _
+      (subevent (E := callE.{g}) (F := crisE.{g} «Σ») _ (callE.Spawn fn arg))) b :=
+  HNormBool_member_and fn s _ b
+
 /-- Coq `CFilter.msk_filter_out`. -/
 @[rocq_alias CFilter.msk_filter_out]
 def msk_filter_out (s : GSet String) (msk : emask.{g} «Σ») : emask.{g} «Σ» :=
@@ -1007,51 +1027,17 @@ theorem filter_cancellable (bl : GSet String) (m : SMod.t.{g} «Σ»)
 attribute [local instance_reducible] filter IstEq
 
 set_option maxHeartbeats 1200000 in
-@[rocq_alias CFilter.sim_filter_intro]
-theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
-    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
-    (bl : GSet String) (m : Mod.t.{g} «Σ») :
-    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter bl m) m := by
-  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
-  · rename_i STATE _
-    irename: state_init_src _ _ STATE => SRC
-    irename: state_init_tgt _ _ STATE => TGT
-    ihave EQ := (state_eq_init_same (STATE := STATE)
-      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
-    iexact EQ
-  · rename_i _ _ Hwf
-    intro k v hlookup
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at hlookup
-    cases h : (Mod.fnsems m)[k]? with
-    | none =>
-        simp [h] at hlookup
-    | some opt =>
-        have hbase := Hwf.wf_fns k opt h
-        cases opt with
-        | none =>
-            simp [h] at hlookup
-            subst v
-            exact hbase
-        | some x =>
-            simp [h] at hlookup
-            subst v
-            rfl
-  · rename_i _ _ Hwf
-    intro fn Hfn
-    rw [Iris.Std.elem_of_dom] at Hfn ⊢
-    unfold filter Mod.fnsems at Hfn
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn
-    cases h : (Mod.fnsems m)[fn]? with
-    | none => simp [h] at Hfn
-    | some opt =>
-        change (Mod.fnsems m)[fn]?.isSome = true
-        simp [h]
-  · iunfold ISim.sim_fun
-    rename_i STATE Hwf fn Hfn
+@[rocq_alias CFilter.simF_filter_intro]
+private theorem simF_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α] [STATE : stateGS «Σ»]
+    (bl : GSet String) (m : Mod.t.{g} «Σ») (fn : fname)
+    (IN : fn ∈ FinMapDom.dom (Mod.fnsems (filter bl m))) :
+    ⊢@{iProp «Σ»} ISim.sim_fun contextuality.open (filter bl m) m (IstEq m) fn := by
+    iunfold ISim.sim_fun
     iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
     rw [ISim.fnsem_ext_lookup _ _ _ fn EXTS (by
       rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
-      exact Hfn), sandbox_fnsemmap_lookup] at Hfs
+      exact IN), sandbox_fnsemmap_lookup] at Hfs
     unfold filter Mod.fnsems at Hfs
     simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
     cases hlookup : (Mod.fnsems m)[fn]? with
@@ -1732,46 +1718,13 @@ private theorem filter_elim_spawn_absent (bl : GSet String)
 
 
 set_option maxHeartbeats 1200000 in
-@[rocq_alias CFilter.sim_filter_elim]
-theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
-    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
+@[rocq_alias CFilter.simF_filter_elim]
+private theorem simF_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α] [STATE : stateGS «Σ»]
     (bl : GSet String) (m : Mod.t.{g} «Σ»)
-    (SUB : get_fids (Iris.Std.FiniteMap.dom_set (Mod.fnsems m) : GSet fname) ## bl) :
-    ⊢@{iProp «Σ»} ISim.t contextuality.closed m (filter bl m) := by
-  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
-  · rename_i STATE _
-    irename: state_init_src _ _ STATE => SRC
-    irename: state_init_tgt _ _ STATE => TGT
-    ihave EQ := (state_eq_init_same (STATE := STATE)
-      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
-    iexact EQ
-  · rename_i _ _ Hwf
-    intro k v hlookup
-    cases v with
-    | none =>
-        exfalso
-        have htarget :
-            PartialMap.get? (Mod.fnsems (filter bl m)) k = some none := by
-          unfold filter Mod.fnsems
-          simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map]
-          change Option.map (Option.map (filter_fnsem bl))
-              (PartialMap.get? (Mod.fnsems m) k) = some none
-          rw [hlookup]
-          rfl
-        have hsome := Hwf.wf_fns k none htarget
-        simp at hsome
-    | some x =>
-        rfl
-  · rename_i _ _ Hwf
-    intro fn Hfn
-    rw [Iris.Std.elem_of_dom] at Hfn ⊢
-    unfold filter Mod.fnsems
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn ⊢
-    cases h : (Mod.fnsems m)[fn]? with
-    | none => simp [h] at Hfn
-    | some opt => simp [h]
-  · iunfold ISim.sim_fun
-    rename_i STATE Hwf fn Hfn
+    (SUB : get_fids (Iris.Std.FiniteMap.dom_set (Mod.fnsems m) : GSet fname) ## bl) (fn : fname) :
+    ⊢@{iProp «Σ»} ISim.sim_fun contextuality.closed m (filter bl m) (IstEq m) fn := by
+    iunfold ISim.sim_fun
     iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
     rw [← (ISim.fnsem_ext_closed _ _).mp EXTS] at Hfs ⊢
     rw [← (ISim.fnsem_ext_closed _ _).mp EXTT]
@@ -2404,6 +2357,89 @@ theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
       isplitl [IST]
       · iexact IST
       · iexact WINV
+
+@[rocq_alias CFilter.sim_filter_intro]
+theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
+    (bl : GSet String) (m : Mod.t.{g} «Σ») :
+    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter bl m) m := by
+  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
+  · rename_i STATE _
+    irename: state_init_src _ _ STATE => SRC
+    irename: state_init_tgt _ _ STATE => TGT
+    ihave EQ := (state_eq_init_same (STATE := STATE)
+      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
+    iexact EQ
+  · rename_i _ _ Hwf
+    intro k v hlookup
+    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at hlookup
+    cases h : (Mod.fnsems m)[k]? with
+    | none =>
+        simp [h] at hlookup
+    | some opt =>
+        have hbase := Hwf.wf_fns k opt h
+        cases opt with
+        | none =>
+            simp [h] at hlookup
+            subst v
+            exact hbase
+        | some x =>
+            simp [h] at hlookup
+            subst v
+            rfl
+  · rename_i _ _ Hwf
+    intro fn Hfn
+    rw [Iris.Std.elem_of_dom] at Hfn ⊢
+    unfold filter Mod.fnsems at Hfn
+    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn
+    cases h : (Mod.fnsems m)[fn]? with
+    | none => simp [h] at Hfn
+    | some opt =>
+        change (Mod.fnsems m)[fn]?.isSome = true
+        simp [h]
+  · rename_i STATE _ fn Hfn
+    iapply (simF_filter_intro (STATE := STATE) bl m fn Hfn)
+
+@[rocq_alias CFilter.sim_filter_elim]
+theorem sim_filter_elim {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
+    (bl : GSet String) (m : Mod.t.{g} «Σ»)
+    (SUB : get_fids (Iris.Std.FiniteMap.dom_set (Mod.fnsems m) : GSet fname) ## bl) :
+    ⊢@{iProp «Σ»} ISim.t contextuality.closed m (filter bl m) := by
+  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
+  · rename_i STATE _
+    irename: state_init_src _ _ STATE => SRC
+    irename: state_init_tgt _ _ STATE => TGT
+    ihave EQ := (state_eq_init_same (STATE := STATE)
+      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
+    iexact EQ
+  · rename_i _ _ Hwf
+    intro k v hlookup
+    cases v with
+    | none =>
+        exfalso
+        have htarget :
+            PartialMap.get? (Mod.fnsems (filter bl m)) k = some none := by
+          unfold filter Mod.fnsems
+          simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map]
+          change Option.map (Option.map (filter_fnsem bl))
+              (PartialMap.get? (Mod.fnsems m) k) = some none
+          rw [hlookup]
+          rfl
+        have hsome := Hwf.wf_fns k none htarget
+        simp at hsome
+    | some x =>
+        rfl
+  · rename_i _ _ Hwf
+    intro fn Hfn
+    rw [Iris.Std.elem_of_dom] at Hfn ⊢
+    unfold filter Mod.fnsems
+    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn ⊢
+    cases h : (Mod.fnsems m)[fn]? with
+    | none => simp [h] at Hfn
+    | some opt => simp [h]
+  · rename_i STATE _ fn _
+    iapply (simF_filter_elim (STATE := STATE) bl m SUB fn)
 
 @[rocq_alias CFilter.intro_filter]
 theorem intro_filter {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]

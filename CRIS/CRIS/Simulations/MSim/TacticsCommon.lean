@@ -6,6 +6,7 @@ module
 
 public import CRIS.Simulations.MSim.WSim
 public import CRIS.Simulations.MSim.LookupTactics
+public import CRIS.Simulations.MSim.MaskTactics
 public import CRIS.Modules.SModTr
 public import CRIS.IrisSystem.Invariants
 public import CRIS.ProofMode.HNorm

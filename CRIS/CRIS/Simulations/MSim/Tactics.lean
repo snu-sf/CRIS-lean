@@ -31,6 +31,11 @@ Coq-to-Lean tactic mapping used in this file:
   inspection and the corresponding Lean theorem/injection step.
 * `rewrite -> !Any.pair_split in *` / `upcast_downcast` and the `SAny`
   variants -> named `rw` passes over the local context and goal.
+* `cSimpl_in H` → `cSimpl in H`. Repeated rewrites use `MVarId.rewrite` and
+  `replaceLocalDecl` only on H. `apply ... in H` uses `MVarId.note`/`tryClear`.
+  `JMeq_eq`, `injection` and `pair_equal_spec` become `eq_of_heq`,
+  `Option.some.inj` and `Prod.mk.inj`. Heterogeneous injection retains both
+  the type equality and the heterogeneous equality.
 * Coq marker/show choreography -> direct rewrites over the selected proof-mode
   goal; the old Lean shim tactics were no-ops and are not part of the common
   tactic surface.
@@ -293,6 +298,75 @@ macro "_cSimpl_rewrites" : tactic =>
      try rw [Any.upcast_downcast] at *
      try rw [SAny.pair_split] at *
      try rw [SAny.upcast_downcast] at *))
+
+namespace CSimplIn
+
+/-- One `progress (rewrite -> !L in H)` pass. The recursive call only runs
+after a proper rewrite, so it follows a shrinking set of redexes. -/
+partial def rewriteAll (goal : MVarId) (id : FVarId) (lemmaName : Name) :
+    TacticM (Option (MVarId × FVarId)) := goal.withContext do
+  let type ← instantiateMVars (← id.getType)
+  let some r ← tryTactic? (do
+      goal.rewrite type (← mkConstWithFreshMVarLevels lemmaName)) | return none
+  unless r.mvarIds.isEmpty && r.eNew != type do return none
+  let next ← goal.replaceLocalDecl id r.eNew r.eqProof
+  return some ((← rewriteAll next.mvarId next.fvarId lemmaName).getD
+    (next.mvarId, next.fvarId))
+
+def upcastInjection (lemmaName : Name) (lhs rhs h : Expr) : TacticM Expr := do
+  let inj ← mkAppM lemmaName #[lhs.appArg!, rhs.appArg!, h]
+  -- Coq: first [ apply ... in H as [_ H]; eapply JMeq_eq in H | apply ... in H ]
+  if let some eq ← tryTactic? (do
+      mkAppM ``eq_of_heq #[← mkAppM ``And.right #[inj]]) then
+    return eq
+  return inj
+
+def simplifyEquality (type h : Expr) : TacticM (Option Expr) := do
+  let some (lhs, rhs) := eqSides? type | return none
+  match lhs.getAppFn.constName?, rhs.getAppFn.constName? with
+  -- Coq: | Any.downcast _ = Some _ => apply Any.downcast_upcast in H
+  | some ``Any.downcast, some ``Option.some =>
+      return some (← mkAppM ``Any.downcast_upcast #[rhs.appArg!, lhs.appArg!, h])
+  -- Coq: | Any.upcast _ = Any.upcast _ => first [ ... | apply Any.upcast_inj in H ]
+  | some ``Any.upcast, some ``Any.upcast =>
+      return some (← upcastInjection ``Any.upcast_inj lhs rhs h)
+  -- Coq: | SAny.downcast _ = Some _ => apply SAny.downcast_upcast in H
+  | some ``SAny.downcast, some ``Option.some =>
+      return some (← mkAppM ``SAny.downcast_upcast #[rhs.appArg!, lhs.appArg!, h])
+  -- Coq: | SAny.upcast _ = SAny.upcast _ => first [ ... | apply SAny.upcast_inj in H ]
+  | some ``SAny.upcast, some ``SAny.upcast =>
+      return some (← upcastInjection ``SAny.upcast_inj lhs rhs h)
+  -- Coq: | Some _ = Some _ => injection H as H
+  | some ``Option.some, some ``Option.some =>
+      return some (← mkAppM ``Option.some.inj #[h])
+  -- Coq: | (_, _) = (_, _) => apply pair_equal_spec in H
+  | some ``Prod.mk, some ``Prod.mk =>
+      return some (← mkAppM ``Prod.mk.inj #[h])
+  -- Coq: no matching equality ends the outer repeat.
+  | _, _ => return none
+
+/-- `repeat first` starts over after each successful pass. Each pass removes
+a cast, split, or constructor. No substitution is made in the goal or other
+hypotheses. -/
+partial def run (goal : MVarId) (id : FVarId) : TacticM MVarId := goal.withContext do
+  -- Coq: [ progress (rewrite -> !Any.pair_split in H)
+  --      | progress (rewrite -> !Any.upcast_downcast in H)
+  --      | progress (rewrite -> !SAny.pair_split in H)
+  --      | progress (rewrite -> !SAny.upcast_downcast in H)
+  for lemmaName in [``Any.pair_split, ``Any.upcast_downcast,
+                    ``SAny.pair_split, ``SAny.upcast_downcast] do
+    if let some (goal', id') ← rewriteAll goal id lemmaName then
+      return ← run goal' id'
+  -- Coq: | match type of H with ...
+  let some proof ← simplifyEquality (← instantiateMVars (← id.getType)) (mkFVar id) |
+    return goal
+  let (id', goal') ← goal.note (← id.getUserName) proof
+  run (← goal'.tryClear id) id'
+
+end CSimplIn
+
+elab "cSimpl" " in " h:ident : tactic => withMainContext do
+  replaceMainGoal [← CSimplIn.run (← getMainGoal) (← getFVarId h)]
 
 elab "cSimpl" : tactic => do
   evalTac (← `(tactic| cSimpl_des))

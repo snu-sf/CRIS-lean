@@ -701,51 +701,17 @@ private theorem sandbox_core_io_false_src
 attribute [local instance_reducible] filter IstEq
 
 set_option maxHeartbeats 1200000 in
-@[rocq_alias SFilter.sim_filter_intro]
-theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
-    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
-    (m : Mod.t.{g} «Σ») :
-    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter m) m := by
-  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
-  · rename_i STATE _
-    irename: state_init_src _ _ STATE => SRC
-    irename: state_init_tgt _ _ STATE => TGT
-    ihave EQ := (state_eq_init_same (STATE := STATE)
-      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
-    iexact EQ
-  · rename_i _ _ Hwf
-    intro k v hlookup
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at hlookup
-    cases h : (Mod.fnsems m)[k]? with
-    | none =>
-        simp [h] at hlookup
-    | some opt =>
-        have hbase := Hwf.wf_fns k opt h
-        cases opt with
-        | none =>
-            simp [h] at hlookup
-            subst v
-            exact hbase
-        | some x =>
-            simp [h] at hlookup
-            subst v
-            rfl
-  · rename_i _ _ Hwf
-    intro fn Hfn
-    rw [Iris.Std.elem_of_dom] at Hfn ⊢
-    unfold filter Mod.fnsems at Hfn
-    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn
-    cases h : (Mod.fnsems m)[fn]? with
-    | none => simp [h] at Hfn
-    | some opt =>
-        change (Mod.fnsems m)[fn]?.isSome = true
-        simp [h]
-  · iunfold ISim.sim_fun
-    rename_i STATE Hwf fn Hfn
+@[rocq_alias SFilter.simF_filter_intro]
+private theorem simF_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α] [STATE : stateGS «Σ»]
+    (m : Mod.t.{g} «Σ») (fn : fname)
+    (IN : fn ∈ FinMapDom.dom (Mod.fnsems (filter m))) :
+    ⊢@{iProp «Σ»} ISim.sim_fun contextuality.open (filter m) m (IstEq m) fn := by
+    iunfold ISim.sim_fun
     iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
     rw [ISim.fnsem_ext_lookup _ _ _ fn EXTS (by
       rw [dom_sandbox_fnsemmap _ WFS.wf_fns]
-      exact Hfn), sandbox_fnsemmap_lookup] at Hfs
+      exact IN), sandbox_fnsemmap_lookup] at Hfs
     unfold filter Mod.fnsems at Hfs
     simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
     cases hlookup : (Mod.fnsems m)[fn]? with
@@ -1276,6 +1242,48 @@ theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
                 )
                 (a := ⟨itr, false, false⟩))
               iexact IST
+
+@[rocq_alias SFilter.sim_filter_intro]
+theorem sim_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
+    (m : Mod.t.{g} «Σ») :
+    ⊢@{iProp «Σ»} ISim.t contextuality.open (filter m) m := by
+  cStartModSim (fun STATE => (IstEq (STATE := STATE) m))
+  · rename_i STATE _
+    irename: state_init_src _ _ STATE => SRC
+    irename: state_init_tgt _ _ STATE => TGT
+    ihave EQ := (state_eq_init_same (STATE := STATE)
+      (LawfulSet.ofList (Mod.scopes m)) (Mod.initial_st m)) $$ SRC TGT
+    iexact EQ
+  · rename_i _ _ Hwf
+    intro k v hlookup
+    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at hlookup
+    cases h : (Mod.fnsems m)[k]? with
+    | none =>
+        simp [h] at hlookup
+    | some opt =>
+        have hbase := Hwf.wf_fns k opt h
+        cases opt with
+        | none =>
+            simp [h] at hlookup
+            subst v
+            exact hbase
+        | some x =>
+            simp [h] at hlookup
+            subst v
+            rfl
+  · rename_i _ _ Hwf
+    intro fn Hfn
+    rw [Iris.Std.elem_of_dom] at Hfn ⊢
+    unfold filter Mod.fnsems at Hfn
+    simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfn
+    cases h : (Mod.fnsems m)[fn]? with
+    | none => simp [h] at Hfn
+    | some opt =>
+        change (Mod.fnsems m)[fn]?.isSome = true
+        simp [h]
+  · rename_i STATE _ fn Hfn
+    iapply (simF_filter_intro (STATE := STATE) m fn Hfn)
 
 @[rocq_alias SFilter.smod_filter_intro]
 theorem smod_filter_intro {Γ : HRA.{g+1}} [α : GAT.t.{g+1}]

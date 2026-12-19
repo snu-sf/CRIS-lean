@@ -24,7 +24,48 @@ open scoped itreeS.ITreeNotations
 
 noncomputable section
 
+open Iris.Std
+
+/-- Fuel bounds failed searches when the string or part of the set is symbolic.
+All three inputs are ordinary parameters (Rocq's `Hint Mode ... + + +`). -/
+@[rocq_alias HNormSetMember]
+class HNormSetMember (fuel : Nat) (x : String) (s : GSet String) : Prop where
+  hnorm_set_member : x ∈ s
+
+@[rocq_alias HNormSetMember_singleton]
+instance (priority := default - 1) HNormSetMember_singleton (fuel : Nat) (x : String) :
+    HNormSetMember (fuel + 1) x {x} where
+  hnorm_set_member := LawfulSet.mem_singleton.mpr rfl
+
+@[rocq_alias HNormSetMember_union_l]
+instance (priority := default - 2) HNormSetMember_union_l
+    (fuel : Nat) (x : String) (s₁ s₂ : GSet String) [h : HNormSetMember fuel x s₁] :
+    HNormSetMember (fuel + 1) x (s₁ ∪ s₂) where
+  hnorm_set_member := LawfulSet.mem_union.mpr (.inl h.hnorm_set_member)
+
+@[rocq_alias HNormSetMember_union_r]
+instance (priority := default - 3) HNormSetMember_union_r
+    (fuel : Nat) (x : String) (s₁ s₂ : GSet String) [h : HNormSetMember fuel x s₂] :
+    HNormSetMember (fuel + 1) x (s₁ ∪ s₂) where
+  hnorm_set_member := LawfulSet.mem_union.mpr (.inr h.hnorm_set_member)
+
+@[rocq_alias HNormBool_member_and]
+instance (priority := default - 1) HNormBool_member_and
+    (x : String) (s : GSet String) (b b' : Bool)
+    [Hmem : HNormSetMember 32 x s] [Hbool : HNormBool b b'] :
+    HNormBool (bool_decide (x ∈ s ∧ b = true)) b' where
+  HNormBool_equal := by
+    rcases Hbool with ⟨rfl⟩
+    cases b <;> simp [bool_decide, Hmem.hnorm_set_member]
+
 section BOOL_INSTANCES
+
+/-- In particular the first scope in a list can be symbolic. -/
+@[rocq_alias HNormBool_elem_of_list_here]
+instance (priority := default - 1) HNormBool_elem_of_list_here
+    {A : Type u} (x : A) (xs : List A) [Decidable (x ∈ x :: xs)] :
+    HNormBool (bool_decide (x ∈ x :: xs)) true where
+  HNormBool_equal := bool_decide_eq_true_2 _ List.mem_cons_self
 
 @[rocq_alias HNormBool_orb_true_l]
 instance (priority := default - 5) (a b : Bool) [HA : HNormBool a true] :
@@ -87,6 +128,57 @@ instance (priority := default - 20) (a : Bool) : HNormBool a a where
   HNormBool_equal := rfl
 
 end BOOL_INSTANCES
+
+/- Lean class search indexes mask applications by their head constant. The
+following instances expose the same Boolean tests that Rocq sees by reduction.
+Use the two event representations accepted by the sandbox normalizer. -/
+section SymbolicMasks
+
+variable {«Σ» : GRA.{g+1}}
+
+instance (priority := default - 2) hNormBool_sf_scope_here
+    (s f : String) (xs : List String) :
+    HNormBool (bool_decide ((sf s f).scope ∈ s :: xs)) true :=
+  HNormBool_elem_of_list_here s xs
+
+instance (priority := default - 2) hNormBool_msk_true
+    {X : Type (g+1)} (ev : crisE.{g} «Σ» X) :
+    HNormBool (msk_true («Σ» := «Σ») X ev) true := ⟨rfl⟩
+
+instance (priority := default - 2) hNormBool_msk_scp_get
+    (k : key) (scp : List String) (msk : emask.{g} «Σ»)
+    [h : HNormBool (bool_decide (k.scope ∈ scp)) true] :
+    HNormBool (msk_scp scp msk _
+      (subevent (E := pgE.{g}) (F := crisE.{g} «Σ») _ (pgE.SGet k))) true :=
+  h
+
+instance (priority := default - 2) hNormBool_msk_scp_put
+    (k : key) (v : Any.t.{g}) (scp : List String) (msk : emask.{g} «Σ»)
+    [h : HNormBool (bool_decide (k.scope ∈ scp)) true] :
+    HNormBool (msk_scp scp msk _
+      (subevent (E := pgE.{g}) (F := crisE.{g} «Σ») _ (pgE.SPut k v))) true :=
+  h
+
+instance (priority := default - 2) hNormBool_msk_scp_call
+    {X : Type (g+1)} (ev : callE.{g} X) (scp : List String) (msk : emask.{g} «Σ»)
+    [h : HNormBool (msk X (subevent (E := callE.{g}) (F := crisE.{g} «Σ») X ev)) true] :
+    HNormBool (msk_scp scp msk X
+      (subevent (E := callE.{g}) (F := crisE.{g} «Σ») X ev)) true :=
+  h
+
+instance (priority := default - 3) hNormBool_raw_pg
+    {X : Type (g+1)} (ev : pgE.{g} X) (msk : emask.{g} «Σ»)
+    [h : HNormBool (msk X (subevent (E := pgE.{g}) (F := crisE.{g} «Σ») X ev)) true] :
+    HNormBool (msk X (sum1.inr1 (sum1.inr1 (sum1.inl1 ev)))) true :=
+  h
+
+instance (priority := default - 3) hNormBool_raw_call
+    {X : Type (g+1)} (ev : callE.{g} X) (msk : emask.{g} «Σ»)
+    [h : HNormBool (msk X (subevent (E := callE.{g}) (F := crisE.{g} «Σ») X ev)) true] :
+    HNormBool (msk X (sum1.inr1 (sum1.inl1 ev))) true :=
+  h
+
+end SymbolicMasks
 
 section BIND_INSTANCES
 

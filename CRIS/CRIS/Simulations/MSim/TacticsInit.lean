@@ -29,6 +29,14 @@ Rocq to Lean mapping
 * `iApply ISim_reflR` → `iapply (ISim_reflR (Ist := ...))`.
 * `iIntros (STATE); iExists (Ist STATE)` → `iintro %STATE; iexists (ist STATE)`.
 * `mod_tac` and domain simplification → `_cStart_mod_nodup`, `_cStart_mod_dom`.
+* `open_constr:(_ : stateGS _ → iProp _)` → one unification variable for
+  the family, with its universe inferred from the goal's GRA.
+* `iStartProof` → `Iris.ProofMode.startProofMode`, followed by the ordered
+  `ISim.sim_fun` and wand checks in `cStartEnterFunSim`.
+* `first [iIntros "#?" | iIntros "?"]` → `first | iintro #Hpre | iintro Hpre`.
+* `Hbase`, `lookup_weaken` and injection of `Hfs` → the two module lookups
+  and `ISim.fnsem_ext_weaken` in `cStart_sim_fun_intro_ctx`. Passing
+  `hyps.tm` to this lemma preserves the Iris environment for the body.
 * `iApply wsim_isim` → `iapply wsim_isim` in `_cStart_fun_body`.
 -/
 
@@ -336,13 +344,24 @@ public meta def cStartModSimReflRBranch (ist : Term) : TacticM Unit := do
   | [] => throwError "cStartModSim: no goals"
   | mainGoal :: rest =>
       -- Rocq: iApply (ISim_reflR _ _ _ _ Ist); iIntros (STATE).
-      let generated ← runInitOnGoalOpaque mainGoal
-        (← `(tactic| (iapply (ISim_reflR (Ist := $ist)) <;> iintro %STATE)))
+      let target ← instantiateMVars (← mainGoal.getType)
+      let generated ←
+        if target.consumeMData.isAppOf ``Iris.BI.BIBase.Entails then
+          -- Rocq: iIntros "INIT"; iApply (ISim_reflR ... with "[INIT] []").
+          runInitOnGoalOpaque mainGoal
+            (← `(tactic| (iintro INIT; iapply (ISim_reflR (Ist := $ist)) $$ [INIT])))
+        else
+          runInitOnGoalOpaque mainGoal (← `(tactic| iapply (ISim_reflR (Ist := $ist))))
       match generated with
       | gInit :: gSim :: more =>
-          let rInit ← runInitOnGoalOpaque gInit (← `(tactic| _cStart_init_ist))
+          -- With an inferred Ist, iapply also returns the family metavariable.
+          -- Only the two Iris premises are quantified over STATE.
+          let rInit ← runInitOnGoalOpaque gInit
+            (← `(tactic| (iintro %STATE; _cStart_init_ist)))
+          let gSim :: extra ← runInitOnGoalOpaque gSim (← `(tactic| iintro %STATE)) |
+            throwError "cStartModSim: missing function simulation"
           let rSim ← cStartProcessSimFunsGoal gSim
-          setGoals (rInit ++ rSim ++ more ++ rest)
+          setGoals (rInit ++ rSim ++ extra ++ more ++ rest)
       | _ =>
           throwError "cStartModSim: `ISim_reflR` produced an unexpected subgoal shape"
 
@@ -386,7 +405,21 @@ of invariants. `cStartModSim_infer` leaves the family to unification. -/
 elab "cStartModSim" ist:(colGt term)? : tactic => do
   let ist ← match ist with
     | some ist => pure ist
-    | none => `((_ : stateGS _ → iProp _))
+    | none => withMainContext do
+        let some target := cStartEntailsRhs? (← instantiateMVars (← getMainTarget)) |
+          throwError "cStartModSim: goal has no Iris entailment target"
+        let target ← cStartExposeReducibleHeadUntil [``ISim.t] target
+        let_expr ISim.t _ sigma _ _ _ _ _ _ _ := target |
+          throwError "cStartModSim: expected an ISim.t goal"
+        let family ← mkArrow (← mkAppM ``stateGS #[sigma]) (← mkAppM ``iProp #[sigma])
+        -- Iris registers every metavariable in an existential witness as a
+        -- separate proof-mode goal. Keep the open family behind a local
+        -- definition while the two branches are split and introduced.
+        let value ← mkFreshExprMVar family
+        let named ← (← getMainGoal).define (← mkFreshUserName `Ist) family value
+        let (id, body) ← named.intro1P
+        replaceMainGoal [body]
+        body.withContext <| Term.exprToSyntax (mkFVar id)
   let saved ← saveState
   try
     cStartModSimReflRBranch ist
@@ -395,6 +428,42 @@ elab "cStartModSim" ist:(colGt term)? : tactic => do
     cStartModSimDirectBranch ist
 
 /-! ## Starting a function simulation -/
+
+/-- The proof-mode version carries the spatial and persistent context through
+the body premise while proving the two lookups outside the proof mode. -/
+theorem cStart_sim_fun_intro_ctx.{g}
+    {Γ : HRA.{g+1}} {«Σ» : GRA.{g+1}} [α : GAT.t.{g+1}]
+    [β : GATIntp.t (iProp «Σ») α] [subHG Γ «Σ»] [invGS Γ «Σ» α]
+    [STATE : stateGS «Σ»] {ctx : contextuality}
+    {ms_src ms_tgt : Mod.t.{g} «Σ»}
+    {Ist : iProp «Σ»} {fno : fname}
+    {fs ft : fbody.{g} «Σ»} {Δ : iProp «Σ»}
+    (Hsrc : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
+      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_src)) fno = some fs)
+    (Htgt : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
+      PartialMap.get? (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fno = some ft)
+    (Hsim : ∀ (WFS : Mod.wf ms_src) (WFT : Mod.wf ms_tgt),
+      ∀ fl_src, ISim.fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems ms_src)) fl_src →
+      ∀ fl_tgt, ISim.fnsem_ext ctx (sandbox_fnsemmap (Mod.fnsems ms_tgt)) fl_tgt →
+      Iris.ProofMode.Entails' Δ (isim_fsem (Γ := Γ) (α := α) (β := β)
+        fl_src fl_tgt Ist fs ft)) :
+    Δ ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
+      ctx ms_src ms_tgt Ist fno := by
+  iintro HΔ
+  iunfold ISim.sim_fun
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs' %Hfs
+  have Hsrc' := ISim.fnsem_ext_weaken EXTS (Hsrc WFS WFT)
+  rw [Hsrc'] at Hfs
+  simp only [Option.some.injEq] at Hfs
+  subst fs'
+  iexists ft
+  isplitl []
+  · ipure_intro
+    exact ISim.fnsem_ext_weaken EXTT (Htgt WFS WFT)
+  · have h := Hsim WFS WFT fl_src EXTS fl_tgt EXTT
+    unfold Iris.ProofMode.Entails' at h
+    iapply h
+    iassumption
 
 theorem cStart_sim_fun_intro.{g}
     {Γ : HRA.{g+1}} {«Σ» : GRA.{g+1}} [α : GAT.t.{g+1}]
@@ -414,17 +483,7 @@ theorem cStart_sim_fun_intro.{g}
         fl_src fl_tgt Ist fs ft) :
     ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β)
       ctx ms_src ms_tgt Ist fno := by
-  iunfold ISim.sim_fun
-  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs' %Hfs
-  have Hsrc' := ISim.fnsem_ext_weaken EXTS (Hsrc WFS WFT)
-  rw [Hsrc'] at Hfs
-  simp only [Option.some.injEq] at Hfs
-  subst fs'
-  iexists ft
-  isplitl []
-  · ipure_intro
-    exact ISim.fnsem_ext_weaken EXTT (Htgt WFS WFT)
-  · exact Hsim WFS WFT fl_src EXTS fl_tgt EXTT
+  exact cStart_sim_fun_intro_ctx (ctx := ctx) (Ist := Ist) (Δ := emp) Hsrc Htgt Hsim
 
 public meta partial def cStartContainsConstDeep (name : Name) (e : Expr) : Bool :=
   let e := e.consumeMData
@@ -678,20 +737,23 @@ macro "_cStart_fun_body" : tactic =>
      cNormS
      cNormT))
 
-macro "_cStartFunSimLegacy" : tactic =>
-  `(tactic|
-    (try istart
-     first
-     | iunfold ISim.sim_fun
-     | (iintro #Hpre; iunfold ISim.sim_fun)
-     | (iintro Hpre; iunfold ISim.sim_fun)
-     iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
-     _cStart_simpl_map
-     iexists _
-     isplitl []
-     · ipure_intro
-       prove_inline_cond
-     _cStart_fun_body))
+/-- Start the proof and dispatch on the proof-mode conclusion, before doing
+any lookup. The only backtracking is Rocq's explicit choice of introduction
+pattern inside the wand branch. -/
+public meta def cStartEnterFunSim : TacticM Unit := do
+  let (goal, irisGoal) ← Iris.ProofMode.startProofMode (← getMainGoal)
+  replaceMainGoal [goal]
+  let target := (← instantiateMVars irisGoal.goal).consumeMData
+  match target.getAppFn.constName? with
+  -- Coq: | |- environments.envs_entails _ (ISim.sim_fun _ _ _ _ _) => idtac
+  | some ``ISim.sim_fun => pure ()
+  -- Coq: | |- environments.envs_entails _ (_ -∗ ISim.sim_fun _ _ _ _ _) =>
+  | some ``Iris.BI.BIBase.wand =>
+      unless target.appArg!.consumeMData.isAppOf ``ISim.sim_fun do
+        throwError "cStartFunSim: the wand must conclude ISim.sim_fun"
+      evalInitTac (← `(tactic| first | iintro #Hpre | iintro Hpre))
+  -- Coq: no matching branch of the first lazymatch.
+  | _ => throwError "cStartFunSim: expected ISim.sim_fun or a wand to it"
 
 structure CStartFunArgs where
   levels : List Level
@@ -745,14 +807,17 @@ public meta def cStartApplyFunExplicit : TacticM CStartAppliedFun := do
       let opaqueMain ← cStartMakeOpaqueGoal mainGoal
       opaqueMain.withContext do
         let target ← instantiateMVars (← opaqueMain.getType)
-        let some args ← cStartParseFunArgs? target |
+        let some irisGoal := Iris.ProofMode.parseIrisGoal? target |
+          throwError "cStartFunSim: expected an Iris proof-mode goal"
+        -- Coq: | |- environments.envs_entails _ (ISim.sim_fun ?ctx ?ms_src ?ms_tgt ?Ist ?fn) =>
+        let some args ← cStartParseFunArgs? irisGoal.goal |
           throwError "cStartFunSim: goal is not an `ISim.sim_fun` entailment"
         let bodyTy := mkApp (mkConst ``fbody args.levels) args.«Σ»
         let fs ← mkFreshExprMVar bodyTy
         let ft ← mkFreshExprMVar bodyTy
-        let proof := mkAppN (mkConst ``cStart_sim_fun_intro args.levels)
+        let proof := mkAppN (mkConst ``cStart_sim_fun_intro_ctx args.levels)
           #[args.Γ, args.«Σ», args.α, args.β, args.hsub, args.hinv, args.state,
-            args.ctx, args.msSrc, args.msTgt, args.Ist, args.fno, fs, ft]
+            args.ctx, args.msSrc, args.msTgt, args.Ist, args.fno, fs, ft, irisGoal.hyps.tm]
         let ⟨premises, _, _⟩ ← forallMetaTelescope (← inferType proof)
         unless premises.size == 3 do
           throwError "cStartFunSim: function introduction produced an unexpected premise shape"
@@ -777,6 +842,16 @@ public meta def cStartTrySolveLookupLeaf (goal : MVarId) : TacticM Bool := do
        | _cStart_simpl_map_focused)))
   return remaining.isEmpty
 
+/-- Coq: assert Hbase by prove_inline_cond; repeat for the target lookup.
+The existing linked-module rule handles the remaining well-formed sums. -/
+public meta def cStartSolveFunLookup (goal : MVarId) (m hwf : Expr) : TacticM Unit := do
+  let saved ← saveState
+  try
+    Lookup.proveInlineCond goal
+  catch _ =>
+    saved.restore
+    solveSandboxFnsemLookup goal m hwf cStartTrySolveLookupLeaf 32
+
 public meta def cStartFunSimRecursiveFast : TacticM Unit := do
   let applied ← cStartApplyFunExplicit
   match applied.premises with
@@ -784,13 +859,13 @@ public meta def cStartFunSimRecursiveFast : TacticM Unit := do
       let (srcWfs, srcLookup) ← gSrc.introNP 2
       unless srcWfs.size == 2 do
         throwError "cStartFunSim: source lookup premise has an unexpected shape"
-      solveSandboxFnsemLookup srcLookup applied.args.msSrc
-        (mkFVar srcWfs[0]!) cStartTrySolveLookupLeaf 32
+      cStartSolveFunLookup srcLookup applied.args.msSrc
+        (mkFVar srcWfs[0]!)
       let (tgtWfs, tgtLookup) ← gTgt.introNP 2
       unless tgtWfs.size == 2 do
         throwError "cStartFunSim: target lookup premise has an unexpected shape"
-      solveSandboxFnsemLookup tgtLookup applied.args.msTgt
-        (mkFVar tgtWfs[1]!) cStartTrySolveLookupLeaf 32
+      cStartSolveFunLookup tgtLookup applied.args.msTgt
+        (mkFVar tgtWfs[1]!)
       let rBody ← runInitOnGoalOpaque gBody
         (← `(tactic| (intro WFS WFT fl_src EXTS fl_tgt EXTT; _cStart_fun_body)))
       setGoals (rBody ++ more ++ applied.rest)
@@ -799,11 +874,7 @@ public meta def cStartFunSimRecursiveFast : TacticM Unit := do
 
 /-- Lean counterpart of Rocq's `cStartFunSim`. -/
 elab "cStartFunSim" : tactic => do
-  let saved ← saveState
-  try
-    cStartFunSimRecursiveFast
-  catch _ =>
-    saved.restore
-    evalInitTac (← `(tactic| _cStartFunSimLegacy))
+  cStartEnterFunSim
+  cStartFunSimRecursiveFast
 
 end CRIS

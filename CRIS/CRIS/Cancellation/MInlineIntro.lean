@@ -1931,6 +1931,47 @@ private theorem inline_intro_fsem [STATE : stateGS «Σ»]
                     istep_s
                     exact False.elim _q.down.down
 
+@[rocq_alias inline_intro_fun]
+private theorem inline_intro_fun [STATE : stateGS «Σ»] (md : Mod.t.{g} «Σ») (fn : fname) :
+    ⊢@{iProp «Σ»} ISim.sim_fun (Γ := Γ) (α := α) (β := β) contextuality.closed
+      (MInline.inline md) md (IstEq (STATE := STATE) md) fn := by
+  iunfold ISim.sim_fun
+  iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
+  rw [← (ISim.fnsem_ext_closed _ _).mp EXTS] at Hfs ⊢
+  rw [← (ISim.fnsem_ext_closed _ _).mp EXTT]
+  rw [sandbox_fnsemmap_lookup] at Hfs
+  unfold MInline.inline Mod.fnsems at Hfs
+  simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
+  cases Hfind : (Mod.fnsems md)[fn]? with
+  | none =>
+      simp [Hfind] at Hfs
+  | some opt =>
+      cases opt with
+      | none =>
+          simp [Hfind] at Hfs
+      | some f =>
+          rcases f with ⟨msk, body⟩
+          simp [Hfind, inline_fsem] at Hfs
+          subst fs
+          iexists SB.sandbox_body (msk, body)
+          isplitl []
+          · ipure_intro
+            rw [sandbox_fnsemmap_lookup]
+            change ((Mod.fnsems md)[fn]?).bind (Option.map SB.sandbox_body) =
+              some (SB.sandbox_body (msk, body))
+            simp [Hfind]
+          · have Hlookup :
+                PartialMap.get? (omap_id (Mod.fnsems md)) fn =
+                  some (msk, body) := by
+              rw [lookup_omap_id]
+              change ((Mod.fnsems md)[fn]?).bind id = some (msk, body)
+              rw [Hfind]
+              rfl
+            have SCOPED :=
+              Mod.well_scoped_fns md fn (msk, body) Hlookup
+            iapply (inline_intro_fsem (Γ := Γ) (α := α) (β := β)
+              (STATE := STATE) md (msk, body) SCOPED)
+
 @[rocq_alias inline_intro]
 theorem inline_intro (md : Mod.t.{g} «Σ») :
     ⊢@{iProp «Σ»} ISim.t (Γ := Γ) (α := α) (β := β)
@@ -1976,42 +2017,7 @@ theorem inline_intro (md : Mod.t.{g} «Σ») :
         simpa [MInline.inline, Mod.fnsems, PartialMap.get?,
           Std.ExtTreeMap.getElem?_map] using Hfn
     · iintro %fn %Hfn
-      iunfold ISim.sim_fun
-      iintro %WFS %WFT %fl_src %EXTS %fl_tgt %EXTT %fs %Hfs
-      rw [← (ISim.fnsem_ext_closed _ _).mp EXTS] at Hfs ⊢
-      rw [← (ISim.fnsem_ext_closed _ _).mp EXTT]
-      rw [sandbox_fnsemmap_lookup] at Hfs
-      unfold MInline.inline Mod.fnsems at Hfs
-      simp only [PartialMap.get?, Std.ExtTreeMap.getElem?_map] at Hfs
-      cases Hfind : (Mod.fnsems md)[fn]? with
-      | none =>
-          simp [Hfind] at Hfs
-      | some opt =>
-          cases opt with
-          | none =>
-              simp [Hfind] at Hfs
-          | some f =>
-              rcases f with ⟨msk, body⟩
-              simp [Hfind, inline_fsem] at Hfs
-              subst fs
-              iexists SB.sandbox_body (msk, body)
-              isplitl []
-              · ipure_intro
-                rw [sandbox_fnsemmap_lookup]
-                change ((Mod.fnsems md)[fn]?).bind (Option.map SB.sandbox_body) =
-                  some (SB.sandbox_body (msk, body))
-                simp [Hfind]
-              · have Hlookup :
-                    PartialMap.get? (omap_id (Mod.fnsems md)) fn =
-                      some (msk, body) := by
-                  rw [lookup_omap_id]
-                  change ((Mod.fnsems md)[fn]?).bind id = some (msk, body)
-                  rw [Hfind]
-                  rfl
-                have SCOPED :=
-                  Mod.well_scoped_fns md fn (msk, body) Hlookup
-                iapply (inline_intro_fsem (Γ := Γ) (α := α) (β := β)
-                  (STATE := STATE) md (msk, body) SCOPED)
+      iapply (inline_intro_fun (Γ := Γ) (α := α) (β := β) (STATE := STATE) md fn)
 
 end
 
