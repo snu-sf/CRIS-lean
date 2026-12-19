@@ -68,6 +68,31 @@ def try_run (mn : String) (jobcode :
 
 attribute [irreducible] try_run
 
+@[rocq_alias HelpingOn.prehelp_step]
+def prehelp_step (mn : String) (N : Option Namespace) (_ : Unit) :
+    itree (crisE.{g+1} «Σ») (Unit ⊕ Unit) :=
+  Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ») (α := α) (β := β) N ;;;
+  again <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+    (ULift.{g+2,0} Bool) (coreE.Choose (ULift.{g+2,0} Bool)) ;;
+  if again.down then
+    selected <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+      (ULift.{g+2,0} Bool) (coreE.Choose (ULift.{g+2,0} Bool)) ;;
+    (if selected.down then
+       trigger (E := callE.{g+1}) (F := crisE.{g+1} «Σ») Any.t.{g+1}
+         (callE.Call (Helping.help mn) (Any.upcast (T := HelpNamespace.{g}) (ULift.up N)))
+     else Tau (Ret (E := crisE.{g+1} «Σ») (R := Any.t.{g+1})
+       (Any.upcast (T := SchUnit.{g}) (ULift.up ())))) ;;;
+    Ret (E := crisE.{g+1} «Σ») (R := Unit ⊕ Unit) (Sum.inl ())
+  else Ret (E := crisE.{g+1} «Σ») (R := Unit ⊕ Unit) (Sum.inr ())
+
+attribute [irreducible] prehelp_step
+
+@[rocq_alias HelpingOn.prehelp]
+def prehelp (mn : String) (N : Option Namespace) : itree (crisE.{g+1} «Σ») Unit :=
+  ITree.iter (prehelp_step (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn N) ()
+
+attribute [irreducible] prehelp
+
 @[rocq_alias HelpingOn.run]
 def run (mn : String) (jobcode :
     SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g})) :

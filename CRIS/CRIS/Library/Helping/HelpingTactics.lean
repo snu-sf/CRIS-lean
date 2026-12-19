@@ -10,6 +10,7 @@ public import CRIS.Library.Helping.HelpingResource
 public import CRIS.Library.Scheduler.SchHeader
 public import CRIS.Library.Scheduler.SchI
 public import CRIS.Library.Scheduler.SchA
+public import CRIS.Library.Scheduler.SchTactics
 public import CRIS.Simulations.MSim.SimNotations
 public import CRIS.IrisSystem.SynInvariants
 public import CRIS.IrisCompat.Algebra.Excl
@@ -20,6 +21,14 @@ public meta import Iris.Std.RocqPorting
 /-! # Helping proof rules and cancellable invariants
 
 Lean port of `library/helping/HelpingTactics.v` at Rocq HEAD.
+
+The local Ltac step in `srel_prehelp_zero` corresponds to `_helpingPrehelpZero`.
+* `lazymatch goal` → ordered `let_expr` checks in `TacticM`.
+* `paco4 _srel bot4` → `Paco.paco4 _srel Paco.Bot4`.
+* `replace lhs with (k false) at 1` → the equality premise of `srel_choose_stop`.
+* `exact (srel_choose_r_eq false k)` → `srel_choose_r_eq (ULift.up false) k`.
+* `cbn`, `rewrite SRed.ret SBRed.ret`, `ired` → `simp only` with the corresponding
+  return and bind equations, after the match commits.
 -/
 
 namespace CRIS
@@ -536,6 +545,8 @@ export HelpingResources
 
 section WSimRules
 
+open Paco
+
 universe rs rt
 
 variable {Γ : HRA.{g+2}} {«Σ» : GRA.{g+2}} {α : GAT.t.{g+2}}
@@ -548,6 +559,153 @@ variable (fl_s fl_t : GMap fname (fbody.{g+1} «Σ»))
 variable (jobs : SAny.t.{g} →
   itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 variable (mn : String) (sp : specmap.{g+1} «Σ»)
+
+omit hhelp in
+@[rocq_alias wsim_srel_src]
+private theorem wsim_srel_src
+    (Ist : iProp «Σ») (ps pt : Bool)
+    {Q_s : Type rs} {Q_t : Type rt} (QQ : retr_type.{g+1,rs,rt} «Σ» Q_s Q_t)
+    (E1 E2 : CoPset) (g : isim_rel.{g+1,rs,rt} «Σ»)
+    (i_rew i_org : itree (crisE.{g+1} «Σ») Q_s)
+    (i_t : itree (crisE.{g+1} «Σ») Q_t)
+    (SREL : srel Q_s false i_rew i_org) :
+    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+      Q_s Q_t QQ ps pt i_rew i_t ⊢
+    wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+      Q_s Q_t QQ ps pt i_org i_t := by
+  iintro SIM
+  iapply (wsim_unfold (Γ := Γ) (α := α) (β := β)
+    (fl_s := fl_s) (fl_t := fl_t) (Ist := Ist)
+    (R_s := Q_s) (R_t := Q_t) (g := g) (RR := QQ) (ps := ps) (pt := pt)
+    E1 E2)
+  iintro W
+  ihave SIM0 :
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist
+        ((∅, ∅) : CoPset × CoPset) g Q_s Q_t QQ ps pt i_rew i_t $$ [W SIM]
+  · iapply (wsim_fold (Γ := Γ) (α := α) (β := β)
+      (fl_s := fl_s) (fl_t := fl_t) (Ist := Ist)
+      (R_s := Q_s) (R_t := Q_t) (g := g) (RR := QQ) (ps := ps) (pt := pt)
+      E1 E2)
+    iframe
+  ihave ISIM := (wsim_isim (Γ := Γ) (α := α) (β := β)
+    (fl_s := fl_s) (fl_t := fl_t) (Ist := Ist)
+    (R_s := Q_s) (R_t := Q_t) (g := g) (RR := QQ) (ps := ps) (pt := pt)) $$ SIM0
+  iapply (isim_wsim (Γ := Γ) (α := α) (β := β)
+    (fl_s := fl_s) (fl_t := fl_t) (Ist := Ist)
+    (R_s := Q_s) (R_t := Q_t) (g := g) (RR := QQ) (ps := ps) (pt := pt))
+  iintro W0
+  ihave SIM1 := ISIM $$ W0
+  intro fmr _WF Hsim
+  unfold isim at Hsim ⊢
+  guclo (msim_srelC_spec
+    (fl_src := fl_s) (fl_tgt := fl_t) (Ist := Ist))
+  exact msim_srelC.msim_srelC_intro QQ ps pt i_rew i_org i_t fmr SREL Hsim
+
+omit hsub hinv hcris hhelp in
+@[rocq_alias srel_refl]
+private theorem srel_refl {R : Type rs} (p : Bool) (i : itree (crisE.{g+1} «Σ») R) :
+    srel R p i i := by
+  ginit
+  guclo srel_eqC_spec
+  exact srel_eqC.srel_eqC_intro p i
+
+omit hsub hinv hcris hhelp in
+@[rocq_alias srel_choose_r_eq]
+private theorem srel_choose_r_eq {X : Type (g+2)} {R : Type rs} (x : X)
+    (k : X → itree (crisE.{g+1} «Σ») R) :
+    srel R false (k x)
+      (y <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ») X (coreE.Choose X) ;;
+       k y) := by
+  apply paco4_fold
+  apply _srel.srel_def_choose_r false X (k x) k x True.intro
+  exact paco4_unfold _ _srel_mon _ _ _ _ _ (srel_refl true (k x))
+
+omit hhelp STATE in
+@[rocq_alias sbox_smod_choose]
+private theorem sbox_smod_choose (msk : emask.{g+1} «Σ») (X : Type (g+2)) :
+    SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+      (trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ») X (coreE.Choose X))) =
+    trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ») X (coreE.Choose X) := by
+  rw [SRed.core]
+  unfold itreeS.trigger ITree.trigger
+  rw [SBRed.vis]
+  simp [SB.msk_default, subevent_core_cris_eq, SBRed.ret]
+
+omit hhelp in
+@[rocq_alias srel_sbox_smod_choose_r_eq]
+private theorem srel_sbox_smod_choose_r_eq {X : Type (g+2)} {R : Type rs}
+    (msk : emask.{g+1} «Σ») (x : X) (k : X → itree (crisE.{g+1} «Σ») R) :
+    srel R false
+      (SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp (k x)))
+      (SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+        (y <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ») X (coreE.Choose X) ;;
+         k y))) := by
+  rw [SRed.bind, SBRed.bind, sbox_smod_choose]
+  exact srel_choose_r_eq x
+    (fun y => SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp (k y)))
+
+omit hsub hinv hcris hhelp in
+@[rocq_alias srel_bind_same_k]
+private theorem srel_bind_same_k {X : Type x} {R : Type rs}
+    (i_rew i_org : itree (crisE.{g+1} «Σ») X)
+    (k : X → itree (crisE.{g+1} «Σ») R)
+    (SIM : srel X false i_rew i_org) :
+    srel R false (ITree.bind i_rew k) (ITree.bind i_org k) :=
+  srel_bind SIM (fun x => srel_refl false (k x))
+
+omit hsub hinv hcris hhelp in
+theorem srel_choose_stop {R : Type rs}
+    (lhs : itree (crisE.{g+1} «Σ») R)
+    (k : ULift.{g+2,0} Bool → itree (crisE.{g+1} «Σ») R)
+    (EQ : lhs = k (ULift.up false)) :
+    srel R false lhs
+      (y <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+        (ULift.{g+2,0} Bool) (coreE.Choose (ULift.{g+2,0} Bool)) ;;
+       k y) := by
+  rw [EQ]
+  exact srel_choose_r_eq (ULift.up false) k
+
+public meta section
+open Lean Elab Tactic Meta
+
+/-- Match the single `lazymatch` in the proof of `srel_prehelp_zero`. -/
+elab "_helpingPrehelpZero" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let target ← instantiateMVars (← goal.getType)
+  -- Coq: | |- paco4 _srel bot4 _ false ?lhs (ITree.bind ?head ?k) =>
+  let_expr Paco.paco4 _ _ _ _ gf r _ p _ rhs := target
+    | throwError "expected a paco4 goal"
+  unless gf.isAppOf ``CRIS._srel && r.isAppOf ``Paco.Bot4 && p.isConstOf ``Bool.false do
+    throwError "expected paco4 _srel Bot4 with the false flag"
+  let_expr itreeS.ITree.bind _ _ _ _ _ := rhs
+    | throwError "expected a bind on the right"
+  -- The branch commits here. An incompatible head must fail.
+  replaceMainGoal (← goal.apply (← mkConstWithFreshMVarLevels ``srel_choose_stop))
+
+end
+
+@[rocq_alias srel_prehelp_zero]
+private theorem srel_prehelp_zero
+    (msk : emask.{g+1} «Σ») (N : Option Namespace) (reqid : Nat) :
+    srel Any.t.{g+1} false
+      (SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+        (Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ»)
+          (α := α) (β := β) N ;;;
+         HelpingOn.try_run (Γ := Γ) (α := α) (β := β) mn jobs reqid)))
+      (SB.sandbox msk (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+        (HelpingOn.prehelp (Γ := Γ) (α := α) (β := β) mn N ;;;
+         HelpingOn.try_run (Γ := Γ) (α := α) (β := β) mn jobs reqid))) := by
+  unfold HelpingOn.prehelp
+  rw [itreeS.unfold_iter]
+  unfold HelpingOn.prehelp_step
+  simp only [SRed.bind, SBRed.bind, itreeS.bind_bind]
+  apply srel_bind_cont _ _ _ _ rfl
+  intro u
+  left
+  rw [sbox_smod_choose]
+  _helpingPrehelpZero
+  simp only [Bool.false_eq_true, ite_false, SRed.ret, SBRed.ret,
+    itreeS.bind_ret_l, ITree.on_left]
 
 section Run
 
@@ -747,6 +905,55 @@ section GeneralResultUniverse
 
 variable (R_s : Type rs) (R_t : Type rt)
 variable (RR : retr_type.{g+1,rs,rt} «Σ» R_s R_t)
+
+@[rocq_alias wsim_helping_pend_try_run_tail]
+theorem wsim_helping_pend_try_run_tail
+    (reqid : Nat) (N : Option Namespace) (arg : SAny.t.{g})
+    (Irun Iambient : iProp «Σ»)
+    (ps pt : Bool)
+    (ktr_s : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_s)
+    {R : Type r} (itr_t : itree (crisE.{g+1} «Σ») R)
+    (ktr_t : R → itree (crisE.{g+1} «Σ») R_t)
+    (E1 E2 : CoPset)
+    (g : isim_rel.{g+1,rs,rt} «Σ») :
+    ⊢@{iProp «Σ»} iprop(
+      HelpPend (hhelp := hhelp) reqid N arg -∗
+      Irun -∗
+      (Irun -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+          R_s R_t RR true pt
+          (ret <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+             (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+               (ITree.iter (fun arg =>
+                 Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ»)
+                   (α := α) (β := β) N ;;;
+                 SB.sandbox (msk_pure («Σ» := «Σ»)) (jobs arg)) arg)) ;;
+           x_ <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+             (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+               (trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
+                  (agE.Assume (HelpDone reqid ret)) ;;;
+                Ret (E := crisE.{g+1} «Σ») (R := Any.t.{g+1})
+                  (Any.upcast (T := SAny.t.{g}) ret))) ;;
+           ktr_s x_)
+          (x <- itr_t ;; ktr_t x)) -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Iambient (E1, E2) g
+        R_s R_t RR ps pt
+        (x_ <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+          (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+            (HelpingOn.try_run (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+              mn jobs reqid)) ;;
+         ktr_s x_)
+        (x <- itr_t ;; ktr_t x)) := by
+  iintro Pend Irun SIM
+  unfold HelpingOn.try_run
+  cForceS (ULift.up (none : Option SAny.t.{g}))
+  cForceS (ULift.up N : HelpNamespace.{g+1})
+  cForceS (ULift.up arg : ULift.{g+2,g+1} SAny.t.{g})
+  cForceS
+  iframe Pend
+  cStepsS
+  simp only [itreeS.trigger, itreeS.bind_trigger]
+  iapply SIM $$ Irun
 
 @[rocq_alias wsim_HelpDone_try_run]
 theorem wsim_HelpDone_try_run

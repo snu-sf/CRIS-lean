@@ -181,6 +181,37 @@ instance SLRed_HelpDone (n : level) (reqid : Nat) (ret : SAny.t.{g}) :
 
 end Syn
 
+private theorem Help_agree_sep (reqid : Nat) (df1 df2 : DFrac Qp) (st1 st2 : help_state.{g}) :
+    (iprop(Help (hhelp := hhelp) reqid df1 st1 ∗ Help reqid df2 st2) : iProp «Σ») ⊢
+      iprop(⌜st1 = st2⌝ : iProp «Σ») := by
+  unfold Help
+  refine BIBase.Entails.trans
+    (own_valid_2 («Σ» := «Σ») hhelp.help_name
+      (helpFragR reqid df1 st1) (helpFragR reqid df2 st2)) ?_
+  apply pure_mono
+  intro Hvalid
+  exact Agree.toAgree_op_inv ((GMapView.frag_op_valid reqid df1 df2
+    (Agree.toAgree st1) (Agree.toAgree st2)).mp Hvalid.2).2
+
+@[rocq_alias Help_agree]
+theorem Help_agree (reqid : Nat) (df1 df2 : DFrac Qp) (st1 st2 : help_state.{g}) :
+    ⊢@{iProp «Σ»} iprop(Help (hhelp := hhelp) reqid df1 st1 -∗
+      Help reqid df2 st2 -∗ ⌜st1 = st2⌝) := by
+  iintro H1 H2
+  iapply (Help_agree_sep (hhelp := hhelp) reqid df1 df2 st1 st2)
+  iframe
+
+@[rocq_alias HelpPend_Done_exclusive]
+theorem HelpPend_Done_exclusive (reqid : Nat) (N : Option Namespace)
+    (arg ret : SAny.t.{g}) :
+    ⊢@{iProp «Σ»} iprop(HelpPend (hhelp := hhelp) reqid N arg -∗
+      HelpDone reqid ret -∗ False) := by
+  unfold HelpPend HelpDone
+  iintro Hpend Hdone
+  ihave %Heq := Help_agree (hhelp := hhelp) reqid (DFrac.own (1 : Qp)) DFrac.discard
+    (help_state.Pend N arg) (help_state.Done ret) $$ Hpend Hdone
+  cases Heq
+
 private theorem Help_persist_BI (reqid : Nat) (dq : DFrac Qp) (st : help_state.{g}) :
     (Help (hhelp := hhelp) reqid dq st : iProp «Σ») ⊢
       iprop(|==> Help reqid DFrac.discard st) := by
@@ -209,7 +240,7 @@ end HelpingResources
 
 export HelpingResources
   (Help HelpPend HelpDone syn_Help SLRed_Help syn_HelpPend SLRed_HelpPend
-   syn_HelpDone SLRed_HelpDone Help_persist HelpDone_persistent)
+   syn_HelpDone SLRed_HelpDone Help_agree HelpPend_Done_exclusive Help_persist HelpDone_persistent)
 
 end
 end CRIS
