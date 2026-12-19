@@ -4,14 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofCallContinue
+public import CRIS.Library.Helping.HelpingOnOffproofCases
+public import CRIS.Library.Helping.HelpingOnOffproofPrehelpChoice
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off call Helping.run case
 
-Named helper for the `Helping.run` subcase inside Rocq HEAD line 2543.
+Part of the simulation in `library/helping/HelpingOnOffOrdinary.v`.
 -/
 
 namespace CRIS
@@ -45,9 +46,8 @@ variable [hhelp : helpingGS.{g} «Σ»]
 variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
-/-!
-Rocq HEAD line 2543 `{ (* call case *) }`, `Helping.run` arm.
--/
+/-- Issue a fresh pending ticket. The prehelp loop may yield, wait or call
+`Helping.help` before the owner claims its own job. -/
 theorem helping_onoff_case_call_run
     (rr : GSimRel.{g+1,g+2,g+2})
     (ctx : Mod.t.{g+1} «Σ») (rs_t rs_s : GRAUR «Σ»)
@@ -77,14 +77,7 @@ theorem helping_onoff_case_call_run
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -134,26 +127,12 @@ theorem helping_onoff_case_call_run
         (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
           (x.1.2 : lmodThread.{g+1} «Σ»)))
         (yieldTgtState ths mtid st_ctx, rt)) := by
-  -- Rocq HEAD line 2543 `{ (* call case *) }`, `Helping.run` arm.
   have Hcontinue_tag_active :=
     helping_onoff_continue_tag_active
       (Γ := Γ) (α := α) (β := β) (τ := τ)
       (mn := mn) (msk := msk) (jobs := jobs)
       (rr := rr) ctx rs_t rs_s tl mtid stid ths st_ctx
       CIH Hstid_cur_length Hlookup Hst_src
-  have Hcontinue_none :=
-    helping_onoff_continue_none
-      (Γ := Γ) (α := α) (β := β) (τ := τ)
-      (mn := mn) (msk := msk) (jobs := jobs)
-      (rr := rr) ctx rs_t rs_s tl mtid stid ths st_ctx reqmap
-      CIH Hstid_cur_length Hlookup Hst_src Hst_tgt
-  have Hcontinue_call :=
-    helping_onoff_continue_call
-      (Γ := Γ) (α := α) (β := β) (τ := τ)
-      (mn := mn) (msk := msk) (jobs := jobs)
-      (rr := rr) ctx rs_t rs_s WF rt rs tl mtid stid ths st_ctx reqmap
-      itr_s itr_tgt0 CIH Hstid_cur_length Hlookup Hst_src
-      Hst_tgt Hres Htl Hreqmap
   rw [Hsrc_eq] at Htid_src
   rw [Htgt_eq] at Htid_tgt
   have WFS_call :
@@ -274,10 +253,7 @@ theorem helping_onoff_case_call_run
                 (F := crisE.{g+1} «Σ») EventUnit.{g+1}
                 (agE.Assume (HelpingResources.HelpPend
                   rid0.down Nhelpee j)) ;;;
-              Sch.yield_namespace
-                (E := crisE.{g+1} «Σ»)
-                («Σ» := «Σ») (α := α) (β := β)
-                Nhelpee ;;;
+              HelpingOn.prehelp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn Nhelpee ;;;
               HelpingOn.try_run
                 (Γ := Γ) (α := α) (β := β)
                 mn jobs rid0.down)) ;;
@@ -312,10 +288,7 @@ theorem helping_onoff_case_call_run
             (SModTr.trans (Γ := Γ) (α := α)
               (β := β)
               (∅ : specmap.{g+1} «Σ»)
-              (Sch.yield_namespace
-                (E := crisE.{g+1} «Σ»)
-                («Σ» := «Σ») (α := α) (β := β)
-                Nhelpee ;;;
+              (HelpingOn.prehelp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn Nhelpee ;;;
               HelpingOn.try_run
                 (Γ := Γ) (α := α) (β := β)
                 mn jobs rid)) ;;
@@ -386,6 +359,8 @@ theorem helping_onoff_case_call_run
             (HelpingOn.try_run (Γ := Γ)
               (α := α) (β := β) mn jobs rid)) ;;
         ktr_t x
+      let prehelp_t := prehelpAfterYield (Γ := Γ) (α := α) (β := β) (τ := τ)
+        mn jobs Nhelpee rid ktr_t
       refine gsim_Yield_tgt (Γ := Γ) («Σ» := «Σ») (α := α)
         (β := β) (τ := τ) (mn := mn) (msk := msk)
         (jobs := jobs) (r := Bot7) (g := rr)
@@ -403,7 +378,7 @@ theorem helping_onoff_case_call_run
           (x.1.2 : lmodThread.{g+1} «Σ»))).set
           stid (⇓cris (afterAssume_t ())))
         (HelpingOff.scopes mn) afterYield_s
-        afterYield_t ctx st_ctx rs_t rs_s ths mtid mtid
+        prehelp_t ctx st_ctx rs_t rs_s ths mtid mtid
         rt1 rs WFS WF Hst_src Hst_tgt Hrs1 Hr1 ?_ ?_ ?_ ?_
       · rw [List.getElem?_set_self
           Hstid_src_map_length]
@@ -425,13 +400,60 @@ theorem helping_onoff_case_call_run
         congr
         rename_i _ ret
         cases ret <;> rfl
-      · simp [List.getElem?_set_self
-          Hstid_tgt_map_length, afterAssume_t,
-          afterYield_t, HelpingOn.scopes,
-          HelpingOff.scopes, SRed.bind, SRed.ret,
-          SBRed.bind, SBRed.ret,
-          itreeS.bind_bind, itreeS.bind_ret_l]
+      · rw [List.getElem?_set_self Hstid_tgt_map_length]
+        dsimp only [afterAssume_t]
+        rw [prehelp_yield_choice (Γ := Γ) (α := α) (β := β) (τ := τ)]
+        rfl
       · rw [List.set_set, List.set_set]
+        refine gsim_Choose_tgt (X := ULift.{g+2,0} Bool)
+          (k := prehelpAfterAgain (Γ := Γ) (α := α) (β := β) (τ := τ)
+            mn jobs Nhelpee rid ktr_t)
+          (Hi := List.getElem?_set_self Hstid_tgt_map_length) ?_
+        rintro ⟨again⟩
+        rw [List.set_set]
+        cases again
+        case true =>
+          -- A prehelp iteration either calls help or waits one step.
+          refine gsim_Choose_tgt (X := ULift.{g+2,0} Bool)
+            (k := prehelpAfterSelect (Γ := Γ) (α := α) (β := β) (τ := τ)
+              mn jobs Nhelpee rid ktr_t)
+            (Hi := List.getElem?_set_self Hstid_tgt_map_length) ?_
+          rintro ⟨selected⟩
+          rw [List.set_set]
+          let new_s := helpee_inprogress_owned_s (Γ := Γ) (α := α) (β := β)
+            (τ := τ) mn jobs Nhelpee j ktr_s
+          let new_t := ⇓cris (prehelpAfterSelect (Γ := Γ) (α := α) (β := β)
+            (τ := τ) mn jobs Nhelpee rid ktr_t (ULift.up selected))
+          let new_tag : HelpThreadTag.{g} := some (.ThreadOwner .OwnerPrehelp
+            (rid, .Pend Nhelpee j, none, none))
+          have Hrel_new :
+              help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
+                (mn := mn) (msk := msk) jobs new_s new_t new_tag := by
+            cases selected
+            · exact .help_rel_owner_prehelp_loop_owned rid Nhelpee ktr_s _ _ _ _ _
+                ktr_t (.owner_helping_pend j) rfl Hkont
+            · exact .help_rel_owner_prehelp_help_owned rid Nhelpee ktr_s _ _ _ _ _ _
+                ktr_t (.owner_helping_pend j) rfl rfl Hkont
+          have Howned :
+              ⇓cris (⇓sb(msk_scp (HelpingOff.scopes mn) msk_true)
+                (SModTr.trans (Γ := Γ) (α := α) (β := β) (∅ : specmap.{g+1} «Σ»)
+                  (Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ»)
+                    (α := α) (β := β) Nhelpee)) ;;; afterYield_s) = new_s := by
+            simp only [new_s, helpee_inprogress_owned_s, owner_helping_job_itr,
+              owner_helping_job_k, afterYield_s, HelpingOn.scopes, HelpingOff.scopes,
+              yield_namespace_tau_step, SRed.bind, SBRed.bind, SRed.ret, SBRed.ret,
+              itreeS.bind_bind, itreeS.bind_ret_l]
+            rfl
+          rw [Howned]
+          exact Hcontinue_tag_active rt1 rs reqmap_pend Hres1 Hst_tgt new_s new_t
+            new_tag Hrel_new
+            (reqmap_rel_insert_true tl reqmap stid (itr_s, itr_tgt0) (new_s, new_t)
+              rid (.Pend Nhelpee j) .OwnerPrehelp
+              (Iris.Std.not_elem_of_dom_2 Hfresh) Htl Hreqmap)
+            mtid stid ⟨rfl, trivial⟩
+        -- Self-help claims the pending ticket after prehelp returns.
+        rw [show prehelpAfterAgain (Γ := Γ) (α := α) (β := β) (τ := τ)
+          mn jobs Nhelpee rid ktr_t (ULift.up false) = afterYield_t from rfl]
         have Hpending0 :
             PartialMap.get? reqmap_pend rid =
               some (help_state.Pend Nhelpee j) := by
@@ -1087,7 +1109,7 @@ theorem helping_onoff_case_call_run
                 Hcontinue_tag_active rt4 rs1
                   reqmap_done_ip Hres4 Hst_tgt
                   new_s new_t none Hrel_new Hreqmap_new
-                  trivial mtid stid
+                  mtid stid trivial
             cases ret with
             | inl arg1 =>
                 let jobLoop_s (argj : SAny.t.{g}) :
@@ -1564,9 +1586,7 @@ theorem helping_onoff_case_call_run
                           help_rel (Γ := Γ) (α := α)
                             (β := β) (τ := τ) (mn := mn)
                             (msk := msk) jobs new_s new_t
-                            (some (Sum.inl (rid,
-                              help_state.InProgress,
-                              none))) := by
+                            (some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))) := by
                         refine help_rel.help_rel_job_loop
                           (Γ := Γ) (α := α) (β := β)
                           (τ := τ) (mn := mn) (msk := msk)
@@ -1610,52 +1630,31 @@ theorem helping_onoff_case_call_run
                       have Hreqmap_base :
                           reqmap_rel
                             (tl.set stid ((new_s, new_t),
-                              some (Sum.inl (rid,
-                                help_state.InProgress, none))))
+                              some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                             reqmap_ip_base := by
                         exact reqmap_rel_insert_true tl reqmap stid
                           (itr_s, itr_tgt0) (new_s, new_t)
-                          rid help_state.InProgress
+                          rid help_state.InProgress .OwnerActive
                           Hfresh_dom Htl Hreqmap
                       have Hreqmap_new :
                           reqmap_rel
                             (tl.set stid ((new_s, new_t),
-                              some (Sum.inl (rid,
-                                help_state.InProgress, none))))
+                              some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                             reqmap_ip := by
                         refine reqmap_rel_of_map_equiv
                           (tl.set stid ((new_s, new_t),
-                            some (Sum.inl (rid,
-                              help_state.InProgress, none))))
+                            some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                           reqmap_ip_base reqmap_ip ?_
                           Hreqmap_base
                         dsimp [reqmap_ip_base, reqmap_ip,
                           reqmap_pend]
                         exact Iris.Std.insert_insert
-                      have Hextra :
-                          ∃ (mtid_i : Nat)
-                            (ro_i : Option SAny.t.{g}),
-                            ths[mtid_i]? =
-                              some (stid, ro_i) := by
-                        rw [List.getElem?_map] at Hmtid
-                        cases Hitem : ths[mtid]? with
-                        | none =>
-                            rw [Hitem] at Hmtid
-                            cases Hmtid
-                        | some item =>
-                            rcases item with ⟨stid0, ro⟩
-                            rw [Hitem] at Hmtid
-                            simp at Hmtid
-                            subst stid0
-                            exact ⟨mtid, ro, Hitem⟩
                       exact Paco.gpaco7_mon
                         (Hcontinue_tag_active rt4 rs4
                           reqmap_ip ⟨Hrs4, Hr4⟩ Hst_tgt
                           new_s new_t
-                          (some (Sum.inl (rid,
-                            help_state.InProgress, none)))
-                          Hrel_new Hreqmap_new Hextra
-                          mtid_t1 stid_t1)
+                          (some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none)))
+                          Hrel_new Hreqmap_new mtid_t1 stid_t1 trivial)
                         (by
                           intro R0 R1 RR0 ps0 pt0 isrc
                             itgt h
@@ -1698,8 +1697,7 @@ theorem helping_onoff_case_call_run
                   help_rel (Γ := Γ) (α := α) (β := β)
                     (τ := τ) (mn := mn) (msk := msk)
                     jobs new_s new_t
-                    (some (Sum.inl (rid,
-                      help_state.InProgress, none))) := by
+                    (some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))) := by
                 refine help_rel.help_rel_job_loop
                   (Γ := Γ) (α := α) (β := β) (τ := τ)
                   (mn := mn) (msk := msk) (jobs := jobs)
@@ -1735,49 +1733,28 @@ theorem helping_onoff_case_call_run
               have Hreqmap_base :
                   reqmap_rel
                     (tl.set stid ((new_s, new_t),
-                      some (Sum.inl (rid,
-                        help_state.InProgress, none))))
+                      some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                     reqmap_ip_base := by
                 exact reqmap_rel_insert_true tl reqmap stid
                   (itr_s, itr_tgt0) (new_s, new_t)
-                  rid help_state.InProgress
+                  rid help_state.InProgress .OwnerActive
                   Hfresh_dom Htl Hreqmap
               have Hreqmap_new :
                   reqmap_rel
                     (tl.set stid ((new_s, new_t),
-                      some (Sum.inl (rid,
-                        help_state.InProgress, none))))
+                      some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                     reqmap_ip := by
                 refine reqmap_rel_of_map_equiv
                   (tl.set stid ((new_s, new_t),
-                    some (Sum.inl (rid,
-                      help_state.InProgress, none))))
+                    some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none))))
                   reqmap_ip_base reqmap_ip ?_
                   Hreqmap_base
                 dsimp [reqmap_ip_base, reqmap_ip, reqmap_pend]
                 exact Iris.Std.insert_insert
-              have Hextra_new :
-                  ∃ (mtid_i : Nat)
-                    (ro_i : Option SAny.t.{g}),
-                    ths[mtid_i]? =
-                      some (stid, ro_i) := by
-                rw [List.getElem?_map] at Hmtid
-                cases Hitem : ths[mtid]? with
-                | none =>
-                    rw [Hitem] at Hmtid
-                    cases Hmtid
-                | some item =>
-                    rcases item with ⟨stid0, ro⟩
-                    rw [Hitem] at Hmtid
-                    simp at Hmtid
-                    subst stid0
-                    exact ⟨mtid, ro, Hitem⟩
               exact Hcontinue_tag_active rtf rsf
                 reqmap_ip ⟨Hrsf, Hrf⟩ Hst_tgt new_s new_t
-                (some (Sum.inl (rid,
-                  help_state.InProgress, none)))
-                Hrel_new Hreqmap_new Hextra_new
-                mtid_t1 stid_t1
+                (some (.ThreadOwner .OwnerActive (rid, .InProgress, none, none)))
+                Hrel_new Hreqmap_new mtid_t1 stid_t1 trivial
         | some ret0 =>
           let k_done (_ : Unit) :
               Citree.{g+1} (crisE.{g+1} «Σ») Any.t.{g+1} :=
@@ -1843,15 +1820,13 @@ theorem helping_onoff_case_call_run
                     (E := crisE.{g+1} «Σ»)
                     («Σ» := «Σ») (α := α)
                     (β := β) Nhelpee))) ;;;
-              afterYield_t))
+              prehelp_t))
           have Hrel_new :
               help_rel (Γ := Γ) (α := α)
                 (β := β) (τ := τ) (mn := mn)
                 (msk := msk) jobs new_s new_t
-                (some (Sum.inl (rid,
-                  help_state.Pend Nhelpee j,
-                  none))) := by
-            refine help_rel.help_rel_helpee_pend
+                (some (.ThreadOwner .OwnerPrehelpResume (rid, .Pend Nhelpee j, none, none))) := by
+            refine help_rel.help_rel_owner_prehelp_resume
               (Γ := Γ) (α := α) (β := β)
               (τ := τ) (mn := mn) (msk := msk)
               (jobs := jobs) (N := Nhelpee)
@@ -1864,25 +1839,19 @@ theorem helping_onoff_case_call_run
                 SBRed.bind, itreeS.bind_bind,
                 itreeS.bind_ret_l]
               rfl
-            · simp [new_t, afterYield_t,
-                helpee_pend_t, HelpingOn.try_run,
-                HelpingOn.scopes, HelpingOff.scopes,
-                SRed.bind, SRed.ret, SBRed.bind,
-                SBRed.ret, itreeS.bind_bind,
-                itreeS.bind_ret_l]
+            · rw [owner_prehelp_resume_choice]
+              rfl
           have Hfresh_dom :
               rid ∉ FinMapDom.dom reqmap :=
             Iris.Std.not_elem_of_dom_2 Hfresh
           have Hreqmap_new :
               reqmap_rel
                 (tl.set stid ((new_s, new_t),
-                  some (Sum.inl (rid,
-                    help_state.Pend Nhelpee j,
-                    none))))
+                  some (.ThreadOwner .OwnerPrehelpResume (rid, .Pend Nhelpee j, none, none))))
                 reqmap_pend := by
             exact reqmap_rel_insert_true tl reqmap
               stid (itr_s, itr_tgt0) (new_s, new_t)
-              rid (help_state.Pend Nhelpee j)
+              rid (help_state.Pend Nhelpee j) .OwnerPrehelpResume
               Hfresh_dom Htl Hreqmap
           have Hextra_new :
               ∃ (mtid_i : Nat)
@@ -1902,10 +1871,8 @@ theorem helping_onoff_case_call_run
                 exact ⟨mtid, ro, Hitem⟩
           exact Hcontinue_tag_active rtp rsp
             reqmap_pend ⟨Hrsfreeze, Hrfreeze⟩ Hst_tgt new_s new_t
-            (some (Sum.inl (rid,
-              help_state.Pend Nhelpee j, none)))
-            Hrel_new Hreqmap_new Hextra_new mtid_t1
-            stid_t1
+            (some (.ThreadOwner .OwnerPrehelpResume (rid, .Pend Nhelpee j, none, none)))
+            Hrel_new Hreqmap_new mtid_t1 stid_t1 Hextra_new
 
 end HelpingOnOff
 

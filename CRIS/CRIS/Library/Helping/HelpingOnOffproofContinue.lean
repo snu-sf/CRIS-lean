@@ -12,7 +12,7 @@ public meta import Iris.Std.RocqPorting
 /-! # Helping on/off coinduction continuations
 
 Lean port of continuation proof blocks from
-`library/helping/HelpingOnOffproof.v`.
+`library/helping/HelpingOnOffOrdinary.v`.
 -/
 
 namespace CRIS
@@ -44,7 +44,7 @@ variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
 /-!
-The Coq proof repeatedly performs the same Paco step after one source/target
+The Rocq proof repeatedly performs the same Paco step after one source/target
 thread pair has been rewritten.  The lemmas below are the shared continuations
 for the first coinductive phase:
 
@@ -57,6 +57,63 @@ for the first coinductive phase:
 * the `_id` variants bundle the Coq `reqmap_rel_id` and `reqmap_rel_append`
   steps used by the ordinary untagged-thread cases.
 -/
+
+/-- Update the owner and helper together and switch to the selected thread. -/
+theorem help_lookup_set_two_switch
+    (tl : List (HelpThreadPair.{g} («Σ» := «Σ»))) (ths : thpool.{g})
+    (i1 i2 active : Nat)
+    (src1 tgt1 src2 tgt2 :
+      Citree.{g+1} (lmodE.{g+1} (GRAUR «Σ»)) Any.t.{g+1})
+    (tag1 tag2 : HelpThreadTag.{g}) :
+    i1 < tl.length →
+    i2 < tl.length →
+    i1 ≠ i2 →
+    (∀ (i : Nat) (itr_s itr_t : Citree.{g+1} (lmodE.{g+1} (GRAUR «Σ»)) Any.t.{g+1})
+        (tag : HelpThreadTag.{g}),
+      tl[i]? = some ((itr_s, itr_t), tag) →
+        help_rel (Γ := Γ) (α := α) (β := β) (τ := τ) (mn := mn) (msk := msk)
+          jobs itr_s itr_t tag ∧ thread_role_wf i2 ths i tag) →
+    help_rel (Γ := Γ) (α := α) (β := β) (τ := τ) (mn := mn) (msk := msk)
+      jobs src1 tgt1 tag1 →
+    thread_role_wf active ths i1 tag1 →
+    help_rel (Γ := Γ) (α := α) (β := β) (τ := τ) (mn := mn) (msk := msk)
+      jobs src2 tgt2 tag2 →
+    thread_role_wf active ths i2 tag2 →
+    ∀ (i : Nat) (itr_s itr_t : Citree.{g+1} (lmodE.{g+1} (GRAUR «Σ»)) Any.t.{g+1})
+        (tag : HelpThreadTag.{g}),
+      ((tl.set i1 ((src1, tgt1), tag1)).set i2
+        ((src2, tgt2), tag2))[i]? = some ((itr_s, itr_t), tag) →
+        help_rel (Γ := Γ) (α := α) (β := β) (τ := τ) (mn := mn) (msk := msk)
+          jobs itr_s itr_t tag ∧ thread_role_wf active ths i tag := by
+  intro Hi1 Hi2 Hne Hlookup Hrel1 Hactive1 Hrel2 Hactive2 i itr_s itr_t tag Hget
+  by_cases hi2 : i = i2
+  · subst i
+    have Hi2' : i2 < (tl.set i1 ((src1, tgt1), tag1)).length := by
+      simpa [List.length_set] using Hi2
+    rw [List.getElem?_set_self Hi2'] at Hget
+    cases Hget
+    exact ⟨Hrel2, Hactive2⟩
+  · by_cases hi1 : i = i1
+    · subst i
+      rw [List.getElem?_set_ne (by intro h; exact Hne h.symm)] at Hget
+      rw [List.getElem?_set_self Hi1] at Hget
+      cases Hget
+      exact ⟨Hrel1, Hactive1⟩
+    · rw [List.getElem?_set_ne (by intro h; exact hi2 h.symm)] at Hget
+      rw [List.getElem?_set_ne (by intro h; exact hi1 h.symm)] at Hget
+      have H := Hlookup i itr_s itr_t tag Hget
+      exact ⟨H.1, thread_role_wf_switch i2 active ths i tag hi2 H.2⟩
+
+theorem thread_role_wf_claimed
+    (active : Nat) (ths : thpool.{g}) (stid : Nat) (phase : owner_phase)
+    (rid : Nat) (arg : SAny.t.{g}) (N : Option Namespace)
+    (outgoing : Option help_payload.{g}) (Hphase : phase ≠ .OwnerPrehelp)
+    (Hscheduled : ∃ (mtid : Nat) (ro : Option SAny.t.{g}), ths[mtid]? = some (stid, ro)) :
+    thread_role_wf active ths stid
+      (some (.ThreadOwner phase (rid, .InProgress, some (rid, arg, N), outgoing))) := by
+  cases phase with
+  | OwnerPrehelp => contradiction
+  | _ => exact Hscheduled
 
 theorem helping_onoff_continue_tag_active
     (rr : GSimRel.{g+1,g+2,g+2})
@@ -76,14 +133,7 @@ theorem helping_onoff_continue_tag_active
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx)) :
@@ -96,15 +146,8 @@ theorem helping_onoff_continue_tag_active
       help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
         (mn := mn) (msk := msk) jobs new_s new_t new_tag →
       reqmap_rel (tl.set stid ((new_s, new_t), new_tag)) reqmap' →
-      (match new_tag with
-      | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-          ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-            ths[mtid_i]? = some (stid, ro_i)
-      | some (Sum.inl (_, help_state.InProgress, _)) =>
-          ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-            ths[mtid_i]? = some (stid, ro_i)
-      | _ => True) →
       ∀ (active_mtid active_stid : Nat),
+      thread_role_wf active_stid ths stid new_tag →
       gpaco7 (@_gsim.{g+1,g+2,g+2}) (cpn7 (@_gsim.{g+1,g+2,g+2})) Bot7 rr
         (threadRet.{g+1} «Σ») (threadRet.{g+1} «Σ»)
         (fun ret_src ret_tgt : threadRet.{g+1} «Σ» =>
@@ -121,9 +164,9 @@ theorem helping_onoff_continue_tag_active
           ((tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
             (x.1.2 : lmodThread.{g+1} «Σ»))).set stid new_t)
           (yieldTgtState ths active_mtid st_ctx, rt)) := by
-  -- Coq continuation after updating the active tagged helping thread.
+  -- Rocq continuation after updating the active tagged helping thread.
   intro rt rs reqmap' Hres Hst_tgt_base new_s new_t new_tag Hrel_new
-    Hreqmap_new Hextra_new mtid_s1 stid_s1
+    Hreqmap_new mtid_s1 stid_s1 Hextra_new
   have Hst_src_active :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid_s1 st_ctx) := by
@@ -161,7 +204,8 @@ theorem helping_onoff_continue_tag_active
             intro h
             exact Hi h.symm)] at Hget
           exact Hget
-        exact Hlookup i old_s old_t old_tag Hget_old
+        have Hold := Hlookup i old_s old_t old_tag Hget_old
+        exact ⟨Hold.1, thread_role_wf_switch stid stid_s1 ths i old_tag Hi Hold.2⟩
   · exact smj_lt_mid_top
   · exact smj_lt_mid_top
 
@@ -184,14 +228,7 @@ theorem helping_onoff_continue_none
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -220,7 +257,7 @@ theorem helping_onoff_continue_none
           ((tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
             (x.1.2 : lmodThread.{g+1} «Σ»))).set stid new_t)
           (yieldTgtState ths mtid st_ctx, rt)) := by
-  -- Coq continuation for an untagged current thread.
+  -- Rocq continuation for an untagged current thread.
   intro rt rs Hres new_s new_t Hrel_new Hreqmap_new
   apply Paco.gpaco7_step (gf_mon := gsim_mon)
   apply _gsim.gsim_progress (ps0 := smj_mid) (pt0 := smj_mid)
@@ -270,14 +307,7 @@ theorem helping_onoff_continue_none_ths
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True) :
+          thread_role_wf stid ths i old_tag) :
     ∀ (rt rs : GRAUR «Σ»),
       HelpingResources.res_rel (hhelp := hhelp) reqmap rt rs →
     ∀ (ths' : thpool.{g}),
@@ -294,14 +324,7 @@ theorem helping_onoff_continue_none_ths
           (old_tag : HelpThreadTag.{g}),
         i ≠ stid →
         tl[i]? = some ((old_s, old_t), old_tag) →
-        match old_tag with
-        | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-            ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-              ths'[mtid_i]? = some (i, ro_i)
-        | some (Sum.inl (_, help_state.InProgress, _)) =>
-            ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-              ths'[mtid_i]? = some (i, ro_i)
-        | _ => True) →
+        thread_role_wf stid ths' i old_tag) →
       gpaco7 (@_gsim.{g+1,g+2,g+2}) (cpn7 (@_gsim.{g+1,g+2,g+2})) Bot7 rr
         (threadRet.{g+1} «Σ») (threadRet.{g+1} «Σ»)
         (fun ret_src ret_tgt : threadRet.{g+1} «Σ» =>
@@ -318,7 +341,7 @@ theorem helping_onoff_continue_none_ths
           ((tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
             (x.1.2 : lmodThread.{g+1} «Σ»))).set stid new_t)
           (yieldTgtState ths' mtid st_ctx, rt)) := by
-  -- Coq continuation for an untagged thread after changing the scheduler pool.
+  -- Rocq continuation for an untagged thread after changing the scheduler pool.
   intro rt rs Hres ths' Hst_src' Hst_tgt' new_s new_t Hrel_new
     Hreqmap_new Hextra_new
   apply Paco.gpaco7_step (gf_mon := gsim_mon)
@@ -370,14 +393,7 @@ theorem helping_onoff_continue_none_id
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -436,14 +452,7 @@ theorem helping_onoff_continue_none_active_id
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -481,7 +490,7 @@ theorem helping_onoff_continue_none_active_id
     (rr := rr) ctx rs_t rs_s tl mtid stid ths st_ctx HCIH Hstid_cur_length
     Hlookup Hst_src rt rs reqmap Hres Hst_tgt new_s new_t none Hrel_new
     (reqmap_rel_id stid (cur_s, cur_t) (new_s, new_t) none tl reqmap Htl Hreqmap)
-    trivial mtid active
+    mtid active trivial
 
 theorem helping_onoff_continue_spawn_id
     (rr : GSimRel.{g+1,g+2,g+2})
@@ -503,14 +512,7 @@ theorem helping_onoff_continue_spawn_id
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -611,14 +613,7 @@ theorem helping_onoff_continue_spawn_ths_id
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Htl : tl[stid]? = some ((cur_s, cur_t), none))
     (Hreqmap : reqmap_rel tl reqmap) :
     ∀ (rt rs : GRAUR «Σ»),
@@ -639,14 +634,7 @@ theorem helping_onoff_continue_spawn_ths_id
           (old_tag : HelpThreadTag.{g}),
         i ≠ stid →
         tl[i]? = some ((old_s, old_t), old_tag) →
-        match old_tag with
-        | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-            ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-              ths'[mtid_i]? = some (i, ro_i)
-        | some (Sum.inl (_, help_state.InProgress, _)) =>
-            ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-              ths'[mtid_i]? = some (i, ro_i)
-        | _ => True) →
+        thread_role_wf stid ths' i old_tag) →
       gpaco7 (@_gsim.{g+1,g+2,g+2}) (cpn7 (@_gsim.{g+1,g+2,g+2})) Bot7 rr
         (threadRet.{g+1} «Σ») (threadRet.{g+1} «Σ»)
         (fun ret_src ret_tgt : threadRet.{g+1} «Σ» =>
@@ -732,14 +720,7 @@ theorem helping_onoff_continue_none_state_id
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Htl : tl[stid]? = some ((cur_s, cur_t), none))
     (Hreqmap : reqmap_rel tl reqmap) :
     ∀ (rt rs : GRAUR «Σ»),

@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofBase
+public import CRIS.Library.Helping.HelpingOnOffBase
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off proof layer
 
-Lean port of the definition surface from `library/helping/HelpingOnOffproof.v`.
+Initial simulation branches from `library/helping/HelpingOnOffproof.v`.
 -/
 
 namespace CRIS
@@ -156,11 +156,11 @@ theorem helping_onoff_initial_rel
           cases hstid2
         · intro h
           rcases h with ⟨arg, harg⟩
-          cases stid <;> simp at harg
+          cases stid <;> simp [helper_at, role_helper] at harg
       · intro stid stid2 reqid arg hfst _
         cases hfst
     · intro stid rid st no hlookup
-      cases stid <;> simp at hlookup
+      cases stid <;> simp [owner_at, role_owner] at hlookup
     · intro rid N arg hlookup
       rw [Iris.Std.lookup_empty] at hlookup
       cases hlookup

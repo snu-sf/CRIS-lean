@@ -4,14 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofTerminate
+public import CRIS.Library.Helping.HelpingOnOffOwner
+public import CRIS.Library.Helping.HelpingOnOffHelper
+public import CRIS.Library.Helping.HelpingOnOffOrdinary
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off proof layer
 
-Lean port of the definition surface from `library/helping/HelpingOnOffproof.v`.
+Lean port of `library/helping/HelpingOnOffproof.v`.
 -/
 
 namespace CRIS
@@ -41,44 +43,9 @@ variable [hhelp : helpingGS.{g} «Σ»]
 
 variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
-/-!
-Coq baseline proof structure for `helping_onoff_correct`.
 
-The Coq proof has a short wrapper followed by one large coinduction:
-
-1. prove the source module is well-formed from target well-formedness;
-2. split on the context entry lookup and discharge the missing/disabled entry
-   cases with the existing entry stubs;
-3. compile the concrete entry body and start `gsim_adequacy`;
-4. run one Paco coinduction over `helpingOnOffRel`, whose invariant records:
-   the paired source/target thread list, scheduler state, target request map,
-   `reqmap_rel`, per-thread `help_rel`, and state well-formedness;
-5. follow the Coq case order inside the coinduction: no current thread,
-   tagged helping states, ordinary context events/calls, exported helping and
-   scheduler calls, and continuation states (`inner_spawn_pend`, `join_pend`,
-   termination).
-
-The Lean proof keeps this order.  The first structural coinduction cases are
-named helper lemmas in `HelpingOnOffproofInitial.lean`; repeated Paco
-continuations are in `HelpingOnOffproofContinue.lean`; named coinduction
-branches are factored by Coq chunk boundary:
-
-* `HelpingOnOffproofCases.lean`: return and done-client branches;
-* `HelpingOnOffproofPending.lean`: Coq line 1359, pending client;
-* `HelpingOnOffproofInProgress.lean`: Coq line 1526, in-progress self-job;
-* `HelpingOnOffproofBeingHelped.lean`: Coq line 1526, being-helped client;
-* `HelpingOnOffproofHelperThread.lean`: Coq line 1774, helper thread;
-* `HelpingOnOffproofContext.lean`: Coq line 2078, ordinary context events;
-* `HelpingOnOffproofCall*.lean`: Coq line 2447, ordinary calls split into
-  run/help/scheduler subcases;
-* `HelpingOnOffproofInnerSpawn.lean`: Coq line 3348, inner spawn;
-* `HelpingOnOffproofJoin.lean`: Coq line 3420, join;
-* `HelpingOnOffproofTerminate.lean`: Coq line 3519, terminate.
-
-This file intentionally keeps only the wrapper/coinduction dispatcher.  The
-large branch proofs live in the helper files above, matching the high-level
-`{ ... }` chunks in the Coq proof.
--/
+/- Erase the helping protocol after proving a common scheduler invariant.
+The simulation splits on the role of the current thread. -/
 set_option maxHeartbeats 8000000 in
 @[rocq_alias HelpingOnOff.helping_onoff_correct]
 theorem helping_onoff_correct :
@@ -99,7 +66,7 @@ theorem helping_onoff_correct :
     (mod_tgt (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ★ ctx)
     (help_erasure_init_cond (hhelp := hhelp)))
   · intro WF
-    refine ⟨wf_src (Γ := Γ) (α := α) (β := β) (τ := τ)
+    refine ⟨helping_onoff_wf_src (Γ := Γ) (α := α) (β := β) (τ := τ)
       mn msk jobs ctx WF, ?_⟩
     intro rt rs Hval Hsplit
     have Hinit : (Own rs : iProp «Σ») ⊢
@@ -131,7 +98,7 @@ theorem helping_onoff_correct :
                 Mod.wf
                   (mod_src (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ★
                     ctx) :=
-              wf_src (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ctx WF
+              helping_onoff_wf_src (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ctx WF
             have Hsrc_mod :
                 PartialMap.get?
                   (Mod.fnsems
@@ -197,24 +164,21 @@ theorem helping_onoff_correct :
                     (fun ret_src ret_tgt : threadRet.{g+1} «Σ» =>
                       ret_src.2 = ret_tgt.2) ctx rt rs)) with rr
               case obg =>
-                intro R_src R_tgt RRrel ps pt itr_src itr_tgt Hrel
-                rcases Hrel with
-                  ⟨hRsrc, hRtgt, hRR, rt1, rs1, p_s, p_t, tl, mtid, stid, ths,
-                    st_ctx, reqmap, hps, hpt, hsrc, htgt, Hreqmap,
-                    Hlookup, Hst_src, Hst_tgt, Hres⟩
-                cases hRsrc
-                cases hRtgt
-                cases hRR
-                cases hps
-                cases hpt
-                cases hsrc
-                cases htgt
+                refine (helping_sim_coind_iff (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ctx rt rs
+                  (gpaco7 _gsim (cpn7 _gsim) Bot7 rr)).mpr ?_
+                intro rt1 rs1 s t ts tt pt ps inv
+                change helping_sim_goal (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs
+                  ctx rr rt1 rs1 s t ts tt pt ps
+                obtain ⟨tl, mtid, stid, ths, st_ctx, reqmap, rfl, rfl, rfl, rfl,
+                  Hreqmap, Hlookup, Hst_src, Hst_tgt, Hres⟩ := inv
+                unfold helping_sim_goal helping_sim_coind
+                rw [prog_s_res (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ctx rs1 rs,
+                  prog_t_res (Γ := Γ) (α := α) (β := β) (τ := τ) mn msk jobs ctx rt1 rt]
                 cases Htid :
                     (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
                       (x.1.1 : lmodThread.{g+1} «Σ»)))[stid]? with
                 | none =>
-                    -- Coq no-current-thread branch: source scheduler reaches
-                    -- the impossible `triggerUB` path immediately.
+                    -- With no current thread the source immediately reaches `triggerUB`.
                     exact helping_onoff_case_no_current
                       (Γ := Γ) (α := α) (β := β) (τ := τ)
                       (mn := mn) (msk := msk) (jobs := jobs)
@@ -247,134 +211,21 @@ theorem helping_onoff_correct :
                           rfl
                         have Hstid_cur_length : stid < tl.length :=
                           Iris.Std.List.lookup_lt_Some Htl
-                        have Hlookup_stid := Hlookup stid itr_s itr_tgt0 no Htl
-                        rcases Hlookup_stid with ⟨Hrel, Hextra⟩
-                        cases Hrel with
-                        | help_rel_ret ret =>
-                            -- Coq ordinary-thread return branch.
-                            exact helping_onoff_case_ret
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs ps pt rt1 rs1 stid mtid tl ths
-                              st_ctx reqmap ret Htid_src Htid_tgt
-                        | help_rel_eq _ _ ktr_s ktr_t itr msk' Hsrc_eq Htgt_eq
-                            Hmskctx Hnot_ret Hkont =>
-                            -- Coq branch `{ (* ctx event *) }`, line 2078.
-                            exact helping_onoff_case_ctx_event
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 ktr_s ktr_t itr msk'
-                              CIH Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Htid_src Htid_tgt Hsrc_eq Htgt_eq Hmskctx
-                              Hnot_ret Hkont
-                        | help_rel_job_loop arg N rid _ _ ktr_s ktr_t Hsrc_eq
-                            Htgt_eq Hkont =>
-                            -- Coq branch `{ (* 2. InProgress client / 2.1 self job *) }`.
-                            exact helping_onoff_case_inprogress_self_job
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 arg N rid ktr_s ktr_t
-                              CIH Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Hextra Htid_src Htid_tgt Hsrc_eq Htgt_eq Hkont
-                        | help_rel_helpee_inprogress arg jobarg N rid _ _ ktr_s ktr_t
-                            Hsrc_eq Htgt_eq Hkont =>
-                            -- Coq branch `{ (* 2. InProgress client / 2.2 being helped *) }`.
-                            exact helping_onoff_case_inprogress_being_helped
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 arg jobarg N rid ktr_s ktr_t
-                              CIH Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Hextra Htid_src Htid_tgt Hsrc_eq Htgt_eq Hkont
-                        | help_rel_helper_inprogress arg N_helper N_helpee rid
-                            _ _ ktr_s ktr_t Hsrc_eq Htgt_eq Hkont =>
-                            -- Coq branch `{ (* 4. InProgress helper thread *) }`.
-                            exact helping_onoff_case_helper_inprogress
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 arg N_helper N_helpee
-                              rid ktr_s ktr_t CIH Hstid_cur_length Hlookup Hst_src
-                              Hst_tgt Hres Htl Hreqmap Htid_src Htid_tgt Hsrc_eq
-                              Htgt_eq Hkont
-                        | help_rel_helpee_done N rid arg _ _ ktr_s ktr_t ret Htgt_eq
-                            Hsrc_eq Hkont =>
-                            -- Coq branch `{ (* 3. Done client *) }`.
-                            have Hrel_done :
-                                help_rel (Γ := Γ) (α := α) (β := β)
-                                  (τ := τ) (mn := mn) (msk := msk) jobs
-                                  itr_s itr_tgt0
-                                  (some (Sum.inl (rid,
-                                    help_state.Done ret, none))) :=
-                              help_rel.help_rel_helpee_done
-                                (Γ := Γ) (α := α) (β := β) (τ := τ)
-                                (mn := mn) (msk := msk) (jobs := jobs)
-                                (N := N) (rid := rid) (arg := arg)
-                                (itr_s := itr_s) (itr_t := itr_tgt0)
-                                (ktr_s := ktr_s) (ktr_t := ktr_t) (ret := ret)
-                                Htgt_eq Hsrc_eq Hkont
-                            exact helping_onoff_case_done_client
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 rid ret
-                              CIH Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Htid_src Htid_tgt Hrel_done
-                        | help_rel_helpee_pend N reqid arg _ _ k_s k_t Hsrc_eq Htgt_eq
-                            Hkont =>
-                            -- Coq branch `{ (* 1. pending client *) }`, line 1359.
-                            exact helping_onoff_case_pending_client
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 N reqid arg k_s k_t
-                              CIH Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Hextra Htid_src Htid_tgt Hsrc_eq Htgt_eq Hkont
-                        | help_rel_call _ _ ktr_t ktr_s ctx_call rs_s_call rs_t_call fn arg
-                            Hfn Hwf Hsrc_eq Htgt_eq Hkont =>
-                            -- Coq branch `{ (* call *) }`, line 2447.
-                            exact helping_onoff_case_call
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 ktr_t ktr_s ctx_call
-                              rs_s_call rs_t_call
-                              fn arg CIH Hstid_cur_length Hlookup Hst_src Hst_tgt
-                              Hres Htl Hreqmap Htid_src Htid_tgt Hfn Hwf Hsrc_eq
-                              Htgt_eq Hkont
-                        | help_rel_inner_spawn _ _ arg ktr_s ktr_t Htgt_eq
-                            Hsrc_eq Hkont =>
-                            -- Coq branch `{ (* inner spawn *) }`, line 3348.
-                            exact helping_onoff_case_inner_spawn
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 arg ktr_s ktr_t CIH
-                              Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Htid_src Htid_tgt Htgt_eq Hsrc_eq Hkont
-                        | help_rel_join _ _ arg ktr_s ktr_t tid Htgt_eq Hsrc_eq Hkont =>
-                            -- Coq branch `{ (* join *) }`, line 3420.
-                            exact helping_onoff_case_join
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 arg ktr_s ktr_t tid CIH
-                              Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Htid_src Htid_tgt Htgt_eq Hsrc_eq Hkont
-                        | help_rel_terminate _ _ ktr_s ktr_t Hsrc_eq Htgt_eq Hkont =>
-                            -- Coq branch `{ (* terminate *) }`, line 3519.
-                            exact helping_onoff_case_terminate
-                              (Γ := Γ) (α := α) (β := β) (τ := τ)
-                              (mn := mn) (msk := msk) (jobs := jobs)
-                              (rr := rr) ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid ths
-                              st_ctx reqmap itr_s itr_tgt0 ktr_s ktr_t CIH
-                              Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl
-                              Hreqmap Htid_src Htid_tgt Hsrc_eq Htgt_eq Hkont
+                        rcases no with _ | (⟨phase, rid, st, roles⟩ | helper)
+                        · exact helping_sim_ordinary (Γ := Γ) (α := α) (β := β) (τ := τ)
+                            mn msk jobs rr Hmsk ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid
+                            ths st_ctx reqmap itr_s itr_tgt0 CIH Hlookup Hst_src Hst_tgt
+                            Hres Htl Hreqmap
+                        · exact helping_sim_owner (Γ := Γ) (α := α) (β := β) (τ := τ)
+                            mn msk jobs rr ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid
+                            ths st_ctx reqmap itr_s itr_tgt0 phase rid st roles CIH
+                            Hstid_cur_length Hlookup Hst_src Hst_tgt Hres Htl Hreqmap Htid_src Htid_tgt
+                        · exact helping_sim_helper (Γ := Γ) (α := α) (β := β) (τ := τ)
+                            mn msk jobs rr ctx rt rs WF WFS ps pt rt1 rs1 tl mtid stid
+                            ths st_ctx reqmap itr_s itr_tgt0 helper CIH Hlookup Hst_src Hst_tgt
+                            Hres Htl Hreqmap
               case a =>
-                -- Coq initial invariant branch: singleton entry thread,
-                -- empty request map, and scheduler initial state.
+                -- Start with one entry thread and an empty request map.
                 exact helping_onoff_initial_rel
                   (Γ := Γ) (α := α) (β := β) (τ := τ)
                   (mn := mn) (msk := msk) (jobs := jobs)

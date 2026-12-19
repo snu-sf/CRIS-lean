@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofCall
+public import CRIS.Library.Helping.HelpingOnOffproofCases
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off inner-spawn continuation
 
-Named helper for Coq split point line 3348.
+Part of the simulation in `library/helping/HelpingOnOffOrdinary.v`.
 -/
 
 namespace CRIS
@@ -45,10 +45,7 @@ variable [hhelp : helpingGS.{g} «Σ»]
 variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
-/-!
-Coq line 3348 `{ (* inner spawn - continuation *) }`: update the scheduler
-thread pool after `inner_spawn_pend` and continue with the new spawned thread.
--/
+/-- Update the thread pool after `inner_spawn_pend` and preserve pending owners. -/
 theorem helping_onoff_case_inner_spawn
     (rr : GSimRel.{g+1,g+2,g+2})
     (ctx : Mod.t.{g+1} «Σ») (rs_t rs_s : GRAUR «Σ»)
@@ -76,14 +73,7 @@ theorem helping_onoff_case_inner_spawn
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -127,7 +117,6 @@ theorem helping_onoff_case_inner_spawn
         (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
           (x.1.2 : lmodThread.{g+1} «Σ»)))
         (yieldTgtState ths mtid st_ctx, rt)) := by
-  -- Coq branch `{ (* inner spawn - continuation *) ... }`.
   have Hcontinue_none_ths :=
     helping_onoff_continue_none_ths
       (Γ := Γ) (α := α) (β := β) (τ := τ)
@@ -683,85 +672,12 @@ theorem helping_onoff_case_inner_spawn
                 i ≠ stid →
                 tl[i]? =
                   some ((old_s, old_t), old_tag) →
-                match old_tag with
-                | some (Sum.inl
-                    (_, help_state.Pend _ _, _)) =>
-                    ∃ (mtid_i : Nat)
-                      (ro_i : Option SAny.t.{g}),
-                      ths'[mtid_i]? = some (i, ro_i)
-                | some (Sum.inl
-                    (_, help_state.InProgress, _)) =>
-                    ∃ (mtid_i : Nat)
-                      (ro_i : Option SAny.t.{g}),
-                      ths'[mtid_i]? = some (i, ro_i)
-                | _ => True := by
+                thread_role_wf stid ths' i old_tag := by
             intro i old_s old_t old_tag Hine Hget
             have Hold := Hlookup i old_s old_t
               old_tag Hget
-            cases old_tag with
-            | none => trivial
-            | some tag =>
-                cases tag with
-                | inr helper =>
-                    trivial
-                | inl triple =>
-                    rcases triple with
-                      ⟨rid, hst, harg⟩
-                    cases hst with
-                    | Done ret =>
-                        trivial
-                    | Pend N arg0 =>
-                        rcases Hold.2 with
-                          ⟨mtid_i, ro_i, Hmtid_i⟩
-                        by_cases Heq :
-                            mtid_i = mtid
-                        · subst mtid_i
-                          have Hmtid_len :
-                              mtid < ths.length :=
-                            Iris.Std.List.lookup_lt_Some
-                              Hmtid_i
-                          have Hsame := Hmtid
-                          rw [Hmtid_i] at Hsame
-                          simp at Hsame
-                          rcases Hsame with
-                            ⟨rfl, _⟩
-                          refine ⟨mtid, some arg', ?_⟩
-                          simp [ths',
-                            List.getElem?_set_self
-                              Hmtid_len]
-                        · refine ⟨mtid_i, ro_i, ?_⟩
-                          dsimp [ths']
-                          rw [List.getElem?_set_ne
-                            (by
-                              intro h
-                              exact Heq h.symm)]
-                          exact Hmtid_i
-                    | InProgress =>
-                        rcases Hold.2 with
-                          ⟨mtid_i, ro_i, Hmtid_i⟩
-                        by_cases Heq :
-                            mtid_i = mtid
-                        · subst mtid_i
-                          have Hmtid_len :
-                              mtid < ths.length :=
-                            Iris.Std.List.lookup_lt_Some
-                              Hmtid_i
-                          have Hsame := Hmtid
-                          rw [Hmtid_i] at Hsame
-                          simp at Hsame
-                          rcases Hsame with
-                            ⟨rfl, _⟩
-                          refine ⟨mtid, some arg', ?_⟩
-                          simp [ths',
-                            List.getElem?_set_self
-                              Hmtid_len]
-                        · refine ⟨mtid_i, ro_i, ?_⟩
-                          dsimp [ths']
-                          rw [List.getElem?_set_ne
-                            (by
-                              intro h
-                              exact Heq h.symm)]
-                          exact Hmtid_i
+            exact thread_role_wf_update_result stid ths i old_tag
+              mtid stid0 ro0 (some arg') Hmtid Hold.2
           exact Hcontinue_none_ths rt rs Hres ths'
             Hst_src' Hst_tgt'
             (⇓cris (afterPut_s ()))

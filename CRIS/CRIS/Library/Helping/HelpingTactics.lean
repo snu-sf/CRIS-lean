@@ -712,6 +712,51 @@ section Run
 variable (R_s : Type rs) (R_t : Type rt)
 variable (RR : retr_type.{g+1,rs,rt} «Σ» R_s R_t)
 
+@[rocq_alias wsim_helping_run_open]
+theorem wsim_helping_run_open
+    (Ist : iProp «Σ»)
+    (ps pt : Bool)
+    (N : Option Namespace)
+    (parg : SAny.t.{g})
+    (k_s : Any.t.{g+1} → itree (crisE.{g+1} «Σ») R_s)
+    (k_t : itree (crisE.{g+1} «Σ») R_t)
+    (E1 E2 : CoPset)
+    (g : isim_rel.{g+1,rs,rt} «Σ»)
+    (Hfind :
+      PartialMap.get? fl_s (fname.funid (Helping.run mn)) =
+        some (SB.sandbox_body (msk_scp (HelpingOn.scopes mn) msk_true,
+          SModTr.trans_fnsem (Γ := Γ) (α := α) (β := β) sp
+            (none, HelpingOn.run (Γ := Γ) (α := α) (β := β) mn jobs)))) :
+    ⊢@{iProp «Σ»} iprop(
+      (∀ reqid,
+        HelpPend (hhelp := hhelp) reqid N parg -∗
+        wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+          R_s R_t RR true pt
+          (x <- SB.sandbox (msk_scp (HelpingOn.scopes mn) msk_true)
+            (SModTr.trans (Γ := Γ) (α := α) (β := β) sp
+              (HelpingOn.prehelp (Γ := Γ) (α := α) (β := β) mn N ;;;
+               HelpingOn.try_run (Γ := Γ) («Σ» := «Σ») (α := α) (β := β)
+                 mn jobs reqid)) ;;
+           Tau (k_s x)) k_t) -∗
+      wsim (Γ := Γ) (α := α) (β := β) fl_s fl_t Ist (E1, E2) g
+        R_s R_t RR ps pt
+        (x <- trigger (E := callE.{g+1}) (F := crisE.{g+1} «Σ»)
+          Any.t.{g+1}
+          (callE.Call (Helping.run mn)
+            (Any.upcast (T := Option Namespace × SAny.t.{g}) (N, parg))) ;;
+         k_s x) k_t) := by
+  iintro K
+  cInlineS
+  cStepsS
+  unfold HelpingOn.run
+  simp only [Any.upcast_downcast, unwrapU]
+  cNormS
+  cStepsS
+  iintro %reqid
+  cStepsS
+  iintro ASM
+  iapply K $$ %reqid.down ASM
+
 @[rocq_alias wsim_helping_run]
 theorem wsim_helping_run
     (Ist : iProp «Σ»)
@@ -747,16 +792,15 @@ theorem wsim_helping_run
             (Any.upcast (T := Option Namespace × SAny.t.{g}) (N, parg))) ;;
          k_s x) k_t) := by
   iintro K
-  cInlineS
-  cStepsS
-  unfold HelpingOn.run
-  simp only [Any.upcast_downcast, unwrapU]
-  cNormS
-  cStepsS
-  iintro %reqid
-  cStepsS
-  iintro ASM
-  iapply K $$ %reqid.down ASM
+  iapply (wsim_helping_run_open (Γ := Γ) (α := α) (β := β)
+    (jobs := jobs) (mn := mn) (sp := sp) (Hfind := Hfind))
+  iintro %reqid ASM
+  iapply (wsim_srel_src (Γ := Γ) (α := α) (β := β)
+    fl_s fl_t Ist true pt RR E1 E2 g _ _ k_t
+    (srel_bind_same_k _ _ (fun x => Tau (k_s x))
+      (srel_prehelp_zero (Γ := Γ) (α := α) (β := β)
+        jobs mn sp (msk_scp (HelpingOn.scopes mn) msk_true) N reqid)))
+  iapply K $$ %reqid ASM
 
 end Run
 
@@ -1034,6 +1078,7 @@ theorem wsim_helping_help
   unfold HelpingOn.help
   cStepsS
   cForceS (ULift.up reqid : EventNat.{g+1})
+  cForceS (ULift.up (none : Option SAny.t.{g}))
   cForceS (ULift.up (some N2) : HelpNamespace.{g+1})
   cForceS (ULift.up arg : ULift.{g+2,g+1} SAny.t.{g})
   cForceS
@@ -1153,6 +1198,7 @@ theorem wsim_helping_help_ibot
   unfold HelpingOn.help
   cStepsS
   cForceS (ULift.up reqid : EventNat.{g+1})
+  cForceS (ULift.up (none : Option SAny.t.{g}))
   cForceS (ULift.up (some N2) : HelpNamespace.{g+1})
   cForceS (ULift.up arg : ULift.{g+2,g+1} SAny.t.{g})
   cForceS

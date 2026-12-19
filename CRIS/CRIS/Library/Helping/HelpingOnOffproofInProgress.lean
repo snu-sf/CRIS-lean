@@ -4,15 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofPending
+public import CRIS.Library.Helping.HelpingOnOffproofContinue
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off in-progress client cases
 
-Coq branch from `library/helping/HelpingOnOffproof.v`, line 1576:
-`{ (* 2. InProgress client *) ... }`.
+Active owner executing its own job in `library/helping/HelpingOnOffOwner.v` (lines 351–467).
 -/
 
 namespace CRIS
@@ -32,6 +31,8 @@ noncomputable section
 
 namespace HelpingOnOff
 
+open owner_phase thread_role
+
 universe g
 universe r
 
@@ -45,13 +46,13 @@ variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
 /-!
-Coq proof structure for the in-progress self-job subcase:
+The in-progress job follows the Rocq proof in five steps.
 
-1. expose matching `helpee_inprogress_s`/`helpee_inprogress_t` programs;
-2. synchronize option-assume and the scheduler yield;
-3. run the current job loop on both sides under the same scheduler choices;
-4. when the job returns, publish `Done ret` through the helping resource;
-5. after a yield/scheduler switch, re-enter the Paco invariant through the
+1. Expose matching `helpee_inprogress_s`/`helpee_inprogress_t` programs.
+2. Synchronize option-assume and the scheduler yield.
+3. Run the current job loop on both sides under the same scheduler choices.
+4. When the job returns, publish `Done ret` through the helping resource.
+5. After a yield/scheduler switch, re-enter the Paco invariant through the
    tagged continuation with either `InProgress` or untagged `none`.
 -/
 theorem helping_onoff_case_inprogress_self_job
@@ -81,14 +82,7 @@ theorem helping_onoff_case_inprogress_self_job
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -99,11 +93,8 @@ theorem helping_onoff_case_inprogress_self_job
     (Htl :
       tl[stid]? =
         some ((itr_s, itr_tgt0),
-          some (Sum.inl (rid, help_state.InProgress, none))))
+          some (ThreadOwner OwnerActive (rid, help_state.InProgress, (none, none)))))
     (Hreqmap : reqmap_rel tl reqmap)
-    (Hextra :
-      ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-        ths[mtid_i]? = some (stid, ro_i))
     (Htid_src :
       (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
         (x.1.1 : lmodThread.{g+1} «Σ»)))[stid]? = some itr_s)
@@ -642,7 +633,7 @@ theorem helping_onoff_case_inprogress_self_job
       have Hinprogress0 : PartialMap.get? reqmap rid =
           some help_state.InProgress := by
         exact reqmap_rel_Some reqmap rid tl stid
-          (itr_s, itr_tgt0) help_state.InProgress none
+          (itr_s, itr_tgt0) OwnerActive help_state.InProgress (none, none)
           Htl Hreqmap
       have Hfinish : ∀ (rt1 rs1 : GRAUR «Σ»)
           (ret1 : SAny.t.{g}), ✓ rs1 →
@@ -747,7 +738,7 @@ theorem helping_onoff_case_inprogress_self_job
               reqmap_done := by
           exact reqmap_rel_done_2 tl stid rid
             help_state.InProgress (itr_s, itr_tgt0)
-            (new_s, new_t) reqmap ret1 Htl Hreqmap
+            (new_s, new_t) reqmap ret1 OwnerActive Htl Hreqmap
         have Hres_done : HelpingResources.res_rel
             (hhelp := hhelp) reqmap_done rt2 rs1 := by
           simpa [reqmap_done] using Hres2
@@ -755,7 +746,7 @@ theorem helping_onoff_case_inprogress_self_job
           new_t, k_done] using
           Hcontinue_tag_active rt2 rs1 reqmap_done
             Hres_done Hst_tgt new_s new_t none Hrel_new
-            Hreqmap_new trivial mtid stid
+            Hreqmap_new mtid stid trivial
       cases ret with
       | inl arg1 =>
           let jobLoop_s (argj : SAny.t.{g}) :
@@ -1231,9 +1222,9 @@ theorem helping_onoff_case_inprogress_self_job
                     help_rel (Γ := Γ) (α := α)
                       (β := β) (τ := τ) (mn := mn)
                       (msk := msk) jobs new_s new_t
-                      (some (Sum.inl (rid,
+                      (some (ThreadOwner OwnerActive (rid,
                         help_state.InProgress,
-                        none))) := by
+                        (none, none)))) := by
                   refine help_rel.help_rel_job_loop
                     (Γ := Γ) (α := α) (β := β)
                     (τ := τ) (mn := mn) (msk := msk)
@@ -1272,22 +1263,22 @@ theorem helping_onoff_case_inprogress_self_job
                 have Hreqmap_new :
                     reqmap_rel
                       (tl.set stid ((new_s, new_t),
-                        some (Sum.inl (rid,
+                        some (ThreadOwner OwnerActive (rid,
                           help_state.InProgress,
-                          none))))
+                          (none, none)))))
                       reqmap := by
                   exact reqmap_rel_id stid (itr_s, itr_tgt0)
                     (new_s, new_t)
-                    (some (Sum.inl (rid,
-                      help_state.InProgress, none)))
+                    (some (ThreadOwner OwnerActive (rid,
+                      help_state.InProgress, (none, none))))
                     tl reqmap Htl Hreqmap
                 exact Paco.gpaco7_mon
                   (Hcontinue_tag_active rt2 rs2 reqmap
                     ⟨Hrs2, Hr2⟩ Hst_tgt new_s new_t
-                    (some (Sum.inl (rid,
-                      help_state.InProgress, none)))
-                    Hrel_new Hreqmap_new Hextra
-                    mtid_t1 stid_t1)
+                    (some (ThreadOwner OwnerActive (rid,
+                      help_state.InProgress, (none, none))))
+                    Hrel_new Hreqmap_new
+                    mtid_t1 stid_t1 trivial)
                   (by
                     intro R0 R1 RR0 ps0 pt0 isrc
                       itgt h
@@ -1330,8 +1321,8 @@ theorem helping_onoff_case_inprogress_self_job
             help_rel (Γ := Γ) (α := α) (β := β)
               (τ := τ) (mn := mn) (msk := msk)
               jobs new_s new_t
-              (some (Sum.inl (rid,
-                help_state.InProgress, none))) := by
+              (some (ThreadOwner OwnerActive (rid,
+                help_state.InProgress, (none, none)))) := by
           refine help_rel.help_rel_job_loop
             (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) (jobs := jobs)
@@ -1361,21 +1352,20 @@ theorem helping_onoff_case_inprogress_self_job
         have Hreqmap_new :
             reqmap_rel
               (tl.set stid ((new_s, new_t),
-                some (Sum.inl (rid,
-                  help_state.InProgress, none))))
+                some (ThreadOwner OwnerActive (rid,
+                  help_state.InProgress, (none, none)))))
               reqmap := by
           exact reqmap_rel_id stid (itr_s, itr_tgt0)
             (new_s, new_t)
-            (some (Sum.inl (rid,
-              help_state.InProgress, none)))
+            (some (ThreadOwner OwnerActive (rid,
+              help_state.InProgress, (none, none))))
             tl reqmap Htl Hreqmap
         exact Hcontinue_tag_active rt2 rs2 reqmap
           ⟨Hrs2, Hr2⟩ Hst_tgt new_s new_t
-          (some (Sum.inl (rid,
-            help_state.InProgress, none)))
-          Hrel_new Hreqmap_new Hextra mtid_t1
-          stid_t1
-
+          (some (ThreadOwner OwnerActive (rid,
+            help_state.InProgress, (none, none))))
+          Hrel_new Hreqmap_new mtid_t1
+          stid_t1 trivial
 
 end HelpingOnOff
 

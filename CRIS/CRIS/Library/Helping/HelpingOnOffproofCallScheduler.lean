@@ -4,15 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofBase
-public import CRIS.Library.Helping.HelpingOnOffproofCallHelp
+public import CRIS.Library.Helping.HelpingOnOffproofCallContinue
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off scheduler-call case
 
-Named helper for scheduler calls inside Coq line 2447.
+Part of the simulation in `library/helping/HelpingOnOffOrdinary.v`.
 -/
 
 namespace CRIS
@@ -92,9 +91,7 @@ variable [hhelp : helpingGS.{g} «Σ»]
         rcases p with ⟨stid, rv⟩
         cases rv <;> simp [h]
 
-/-!
-Coq line 2447 `{ (* call case *) }`, scheduler-domain arm.
--/
+/-- Simulate the scheduler calls and update the active thread and thread pool. -/
 theorem helping_onoff_case_call_scheduler
     (rr : GSimRel.{g+1,g+2,g+2})
     (ctx : Mod.t.{g+1} «Σ») (rs_t rs_s : GRAUR «Σ»)
@@ -124,14 +121,7 @@ theorem helping_onoff_case_call_scheduler
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -183,8 +173,6 @@ theorem helping_onoff_case_call_scheduler
         (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
           (x.1.2 : lmodThread.{g+1} «Σ»)))
         (yieldTgtState ths mtid st_ctx, rt)) := by
-  -- Coq line 2447 `{ (* call case *) }`, scheduler-domain arm.
-  -- Coq branch `{ (* call case *) ... }`.
   have Hcontinue_tag_active :=
     helping_onoff_continue_tag_active
       (Γ := Γ) (α := α) (β := β) (τ := τ)
@@ -1278,43 +1266,10 @@ theorem helping_onoff_case_call_scheduler
                 i ≠ stid →
                 tl[i]? =
                   some ((old_s, old_t), old_tag) →
-                match old_tag with
-                | some (Sum.inl
-                    (_, help_state.Pend _ _, _)) =>
-                    ∃ (mtid_i : Nat)
-                      (ro_i : Option SAny.t.{g}),
-                      ths'[mtid_i]? = some (i, ro_i)
-                | some (Sum.inl
-                    (_, help_state.InProgress, _)) =>
-                    ∃ (mtid_i : Nat)
-                      (ro_i : Option SAny.t.{g}),
-                      ths'[mtid_i]? = some (i, ro_i)
-                | _ => True := by
+                thread_role_wf stid ths' i old_tag := by
             intro i old_s old_t old_tag Hine Hget
             have Hold := Hlookup i old_s old_t old_tag Hget
-            cases old_tag with
-            | none => trivial
-            | some tag =>
-                cases tag with
-                | inr helper =>
-                    trivial
-                | inl triple =>
-                    rcases triple with ⟨rid, hst, harg⟩
-                    cases hst with
-                    | Done ret =>
-                        trivial
-                    | Pend N arg0 =>
-                        rcases Hold.2 with
-                          ⟨mtid_i, ro_i, Hmtid_i⟩
-                        exact ⟨mtid_i, ro_i,
-                          Iris.Std.List.lookup_app_l_Some
-                            Hmtid_i⟩
-                    | InProgress =>
-                        rcases Hold.2 with
-                          ⟨mtid_i, ro_i, Hmtid_i⟩
-                        exact ⟨mtid_i, ro_i,
-                          Iris.Std.List.lookup_app_l_Some
-                            Hmtid_i⟩
+            exact thread_role_wf_app stid ths [(tl.length, none)] i old_tag Hold.2
           simpa [child_s, child_t, ths', List.length_map,
             srcTp, tgtTp] using
             Hcontinue_spawn_ths rt rs Hres ths' Hst_src'
@@ -2264,7 +2219,7 @@ theorem helping_onoff_case_call_scheduler
                                 ((⇓cris (ktr_s unitAny)),
                                   (⇓cris (ktr_t unitAny)))
                                 none tl reqmap Htl Hreqmap)
-                              trivial mtid_next stid_next
+                              mtid_next stid_next trivial
                 · refine gsim_Take_src (X := EventProp.{g+1} False)
                     (k := fun h : EventProp.{g+1} False =>
                       False.elim h.down.down) (Hi := ?_) ?_

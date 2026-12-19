@@ -107,7 +107,7 @@ def run (mn : String) (jobcode :
       EventNat.{g+1} (coreE.Take EventNat.{g+1}) ;;
     trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
       (agE.Assume (HelpPend reqid.down N arg)) ;;;
-    Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ») (α := α) (β := β) N ;;;
+    prehelp (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn N ;;;
     try_run (Γ := Γ) («Σ» := «Σ») (α := α) (β := β) mn jobcode reqid.down
 
 attribute [irreducible] run
@@ -121,25 +121,35 @@ def help (mn : String) (jobcode :
       (X := HelpNamespace.{g}) (Any.downcast (T := HelpNamespace.{g}) arg) ;;
     reqid <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
       EventNat.{g+1} (coreE.Choose EventNat.{g+1}) ;;
-    N <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
-      HelpNamespace.{g+1} (coreE.Choose HelpNamespace.{g+1}) ;;
-    jobarg <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
-      (ULift.{g+2,g+1} SAny.t.{g})
-      (coreE.Choose (ULift.{g+2,g+1} SAny.t.{g})) ;;
-    trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
-      (agE.Guarantee (HelpPend reqid.down N.down jobarg.down)) ;;;
-    option_Guarantee («Σ» := «Σ») (α := α) (β := β) Nhelp.down ;;;
-    option_Assume («Σ» := «Σ») (α := α) (β := β) N.down ;;;
-    ret <- ITree.iter (fun arg =>
-      Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ») (α := α)
-        (β := β) N.down ;;;
-      SB.sandbox (msk_pure («Σ» := «Σ»)) (jobcode arg)) jobarg.down ;;
-    option_Guarantee («Σ» := «Σ») (α := α) (β := β) N.down ;;;
-    option_Assume («Σ» := «Σ») (α := α) (β := β) Nhelp.down ;;;
-    trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
-      (agE.Assume (HelpDone reqid.down ret)) ;;;
-    Ret (E := crisE.{g+1} «Σ») (R := Any.t.{g+1})
-      (Any.upcast (T := SchUnit.{g}) (ULift.up ()))
+    oret <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+      (ULift.{g+2,g+1} (Option SAny.t.{g}))
+      (coreE.Choose (ULift.{g+2,g+1} (Option SAny.t.{g}))) ;;
+    match oret.down with
+    | some ret =>
+        trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
+          (agE.Guarantee (HelpDone reqid.down ret)) ;;;
+        Ret (E := crisE.{g+1} «Σ») (R := Any.t.{g+1})
+          (Any.upcast (T := SchUnit.{g}) (ULift.up ()))
+    | none =>
+        N <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+          HelpNamespace.{g+1} (coreE.Choose HelpNamespace.{g+1}) ;;
+        jobarg <- trigger (E := coreE.{g+1}) (F := crisE.{g+1} «Σ»)
+          (ULift.{g+2,g+1} SAny.t.{g})
+          (coreE.Choose (ULift.{g+2,g+1} SAny.t.{g})) ;;
+        trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
+          (agE.Guarantee (HelpPend reqid.down N.down jobarg.down)) ;;;
+        option_Guarantee («Σ» := «Σ») (α := α) (β := β) Nhelp.down ;;;
+        option_Assume («Σ» := «Σ») (α := α) (β := β) N.down ;;;
+        ret <- ITree.iter (fun arg =>
+          Sch.yield_namespace (E := crisE.{g+1} «Σ») («Σ» := «Σ») (α := α)
+            (β := β) N.down ;;;
+          SB.sandbox (msk_pure («Σ» := «Σ»)) (jobcode arg)) jobarg.down ;;
+        option_Guarantee («Σ» := «Σ») (α := α) (β := β) N.down ;;;
+        option_Assume («Σ» := «Σ») (α := α) (β := β) Nhelp.down ;;;
+        trigger (E := agE.{g+1} «Σ») (F := crisE.{g+1} «Σ») EventUnit.{g+1}
+          (agE.Assume (HelpDone reqid.down ret)) ;;;
+        Ret (E := crisE.{g+1} «Σ») (R := Any.t.{g+1})
+          (Any.upcast (T := SchUnit.{g}) (ULift.up ()))
 
 attribute [irreducible] help
 

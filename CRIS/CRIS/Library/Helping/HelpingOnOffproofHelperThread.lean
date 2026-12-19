@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofBeingHelped
+public import CRIS.Library.Helping.HelpingOnOffproofCases
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off helper-thread case
 
-Named helper for Rocq HEAD split point line 1847.
+Part of the simulation in `library/helping/HelpingOnOffHelper.v`.
 -/
 
 namespace CRIS
@@ -45,10 +45,8 @@ variable [hhelp : helpingGS.{g} «Σ»]
 variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
-/-!
-Rocq HEAD line 1847 `{ (* 4. InProgress helper thread *) }`: locate the helpee through
-`reqmap_rel`, simulate helper execution/freezing, and re-enter the invariant.
--/
+/-- Use the injection in `reqmap_rel` to find the owner. Its incoming view supplies
+the continuations for both a frozen job and a published result. -/
 theorem helping_onoff_case_helper_inprogress
     (rr : GSimRel.{g+1,g+2,g+2})
     (ctx : Mod.t.{g+1} «Σ») (rs_t rs_s : GRAUR «Σ»)
@@ -76,14 +74,7 @@ theorem helping_onoff_case_helper_inprogress
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
@@ -92,7 +83,7 @@ theorem helping_onoff_case_helper_inprogress
         v.isSome = true) (yieldTgtState ths mtid st_ctx))
     (Hres : HelpingResources.res_rel (hhelp := hhelp) reqmap rt rs)
     (Htl :
-      tl[stid]? = some ((itr_s, itr_tgt0), some (Sum.inr (rid, (arg, N_helpee)))))
+      tl[stid]? = some ((itr_s, itr_tgt0), some (.ThreadHelper (rid, (arg, N_helpee)))))
     (Hreqmap : reqmap_rel tl reqmap)
     (Htid_src :
       (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
@@ -133,7 +124,6 @@ theorem helping_onoff_case_helper_inprogress
         (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
           (x.1.2 : lmodThread.{g+1} «Σ»)))
         (yieldTgtState ths mtid st_ctx, rt)) := by
-  -- Coq branch `{ (* 4. InProgress helper thread *) ... }`.
   have Hrs : ✓ rs := Hres.1
   have Hr : (Own rs : iProp «Σ») ⊢
       iprop(|==> (Own rt ∗ HelpingResources.HelpAuth reqmap ∗
@@ -147,63 +137,43 @@ theorem helping_onoff_case_helper_inprogress
       using Htid_src) ?_
   refine gsim_tau_tgt (Hi := by
     simpa [helper_inprogress_t] using Htid_tgt) ?_
-  have Hhelper_tag :
-      (tl.map (fun item : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-        item.2))[stid]? =
-        some (some (Sum.inr
-          (rid, (arg, N_helpee)))) := by
+  have Hhelper_tag : (tl.map Prod.snd)[stid]? =
+      some (some (.ThreadHelper (rid, (arg, N_helpee)))) := by
     rw [List.getElem?_map, Htl]
     rfl
-  rcases Hreqmap with
-    ⟨Hnodup_reqmap,
-      ⟨f, Hf_inj, Hf_some, Hf_match⟩,
-      Hreq_lookup, Hreq_pend⟩
-  have Hfstid_exists :
-      ∃ stid_helpee, f stid = some stid_helpee := by
-    exact (Hf_some stid).mpr
-      ⟨(rid, (arg, N_helpee)), Hhelper_tag⟩
-  rcases Hfstid_exists with ⟨stid_helpee, Hfstid⟩
-  have Hhelpee_tag :
-      (tl.map (fun item : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-        item.2))[stid_helpee]? =
-        some (some (Sum.inl (rid,
-          help_state.InProgress,
-          some (arg, N_helpee)))) :=
-    Hf_match stid stid_helpee rid
-      (arg, N_helpee) Hfstid Hhelper_tag
-  cases hhelpee :
-      tl[stid_helpee]? with
-  | none =>
-      rw [List.getElem?_map, hhelpee] at Hhelpee_tag
-      simp at Hhelpee_tag
-  | some helpee_item =>
-      rcases helpee_item with
-        ⟨⟨helpee_s, helpee_t⟩, helpee_tag⟩
-      have Hhelpee_lookup :
-          tl[stid_helpee]? =
-            some ((helpee_s, helpee_t), helpee_tag) :=
-        hhelpee
-      rw [List.getElem?_map, Hhelpee_lookup] at Hhelpee_tag
-      simp at Hhelpee_tag
-      subst helpee_tag
-      have Hhelpee_tag_lookup :
-          (tl.map (fun item : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-            item.2))[stid_helpee]? =
-            some (some (Sum.inl (rid,
-              help_state.InProgress,
-              some (arg, N_helpee)))) := by
-        rw [List.getElem?_map, Hhelpee_lookup]
-        rfl
-      have Hstid_helpee_rel :=
-        Hlookup stid_helpee helpee_s helpee_t
-          (some (Sum.inl (rid,
-            help_state.InProgress,
-            some (arg, N_helpee))))
-          Hhelpee_lookup
-      rcases Hstid_helpee_rel with
-        ⟨Hhelpee_rel, Hhelpee_active⟩
-      rcases Hhelpee_active with
-        ⟨mtid_helpee, ro_helpee, Hmtid_helpee⟩
+  have Hhelper_at : helper_at tl stid = some (rid, (arg, N_helpee)) :=
+    helper_at_lookup tl stid (itr_s, itr_tgt0) _ Htl
+  obtain ⟨f, Hf_inj, Hf_some, Hf_match⟩ := Hreqmap.2.1
+  obtain ⟨stid_helpee, Hfstid⟩ := (Hf_some stid).mpr ⟨_, Hhelper_at⟩
+  obtain ⟨outgoing, Howner⟩ :=
+    Hf_match stid stid_helpee rid (arg, N_helpee) Hfstid Hhelper_at
+  obtain ⟨⟨helpee_s, helpee_t⟩, phase, Hhelpee_lookup⟩ :=
+    owner_at_Some_inv tl stid_helpee _ Howner
+  have Hhelpee_tag : (tl.map Prod.snd)[stid_helpee]? =
+      some (some (.ThreadOwner phase
+        (rid, .InProgress, some (rid, arg, N_helpee), outgoing))) := by
+    rw [List.getElem?_map, Hhelpee_lookup]
+    rfl
+  have Hstid_ne_helpee : stid ≠ stid_helpee := by
+    rintro rfl
+    rw [Hhelper_tag] at Hhelpee_tag
+    cases Hhelpee_tag
+  have Hreq_inprogress : PartialMap.get? reqmap rid = some help_state.InProgress :=
+    Hreqmap.2.2.1 stid_helpee rid _ _ Howner
+  obtain ⟨Hhelpee_rel, Hhelpee_active⟩ :=
+    Hlookup stid_helpee helpee_s helpee_t _ Hhelpee_lookup
+  have Hview := help_rel_helpee_incoming_steps
+    (Γ := Γ) (α := α) (β := β) (τ := τ) (mn := mn) (msk := msk) (jobs := jobs)
+    phase N_helpee rid arg outgoing helpee_s helpee_t Hhelpee_rel
+  cases Hview with
+  | helpee_incoming_current_owned | helpee_incoming_current_help =>
+      exact False.elim (Hstid_ne_helpee Hhelpee_active.1.symm)
+  | helpee_incoming_runnable outgoing phase ktr_s_helpee Hphase Hsrc_helpee_eq Hclaim_rel Hdone_rel =>
+      have Hscheduled : ∃ (m : Nat) (ro : Option SAny.t.{g}), ths[m]? = some (stid_helpee, ro) := by
+        cases phase with
+        | OwnerPrehelp => contradiction
+        | _ => exact Hhelpee_active
+      rcases Hscheduled with ⟨mtid_helpee, ro_helpee, Hmtid_helpee⟩
       have Hstid_src_map_length :
           stid < (tl.map (fun x : (HelpThreadPair.{g} («Σ» := «Σ»)) =>
             (x.1.1 :
@@ -1028,31 +998,7 @@ theorem helping_onoff_case_helper_inprogress
                         (mtid1 := mtid_helpee)
                         (st_ctx := st_ctx) Hst_src]
                       simp [k_afterYield_s, callCont_s]
-                      have Hstid_ne_helpee :
-                          stid ≠ stid_helpee := by
-                        intro h
-                        subst stid_helpee
-                        have Htag_from_lookup :
-                            (List.map
-                              (fun item :
-                                (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-                                item.2) tl)[stid]? =
-                              some (some (Sum.inl
-                                (rid,
-                                  help_state.InProgress,
-                                  some
-                                    (arg,
-                                      N_helpee)))) := by
-                          rw [List.getElem?_map,
-                            Hhelpee_lookup]
-                          rfl
-                        rw [Hhelper_tag] at Htag_from_lookup
-                        simp at Htag_from_lookup
-                      cases Hhelpee_rel
-                      rename_i jobarg ktr_s_helpee
-                        ktr_t_helpee Hkont_helpee
-                        Htgt_helpee_eq
-                        Hsrc_helpee_eq
+
                       let afterHelpeeTau_s :
                           Citree.{g+1}
                             (crisE.{g+1} «Σ»)
@@ -3972,13 +3918,7 @@ theorem helping_onoff_case_helper_inprogress
                                               itreeS.bind_bind]
                                         · intro rt4 rs4 Hrs4 Hr4
                                           rw [List.set_set]
-                                          have Hinprogress :
-                                              PartialMap.get? reqmap rid =
-                                                some help_state.InProgress := by
-                                            exact Hreq_lookup stid_helpee rid
-                                              help_state.InProgress
-                                              (some (arg, N_helpee))
-                                              Hhelpee_tag_lookup
+                                          have Hinprogress := Hreq_inprogress
                                           rcases HelpingResources.res_rel_publish
                                               reqmap rt4 rs4 rid retd Hinprogress
                                               ⟨Hrs4, Hr4⟩ with
@@ -4149,14 +4089,8 @@ theorem helping_onoff_case_helper_inprogress
                                                       (lmodE.{g+1} (GRAUR «Σ»))
                                                       Any.t.{g+1} :=
                                                   helpee_t
-                                                let done_tag :
-                                                    HelpThreadTag.{g} :=
-                                                  some
-                                                    (Sum.inl
-                                                      (rid,
-                                                        help_state.Done
-                                                          retd,
-                                                        none))
+                                                let done_tag : HelpThreadTag.{g} :=
+                                                  some (.ThreadOwner phase (rid, .Done retd, none, outgoing))
                                                 let tl_done :
                                                     List
                                                       (HelpThreadPair.{g} («Σ» := «Σ»)) :=
@@ -4188,249 +4122,31 @@ theorem helping_onoff_case_helper_inprogress
                                                     using
                                                       Hkont
                                                         unitAny
-                                                have Hhelpee_rel_done :
-                                                    help_rel
-                                                      (Γ := Γ)
-                                                      (α := α)
-                                                      (β := β)
-                                                      (τ := τ)
-                                                      (mn := mn)
-                                                      (msk := msk)
-                                                      jobs
-                                                      new_helpee_s
-                                                      new_helpee_t
-                                                      done_tag := by
-                                                  dsimp
-                                                    [new_helpee_s,
-                                                      new_helpee_t,
-                                                      done_tag]
-                                                  refine
-                                                    help_rel.help_rel_helpee_done
-                                                      (Γ := Γ)
-                                                      (α := α)
-                                                      (β := β)
-                                                      (τ := τ)
-                                                      (mn := mn)
-                                                      (msk := msk)
-                                                      (jobs := jobs)
-                                                      (N := N_helpee)
-                                                      (rid := rid)
-                                                      (arg := jobarg)
-                                                      (itr_s :=
-                                                        helpeeDone_s)
-                                                      (itr_t :=
-                                                        helpee_t)
-                                                      (ktr_s :=
-                                                        ktr_s_helpee)
-                                                      (ktr_t :=
-                                                        ktr_t_helpee)
-                                                      (ret := retd)
-                                                      ?_ ?_
-                                                      Hkont_helpee
-                                                  · exact Htgt_helpee_eq
-                                                  · simp
-                                                      [helpeeDone_s,
-                                                        cont_helpee_done_s,
-                                                        HelpingOn.scopes,
-                                                        HelpingOff.scopes,
-                                                        SRed.bind,
-                                                        option_Assume_sred,
-                                                        SRed.ret,
-                                                        SBRed.bind,
-                                                        SBRed.ret,
-                                                        itreeS.bind_bind,
-                                                        itreeS.bind_ret_l]
-                                                have Hhelpee_tag :
-                                                    (tl.map
-                                                        (fun item :
-                                                          (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-                                                          item.2))[stid_helpee]? =
-                                                      some
-                                                        (some
-                                                          (Sum.inl
-                                                            (rid,
-                                                              help_state.InProgress,
-                                                              some
-                                                                (arg,
-                                                                  N_helpee)))) := by
-                                                  simp
-                                                    [List.getElem?_map,
-                                                      Hhelpee_lookup]
-                                                have Hreqmap_base :
-                                                    reqmap_rel
-                                                      tl
-                                                      reqmap := by
-                                                  exact
-                                                    ⟨Hnodup_reqmap,
-                                                      ⟨f,
-                                                        Hf_inj,
-                                                        Hf_some,
-                                                        Hf_match⟩,
-                                                      Hreq_lookup,
-                                                      Hreq_pend⟩
-                                                have Hreqmap_done :
-                                                    reqmap_rel
-                                                      tl_done
-                                                      reqmap_done := by
-                                                  exact
-                                                    reqmap_rel_inprogress_done
-                                                      tl
-                                                      reqmap
-                                                      stid
-                                                      stid_helpee
-                                                      rid
-                                                      (arg,
-                                                        N_helpee)
-                                                      retd
-                                                      (new_helper_s,
-                                                        new_helper_t)
-                                                      (new_helpee_s,
-                                                        new_helpee_t)
-                                                      Hhelper_tag
-                                                      Hhelpee_tag
-                                                      Hreqmap_base
-                                                      ⟨f,
-                                                        Hf_inj,
-                                                        Hf_some,
-                                                        Hf_match,
-                                                        Hfstid⟩
+                                                have Hhelpee_rel_done := Hdone_rel retd new_helpee_s (by
+                                                  simp [new_helpee_s, helpeeDone_s, cont_helpee_done_s,
+                                                    helpee_done_s_eq_old, HelpingOn.scopes, HelpingOff.scopes,
+                                                    SRed.bind, option_Assume_sred, SRed.ret, SBRed.bind,
+                                                    SBRed.ret, itreeS.bind_bind, itreeS.bind_ret_l])
+                                                have Hreqmap_done : reqmap_rel tl_done reqmap_done := by
+                                                  exact reqmap_rel_inprogress_done tl reqmap stid stid_helpee rid
+                                                    (arg, N_helpee) retd (new_helper_s, new_helper_t) (new_helpee_s, new_helpee_t)
+                                                    phase outgoing Hhelper_tag Hhelpee_tag Hreqmap
+                                                    ⟨f, Hf_inj, Hf_some, Hf_match, Hfstid⟩
                                                 have Hres_done :
                                                     HelpingResources.res_rel
                                                       (hhelp := hhelp)
                                                       reqmap_done rt5 rs4 := by
                                                   simpa [reqmap_done] using Hres5
-                                                have Hlookup_done :
-                                                    ∀ (i :
-                                                        Nat)
-                                                      (old_s
-                                                        old_t :
-                                                        Citree.{g+1}
-                                                          (lmodE.{g+1} (GRAUR «Σ»))
-                                                          Any.t.{g+1})
-                                                      (old_tag :
-                                                        HelpThreadTag.{g}),
-                                                      tl_done[i]? =
-                                                          some
-                                                            ((old_s,
-                                                              old_t),
-                                                              old_tag) →
-                                                        help_rel
-                                                            (Γ := Γ)
-                                                            (α := α)
-                                                            (β := β)
-                                                            (τ := τ)
-                                                            (mn := mn)
-                                                            (msk := msk)
-                                                            jobs
-                                                            old_s
-                                                            old_t
-                                                            old_tag ∧
-                                                          match old_tag with
-                                                          | some
-                                                              (Sum.inl
-                                                                (_,
-                                                                  help_state.Pend
-                                                                    _
-                                                                    _,
-                                                                  _))
-                                                          | some
-                                                              (Sum.inl
-                                                                (_,
-                                                                  help_state.InProgress,
-                                                                  _)) =>
-                                                              ∃ (mtid_i :
-                                                                Nat)
-                                                                (ro_i :
-                                                                  Option
-                                                                    SAny.t.{g}),
-                                                                ths[mtid_i]? =
-                                                                  some
-                                                                    (i,
-                                                                      ro_i)
-                                                          | _ =>
-                                                              True := by
-                                                  intro i old_s old_t old_tag
-                                                    Hget
-                                                  by_cases Hi : i = stid
-                                                  · subst i
-                                                    have Hlen :
-                                                        stid <
-                                                          (tl.set
-                                                            stid_helpee
-                                                            ((new_helpee_s,
-                                                              new_helpee_t),
-                                                              done_tag)).length := by
-                                                      simpa
-                                                        [List.length_set]
-                                                        using
-                                                          Hstid_cur_length
-                                                    dsimp
-                                                      [tl_done]
-                                                      at Hget
-                                                    rw [List.getElem?_set_self
-                                                      Hlen] at Hget
-                                                    simp at Hget
-                                                    rcases Hget with
-                                                      ⟨⟨h_s,
-                                                          h_t⟩,
-                                                        h_tag⟩
-                                                    cases h_s
-                                                    cases h_t
-                                                    cases h_tag
-                                                    exact
-                                                      ⟨Hhelper_rel_new,
-                                                        trivial⟩
-                                                  · by_cases Hhelpee_i :
-                                                      i = stid_helpee
-                                                    · subst i
-                                                      dsimp
-                                                        [tl_done]
-                                                        at Hget
-                                                      rw [List.getElem?_set_ne
-                                                        Hstid_ne_helpee] at Hget
-                                                      rw [List.getElem?_set_self
-                                                        Hstid_helpee_length] at Hget
-                                                      simp at Hget
-                                                      rcases Hget with
-                                                        ⟨⟨h_s,
-                                                            h_t⟩,
-                                                          h_tag⟩
-                                                      cases h_s
-                                                      cases h_t
-                                                      cases h_tag
-                                                      exact
-                                                        ⟨Hhelpee_rel_done,
-                                                          trivial⟩
-                                                    · have Hget_old :
-                                                        tl[i]? =
-                                                          some
-                                                            ((old_s,
-                                                              old_t),
-                                                              old_tag) := by
-                                                        dsimp
-                                                          [tl_done]
-                                                          at Hget
-                                                        rw [List.getElem?_set_ne
-                                                          (by
-                                                            intro h
-                                                            exact
-                                                              Hi
-                                                                h.symm)] at Hget
-                                                        rw [List.getElem?_set_ne
-                                                          (by
-                                                            intro h
-                                                            exact
-                                                              Hhelpee_i
-                                                                h.symm)] at Hget
-                                                        exact
-                                                          Hget
-                                                      exact
-                                                        Hlookup
-                                                          i
-                                                          old_s
-                                                          old_t
-                                                          old_tag
-                                                          Hget_old
+                                                have Hlookup_done := help_lookup_set_two_switch
+                                                  (Γ := Γ) (α := α) (β := β) (τ := τ)
+                                                  (mn := mn) (msk := msk) (jobs := jobs)
+                                                  tl ths stid_helpee stid stid
+                                                  new_helpee_s new_helpee_t new_helper_s new_helper_t done_tag none
+                                                  Hstid_helpee_length Hstid_cur_length Hstid_ne_helpee.symm
+                                                  Hlookup Hhelpee_rel_done
+                                                  (thread_role_wf_owner_done_nonprehelp stid ths stid_helpee phase
+                                                    rid retd outgoing Hphase)
+                                                  Hhelper_rel_new trivial
                                                 have Hsrc_map_done :
                                                     tl_done.map
                                                         (fun x :
@@ -5331,22 +5047,10 @@ theorem helping_onoff_case_helper_inprogress
                                                 (lmodE.{g+1} (GRAUR «Σ»))
                                                 Any.t.{g+1} :=
                                             helpee_t
-                                          let helperLoopTag :
-                                              HelpThreadTag.{g} :=
-                                            some
-                                              (Sum.inr
-                                                (rid,
-                                                  (argj,
-                                                    N_helpee)))
-                                          let helpeeLoopTag :
-                                              HelpThreadTag.{g} :=
-                                            some
-                                              (Sum.inl
-                                                (rid,
-                                                  help_state.InProgress,
-                                                  some
-                                                    (argj,
-                                                      N_helpee)))
+                                          let helperLoopTag : HelpThreadTag.{g} :=
+                                            some (.ThreadHelper (rid, (argj, N_helpee)))
+                                          let helpeeLoopTag : HelpThreadTag.{g} :=
+                                            some (.ThreadOwner phase (rid, .InProgress, some (rid, argj, N_helpee), outgoing))
                                           let tl_loop :
                                               List
                                                 (HelpThreadPair.{g} («Σ» := «Σ»)) :=
@@ -5457,319 +5161,32 @@ theorem helping_onoff_case_helper_inprogress
                                               funext ret
                                               congr
                                               cases ret <;> rfl
-                                          have Hhelpee_rel_loop :
-                                              help_rel
-                                                (Γ := Γ)
-                                                (α := α)
-                                                (β := β)
-                                                (τ := τ)
-                                                (mn := mn)
-                                                (msk := msk)
-                                                jobs
-                                                helpeeLoop_s
-                                                helpeeLoop_t
-                                                helpeeLoopTag := by
-                                            dsimp
-                                              [helpeeLoop_s,
-                                                helpeeLoop_t,
-                                                helpeeLoopTag]
-                                            refine
-                                              help_rel.help_rel_helpee_inprogress
-                                                (Γ := Γ)
-                                                (α := α)
-                                                (β := β)
-                                                (τ := τ)
-                                                (mn := mn)
-                                                (msk := msk)
-                                                (jobs := jobs)
-                                                (arg := argj)
-                                                (jobarg := jobarg)
-                                                (N := N_helpee)
-                                                (rid := rid)
-                                                (itr_s :=
-                                                  ⇓cris
-                                                    (Tau
-                                                      ((⇓sb(msk_scp
-                                                        (HelpingOff.scopes
-                                                          mn)
-                                                        msk_true)
-                                                        (option_Assume
-                                                          (Γ := Γ)
-                                                          («Σ» := «Σ»)
-                                                          (α := α)
-                                                          (β := β)
-                                                          N_helpee ;;;
-                                                          SModTr.trans
-                                                            (Γ := Γ)
-                                                            (α := α)
-                                                            (β := β)
-                                                            (∅ :
-                                                              specmap.{g+1}
-                                                                «Σ»)
-                                                            (Sch.yield_namespace
-                                                              (E :=
-                                                                crisE.{g+1}
-                                                                  «Σ»)
-                                                              («Σ» := «Σ»)
-                                                              (α := α)
-                                                              (β := β)
-                                                              N_helpee))) ;;;
-                                                        loopAfterYield_s)))
-                                                (itr_t := helpee_t)
-                                                (ktr_s :=
-                                                  ktr_s_helpee)
-                                                (ktr_t :=
-                                                  ktr_t_helpee)
-                                                ?_ ?_
-                                                Hkont_helpee
-                                            · simp
-                                                [helpee_inprogress_s,
-                                                  loopAfterYield_s,
-                                                  jobK_s_direct,
-                                                  HelpingOn.scopes,
-                                                  HelpingOff.scopes,
-                                                  SRed.bind,
-                                                  option_Assume_sred,
-                                                  SRed.ret,
-                                                  SBRed.bind,
-                                                  SBRed.ret,
-                                                  Red.bind,
-                                                  itreeS.bind_bind,
-                                                  itreeS.bind_ret_l,
-                                                  ITree.on_left]
-                                              rfl
-                                            · exact
-                                                Htgt_helpee_eq
-                                          have Hhelpee_tag :
-                                              (tl.map
-                                                  (fun item :
-                                                    (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-                                                    item.2))[stid_helpee]? =
-                                                some
-                                                  (some
-                                                    (Sum.inl
-                                                      (rid,
-                                                        help_state.InProgress,
-                                                        some
-                                                          (arg,
-                                                            N_helpee)))) := by
-                                            simp
-                                              [List.getElem?_map,
-                                                Hhelpee_lookup]
-                                          have Hreqmap_base :
-                                              reqmap_rel
-                                                tl
-                                                reqmap := by
-                                            exact
-                                              ⟨Hnodup_reqmap,
-                                                ⟨f,
-                                                  Hf_inj,
-                                                  Hf_some,
-                                                  Hf_match⟩,
-                                                Hreq_lookup,
-                                                Hreq_pend⟩
-                                          have Hreq_inprogress :
-                                              PartialMap.get?
-                                                  reqmap
-                                                  rid =
-                                                some
-                                                  help_state.InProgress :=
-                                            Hreq_lookup
-                                              stid_helpee
-                                              rid
-                                              help_state.InProgress
-                                              (some
-                                                (arg,
-                                                  N_helpee))
-                                              Hhelpee_tag
-                                          have Hreqmap_loop_insert :
-                                              reqmap_rel
-                                                tl_loop
-                                                (PartialMap.insert
-                                                  reqmap
-                                                  rid
-                                                  help_state.InProgress) := by
-                                            dsimp
-                                              [tl_loop,
-                                                helperLoopTag,
-                                                helpeeLoopTag]
-                                            exact
-                                              reqmap_rel_id_2
-                                                tl
-                                                reqmap
-                                                stid
-                                                stid_helpee
-                                                rid
-                                                (arg,
-                                                  N_helpee)
-                                                (argj,
-                                                  N_helpee)
-                                                (helperLoop_s,
-                                                  helperLoop_t)
-                                                (helpeeLoop_s,
-                                                  helpeeLoop_t)
-                                                Hhelper_tag
-                                                Hhelpee_tag
-                                                Hreqmap_base
-                                                ⟨f,
-                                                  Hf_inj,
-                                                  Hf_some,
-                                                  Hf_match,
-                                                  Hfstid⟩
-                                          have Hreqmap_loop :
-                                              reqmap_rel
-                                                tl_loop
-                                                reqmap := by
-                                            exact
-                                              reqmap_rel_of_map_equiv
-                                                tl_loop
-                                                (PartialMap.insert
-                                                  reqmap
-                                                  rid
-                                                  help_state.InProgress)
-                                                reqmap
-                                                (PartialMap.equiv.symm
-                                                  _
-                                                  _
-                                                  (Iris.Std.insert_id
-                                                    Hreq_inprogress))
-                                                Hreqmap_loop_insert
-                                          have Hlookup_loop :
-                                              ∀ (i :
-                                                  Nat)
-                                                (old_s
-                                                  old_t :
-                                                  Citree.{g+1}
-                                                    (lmodE.{g+1} (GRAUR «Σ»))
-                                                    Any.t.{g+1})
-                                                (old_tag :
-                                                  HelpThreadTag.{g}),
-                                                tl_loop[i]? =
-                                                    some
-                                                      ((old_s,
-                                                        old_t),
-                                                        old_tag) →
-                                                  help_rel
-                                                      (Γ := Γ)
-                                                      (α := α)
-                                                      (β := β)
-                                                      (τ := τ)
-                                                      (mn := mn)
-                                                      (msk := msk)
-                                                      jobs
-                                                      old_s
-                                                      old_t
-                                                      old_tag ∧
-                                                    match old_tag with
-                                                    | some
-                                                        (Sum.inl
-                                                          (_,
-                                                            help_state.Pend
-                                                              _
-                                                              _,
-                                                            _))
-                                                    | some
-                                                        (Sum.inl
-                                                          (_,
-                                                            help_state.InProgress,
-                                                            _)) =>
-                                                        ∃ (mtid_i :
-                                                          Nat)
-                                                          (ro_i :
-                                                            Option
-                                                              SAny.t.{g}),
-                                                          ths[mtid_i]? =
-                                                            some
-                                                              (i,
-                                                                ro_i)
-                                                    | _ => True := by
-                                            intro i old_s
-                                              old_t old_tag
-                                              Hget
-                                            by_cases Hi :
-                                                i = stid
-                                            · subst i
-                                              dsimp
-                                                [tl_loop]
-                                                at Hget
-                                              have Hstid_loop_length :
-                                                  stid <
-                                                    (tl.set
-                                                        stid_helpee
-                                                        ((helpeeLoop_s,
-                                                            helpeeLoop_t),
-                                                          helpeeLoopTag)).length := by
-                                                simpa
-                                                  [List.length_set]
-                                                  using
-                                                    Hstid_cur_length
-                                              rw [List.getElem?_set_self
-                                                Hstid_loop_length] at Hget
-                                              simp at Hget
-                                              rcases Hget with
-                                                ⟨⟨h_s,
-                                                    h_t⟩,
-                                                  h_tag⟩
-                                              cases h_s
-                                              cases h_t
-                                              cases h_tag
-                                              exact
-                                                ⟨Hhelper_rel_loop,
-                                                  trivial⟩
-                                            · by_cases Hhelpee_i :
-                                                i =
-                                                  stid_helpee
-                                              · subst i
-                                                dsimp
-                                                  [tl_loop]
-                                                  at Hget
-                                                rw [List.getElem?_set_ne
-                                                  Hstid_ne_helpee] at Hget
-                                                rw [List.getElem?_set_self
-                                                  Hstid_helpee_length] at Hget
-                                                simp at Hget
-                                                rcases Hget with
-                                                  ⟨⟨h_s,
-                                                      h_t⟩,
-                                                    h_tag⟩
-                                                cases h_s
-                                                cases h_t
-                                                cases h_tag
-                                                exact
-                                                  ⟨Hhelpee_rel_loop,
-                                                    ⟨mtid_helpee,
-                                                      ro_helpee,
-                                                      Hmtid_helpee⟩⟩
-                                              · have Hget_old :
-                                                  tl[i]? =
-                                                    some
-                                                      ((old_s,
-                                                        old_t),
-                                                        old_tag) := by
-                                                  dsimp
-                                                    [tl_loop]
-                                                    at Hget
-                                                  rw [List.getElem?_set_ne
-                                                    (by
-                                                      intro h
-                                                      exact
-                                                        Hi
-                                                          h.symm)] at Hget
-                                                  rw [List.getElem?_set_ne
-                                                    (by
-                                                      intro h
-                                                      exact
-                                                        Hhelpee_i
-                                                          h.symm)] at Hget
-                                                  exact
-                                                    Hget
-                                                exact
-                                                  Hlookup
-                                                    i
-                                                    old_s
-                                                    old_t
-                                                    old_tag
-                                                    Hget_old
+                                          have Hhelpee_rel_loop := Hclaim_rel argj helpeeLoop_s (by
+                                            simp [helpeeLoop_s, helpee_inprogress_s, loopAfterYield_s, jobK_s_direct,
+                                              HelpingOn.scopes, HelpingOff.scopes, SRed.bind, option_Assume_sred,
+                                              SRed.ret, SBRed.bind, SBRed.ret, Red.bind,
+                                              itreeS.bind_bind, itreeS.bind_ret_l, ITree.on_left]
+                                            rfl)
+
+                                          have Hreqmap_loop : reqmap_rel tl_loop reqmap := by
+                                            refine reqmap_rel_of_map_equiv _ _ _
+                                              (PartialMap.equiv.symm _ _ (Iris.Std.insert_id Hreq_inprogress)) ?_
+                                            exact reqmap_rel_id_2 tl reqmap stid stid_helpee rid
+                                              (arg, N_helpee) (argj, N_helpee) (helperLoop_s, helperLoop_t)
+                                              (helpeeLoop_s, helpeeLoop_t) phase outgoing
+                                              Hhelper_tag Hhelpee_tag Hreqmap
+                                              ⟨f, Hf_inj, Hf_some, Hf_match, Hfstid⟩
+
+                                          have Hlookup_loop := help_lookup_set_two_switch
+                                            (Γ := Γ) (α := α) (β := β) (τ := τ)
+                                            (mn := mn) (msk := msk) (jobs := jobs)
+                                            tl ths stid_helpee stid stid_t1
+                                            helpeeLoop_s helpeeLoop_t helperLoop_s helperLoop_t helpeeLoopTag helperLoopTag
+                                            Hstid_helpee_length Hstid_cur_length Hstid_ne_helpee.symm
+                                            Hlookup Hhelpee_rel_loop
+                                            (thread_role_wf_claimed stid_t1 ths stid_helpee phase rid argj N_helpee outgoing Hphase
+                                              ⟨mtid_helpee, ro_helpee, Hmtid_helpee⟩)
+                                            Hhelper_rel_loop trivial
                                           have Hst_src_loop :
                                               FinMap.map_Forall
                                                 (fun _ (v :
@@ -6036,21 +5453,10 @@ theorem helping_onoff_case_helper_inprogress
                                       (lmodE.{g+1} (GRAUR «Σ»))
                                       Any.t.{g+1} :=
                                   helpee_t
-                                let helperLoopTag :
-                                    HelpThreadTag.{g} :=
-                                  some
-                                    (Sum.inr
-                                      (rid, arg,
-                                        N_helpee))
-                                let helpeeLoopTag :
-                                    HelpThreadTag.{g} :=
-                                  some
-                                    (Sum.inl
-                                      (rid,
-                                        help_state.InProgress,
-                                        some
-                                          (arg,
-                                            N_helpee)))
+                                let helperLoopTag : HelpThreadTag.{g} :=
+                                  some (.ThreadHelper (rid, (arg, N_helpee)))
+                                let helpeeLoopTag : HelpThreadTag.{g} :=
+                                  some (.ThreadOwner phase (rid, .InProgress, some (rid, arg, N_helpee), outgoing))
                                 let tl_loop :
                                     List
                                       (HelpThreadPair.{g} («Σ» := «Σ»)) :=
@@ -6152,311 +5558,32 @@ theorem helping_onoff_case_helper_inprogress
                                         itreeS.bind_ret_l,
                                         ITree.on_left]
                                     rfl
-                                have Hhelpee_rel_loop :
-                                    help_rel
-                                      (Γ := Γ)
-                                      (α := α)
-                                      (β := β)
-                                      (τ := τ)
-                                      (mn := mn)
-                                      (msk := msk)
-                                      jobs
-                                      helpeeLoop_s
-                                      helpeeLoop_t
-                                      helpeeLoopTag := by
-                                  dsimp
-                                    [helpeeLoop_s,
-                                      helpeeLoop_t,
-                                      helpeeLoopTag]
-                                  refine
-                                    help_rel.help_rel_helpee_inprogress
-                                      (Γ := Γ)
-                                      (α := α)
-                                      (β := β)
-                                      (τ := τ)
-                                      (mn := mn)
-                                      (msk := msk)
-                                      (jobs := jobs)
-                                      (arg := arg)
-                                      (jobarg := jobarg)
-                                      (N :=
-                                        N_helpee)
-                                      (rid := rid)
-                                      (itr_s :=
-                                        ⇓cris
-                                          (Tau
-                                            ((⇓sb(msk_scp
-                                              (HelpingOff.scopes
-                                                mn)
-                                              msk_true)
-                                              (option_Assume
-                                                (Γ := Γ)
-                                                («Σ» := «Σ»)
-                                                (α := α)
-                                                (β := β)
-                                                N_helpee ;;;
-                                                SModTr.trans
-                                                  (Γ := Γ)
-                                                  (α := α)
-                                                  (β := β)
-                                                  (∅ :
-                                                    specmap.{g+1}
-                                                      «Σ»)
-                                                  (Sch.yield_namespace
-                                                    (E :=
-                                                      crisE.{g+1}
-                                                        «Σ»)
-                                                    («Σ» := «Σ»)
-                                                    (α := α)
-                                                    (β := β)
-                                                    N_helpee))) ;;;
-                                              afterYield_helpee_s)))
-                                      (itr_t :=
-                                        helpee_t)
-                                      (ktr_s :=
-                                        ktr_s_helpee)
-                                      (ktr_t :=
-                                        ktr_t_helpee)
-                                      ?_ ?_
-                                      Hkont_helpee
-                                  · simp
-                                      [helpee_inprogress_s,
-                                        afterYield_helpee_s,
-                                        HelpingOn.scopes,
-                                        HelpingOff.scopes,
-                                        SRed.bind,
-                                        option_Assume_sred,
-                                        SRed.ret,
-                                        SBRed.bind,
-                                        SBRed.ret,
-                                        Red.bind,
-                                        itreeS.bind_bind,
-                                        itreeS.bind_ret_l,
-                                        ITree.on_left]
-                                    rfl
-                                  · exact
-                                      Htgt_helpee_eq
-                                have Hhelpee_tag :
-                                    (tl.map
-                                        (fun item :
-                                          (HelpThreadPair.{g} («Σ» := «Σ»)) =>
-                                          item.2))[stid_helpee]? =
-                                      some
-                                        (some
-                                          (Sum.inl
-                                            (rid,
-                                              help_state.InProgress,
-                                              some
-                                                (arg,
-                                                  N_helpee)))) := by
-                                  simp
-                                    [List.getElem?_map,
-                                      Hhelpee_lookup]
-                                have Hreqmap_base :
-                                    reqmap_rel tl
-                                      reqmap := by
-                                  exact
-                                    ⟨Hnodup_reqmap,
-                                      ⟨f, Hf_inj,
-                                        Hf_some,
-                                        Hf_match⟩,
-                                      Hreq_lookup,
-                                      Hreq_pend⟩
-                                have Hreq_inprogress :
-                                    PartialMap.get?
-                                        reqmap
-                                        rid =
-                                      some
-                                        help_state.InProgress :=
-                                  Hreq_lookup
-                                    stid_helpee
-                                    rid
-                                    help_state.InProgress
-                                    (some
-                                      (arg,
-                                        N_helpee))
-                                    Hhelpee_tag
-                                have Hreqmap_loop_insert :
-                                    reqmap_rel
-                                      tl_loop
-                                      (PartialMap.insert
-                                        reqmap
-                                        rid
-                                        help_state.InProgress) := by
-                                  dsimp
-                                    [tl_loop,
-                                      helperLoopTag,
-                                      helpeeLoopTag]
-                                  exact
-                                    reqmap_rel_id_2
-                                      tl reqmap
-                                      stid
-                                      stid_helpee
-                                      rid
-                                      (arg,
-                                        N_helpee)
-                                      (arg,
-                                        N_helpee)
-                                      (helperLoop_s,
-                                        helperLoop_t)
-                                      (helpeeLoop_s,
-                                        helpeeLoop_t)
-                                      Hhelper_tag
-                                      Hhelpee_tag
-                                      Hreqmap_base
-                                      ⟨f, Hf_inj,
-                                        Hf_some,
-                                        Hf_match,
-                                        Hfstid⟩
-                                have Hreqmap_loop :
-                                    reqmap_rel
-                                      tl_loop
-                                      reqmap := by
-                                  exact
-                                    reqmap_rel_of_map_equiv
-                                      tl_loop
-                                      (PartialMap.insert
-                                        reqmap
-                                        rid
-                                        help_state.InProgress)
-                                      reqmap
-                                      (PartialMap.equiv.symm
-                                        _ _
-                                        (Iris.Std.insert_id
-                                          Hreq_inprogress))
-                                      Hreqmap_loop_insert
-                                have Hlookup_loop :
-                                    ∀ (i : Nat)
-                                      (old_s old_t :
-                                        Citree.{g+1}
-                                          (lmodE.{g+1} (GRAUR «Σ»))
-                                          Any.t.{g+1})
-                                      (old_tag :
-                                        HelpThreadTag.{g}),
-                                      tl_loop[i]? =
-                                          some
-                                            ((old_s,
-                                              old_t),
-                                              old_tag) →
-                                        help_rel
-                                            (Γ := Γ)
-                                            (α := α)
-                                            (β := β)
-                                            (τ := τ)
-                                            (mn := mn)
-                                            (msk := msk)
-                                            jobs
-                                            old_s
-                                            old_t
-                                            old_tag ∧
-                                          match old_tag with
-                                          | some
-                                              (Sum.inl
-                                                (_,
-                                                  help_state.Pend
-                                                    _
-                                                    _,
-                                                  _))
-                                          | some
-                                              (Sum.inl
-                                                (_,
-                                                  help_state.InProgress,
-                                                  _)) =>
-                                              ∃ (mtid_i :
-                                                Nat)
-                                                (ro_i :
-                                                  Option
-                                                    SAny.t.{g}),
-                                                ths[mtid_i]? =
-                                                  some
-                                                    (i,
-                                                      ro_i)
-                                          | _ => True := by
-                                  intro i old_s
-                                    old_t old_tag
-                                    Hget
-                                  by_cases Hi :
-                                      i = stid
-                                  · subst i
-                                    dsimp
-                                      [tl_loop]
-                                      at Hget
-                                    have Hstid_loop_length :
-                                        stid <
-                                          (tl.set
-                                              stid_helpee
-                                              ((helpeeLoop_s,
-                                                  helpeeLoop_t),
-                                                helpeeLoopTag)).length := by
-                                      simpa
-                                        [List.length_set]
-                                        using
-                                          Hstid_cur_length
-                                    rw [List.getElem?_set_self
-                                      Hstid_loop_length] at Hget
-                                    simp at Hget
-                                    rcases Hget with
-                                      ⟨⟨h_s,
-                                          h_t⟩,
-                                        h_tag⟩
-                                    cases h_s
-                                    cases h_t
-                                    cases h_tag
-                                    exact
-                                      ⟨Hhelper_rel_loop,
-                                        trivial⟩
-                                  · by_cases Hhelpee_i :
-                                      i =
-                                        stid_helpee
-                                    · subst i
-                                      dsimp
-                                        [tl_loop]
-                                        at Hget
-                                      rw [List.getElem?_set_ne
-                                        Hstid_ne_helpee] at Hget
-                                      rw [List.getElem?_set_self
-                                        Hstid_helpee_length] at Hget
-                                      simp at Hget
-                                      rcases Hget with
-                                        ⟨⟨h_s,
-                                            h_t⟩,
-                                          h_tag⟩
-                                      cases h_s
-                                      cases h_t
-                                      cases h_tag
-                                      exact
-                                        ⟨Hhelpee_rel_loop,
-                                          ⟨mtid_helpee,
-                                            ro_helpee,
-                                            Hmtid_helpee⟩⟩
-                                    · have Hget_old :
-                                        tl[i]? =
-                                          some
-                                            ((old_s,
-                                              old_t),
-                                              old_tag) := by
-                                        dsimp
-                                          [tl_loop]
-                                          at Hget
-                                        rw [List.getElem?_set_ne
-                                          (by
-                                            intro h
-                                            exact
-                                              Hi
-                                                h.symm)] at Hget
-                                        rw [List.getElem?_set_ne
-                                          (by
-                                            intro h
-                                            exact
-                                              Hhelpee_i
-                                                h.symm)] at Hget
-                                        exact Hget
-                                      exact
-                                        Hlookup i
-                                          old_s
-                                          old_t
-                                          old_tag
-                                          Hget_old
+                                have Hhelpee_rel_loop := Hclaim_rel arg helpeeLoop_s (by
+                                  simp [helpeeLoop_s, helpee_inprogress_s, afterYield_helpee_s,
+                                    HelpingOn.scopes, HelpingOff.scopes, SRed.bind, option_Assume_sred,
+                                    SRed.ret, SBRed.bind, SBRed.ret, Red.bind,
+                                    itreeS.bind_bind, itreeS.bind_ret_l, ITree.on_left]
+                                  rfl)
+
+                                have Hreqmap_loop : reqmap_rel tl_loop reqmap := by
+                                  refine reqmap_rel_of_map_equiv _ _ _
+                                    (PartialMap.equiv.symm _ _ (Iris.Std.insert_id Hreq_inprogress)) ?_
+                                  exact reqmap_rel_id_2 tl reqmap stid stid_helpee rid
+                                    (arg, N_helpee) (arg, N_helpee) (helperLoop_s, helperLoop_t)
+                                    (helpeeLoop_s, helpeeLoop_t) phase outgoing
+                                    Hhelper_tag Hhelpee_tag Hreqmap
+                                    ⟨f, Hf_inj, Hf_some, Hf_match, Hfstid⟩
+
+                                have Hlookup_loop := help_lookup_set_two_switch
+                                  (Γ := Γ) (α := α) (β := β) (τ := τ)
+                                  (mn := mn) (msk := msk) (jobs := jobs)
+                                  tl ths stid_helpee stid stid_t1
+                                  helpeeLoop_s helpeeLoop_t helperLoop_s helperLoop_t helpeeLoopTag helperLoopTag
+                                  Hstid_helpee_length Hstid_cur_length Hstid_ne_helpee.symm
+                                  Hlookup Hhelpee_rel_loop
+                                  (thread_role_wf_claimed stid_t1 ths stid_helpee phase rid arg N_helpee outgoing Hphase
+                                    ⟨mtid_helpee, ro_helpee, Hmtid_helpee⟩)
+                                  Hhelper_rel_loop trivial
                                 have Hst_src_loop :
                                     FinMap.map_Forall
                                       (fun _ (v :

@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CRIS.Library.Helping.HelpingOnOffproofHelperThread
+public import CRIS.Library.Helping.HelpingOnOffproofCases
 public meta import Iris.Std.RocqPorting
 
 @[expose] public section
 
 /-! # Helping on/off call continuation case
 
-Generic continuation helper used inside Rocq HEAD split point line 2543.
+Part of the simulation in `library/helping/HelpingOnOffOrdinary.v`.
 -/
 
 namespace CRIS
@@ -45,11 +45,7 @@ variable [hhelp : helpingGS.{g} «Σ»]
 variable (mn : String) (msk : GSet String)
 variable (jobs : SAny.t.{g} → itree (crisE.{g+1} «Σ») (SAny.t.{g} ⊕ SAny.t.{g}))
 
-/-!
-Internal continuation lemma from Rocq HEAD line 2543 `{ (* call case *) }`.
-It handles an untagged thread whose next source/target actions are matching
-calls, dispatching the function body through the source/target program split.
--/
+/-- Match the source and target calls and continue with the chosen body. -/
 theorem helping_onoff_continue_call
     (rr : GSimRel.{g+1,g+2,g+2})
     (ctx : Mod.t.{g+1} «Σ») (rs_t rs_s : GRAUR «Σ»)
@@ -73,14 +69,7 @@ theorem helping_onoff_continue_call
         tl[i]? = some ((old_s, old_t), old_tag) →
           help_rel (Γ := Γ) (α := α) (β := β) (τ := τ)
             (mn := mn) (msk := msk) jobs old_s old_t old_tag ∧
-          match old_tag with
-          | some (Sum.inl (_, help_state.Pend _ _, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | some (Sum.inl (_, help_state.InProgress, _)) =>
-              ∃ (mtid_i : Nat) (ro_i : Option SAny.t.{g}),
-                ths[mtid_i]? = some (i, ro_i)
-          | _ => True)
+          thread_role_wf stid ths i old_tag)
     (Hst_src :
       FinMap.map_Forall (fun _ (v : Option Any.t.{g+1}) =>
         v.isSome = true) (yieldSrcState ths mtid st_ctx))
