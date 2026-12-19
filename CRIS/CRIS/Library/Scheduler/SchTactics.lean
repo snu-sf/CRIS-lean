@@ -1587,7 +1587,7 @@ abbrev srel_type.{v,r} («Σ» : GRA.{v+1}) :=
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_def]
 inductive srel_def
-    (coself : srel_type.{u+1,u+2} «Σ») {R : Type (u+2)}
+    (coself : srel_type.{u+1,rs} «Σ») {R : Type rs}
     (self : Bool → itree (crisE.{u+1} «Σ») R →
       itree (crisE.{u+1} «Σ») R → Prop) :
     Bool → itree (crisE.{u+1} «Σ») R →
@@ -1735,7 +1735,7 @@ inductive srel_def
 
 omit hsub hinv hcris hsch in
 @[rocq_alias _srel]
-inductive _srel (srel : srel_type.{u+1,u+2} «Σ») (R : Type (u+2)) :
+inductive _srel (srel : srel_type.{u+1,rs} «Σ») (R : Type rs) :
     Bool → itree (crisE.{u+1} «Σ») R →
       itree (crisE.{u+1} «Σ») R → Prop where
   | srel_def_ret (p : Bool) (r : R) (SRELEQ : True) :
@@ -1890,7 +1890,7 @@ constructor function restores the exact Rocq construction interface.
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_intro]
 noncomputable def _srel.srel_intro
-    {srel : srel_type.{u+1,u+2} «Σ»} {R : Type (u+2)}
+    {srel : srel_type.{u+1,rs} «Σ»} {R : Type rs}
     {p : Bool} {itr_src itr_tgt : itree (crisE.{u+1} «Σ») R}
     (STEP : srel_def srel ((@_srel «Σ») srel R) p itr_src itr_tgt) :
     _srel srel R p itr_src itr_tgt := by
@@ -1935,13 +1935,13 @@ noncomputable def _srel.srel_intro
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel]
-def srel : srel_type.{u+1,u+2} «Σ» :=
+def srel : srel_type.{u+1,rs} «Σ» :=
   paco4 (@_srel «Σ») Bot4
 
 omit hsub hinv hcris hsch in
 @[rocq_alias _srel_tarski]
 theorem _srel_tarski
-    {srel : srel_type.{u+1,u+2} «Σ»} {R : Type (u+2)}
+    {srel : srel_type.{u+1,rs} «Σ»} {R : Type rs}
     (rel : Bool → itree (crisE.{u+1} «Σ») R →
       itree (crisE.{u+1} «Σ») R → Prop)
     (FIX : ∀ p itr_src itr_tgt,
@@ -2020,7 +2020,7 @@ theorem _srel_tarski
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_def_mon]
 theorem srel_def_mon
-    {r r' : srel_type.{u+1,u+2} «Σ»} {R : Type (u+2)}
+    {r r' : srel_type.{u+1,rs} «Σ»} {R : Type rs}
     {s s' : Bool → itree (crisE.{u+1} «Σ») R →
       itree (crisE.{u+1} «Σ») R → Prop}
     {p : Bool} {itr_src itr_tgt : itree (crisE.{u+1} «Σ») R}
@@ -2154,7 +2154,7 @@ theorem _srel_mon : monotone4 (@_srel «Σ») := by
 omit hsub hinv hcris hsch in
 @[rocq_alias _srel_mon_auto, paco]
 theorem _srel_mon_auto
-    (r r' : srel_type.{u+1,u+2} «Σ») (R : Type (u+2))
+    (r r' : srel_type.{u+1,rs} «Σ») (R : Type rs)
     (p : Bool) (i_src i_tgt : itree (crisE.{u+1} «Σ») R)
     (REL : _srel r R p i_src i_tgt)
     (LEr : r <4= r') :
@@ -2164,7 +2164,7 @@ theorem _srel_mon_auto
 omit hsub hinv hcris hsch in
 @[rocq_alias _srel_flag_mon]
 theorem _srel_flag_mon
-    (r : srel_type.{u+1,u+2} «Σ») (R : Type (u+2))
+    (r : srel_type.{u+1,rs} «Σ») (R : Type rs)
     (p p' : Bool) (i_src i_tgt : itree (crisE.{u+1} «Σ») R)
     (SIM : _srel r R p i_src i_tgt)
     (LES : p = true → p' = true) :
@@ -2209,9 +2209,9 @@ theorem _srel_flag_mon
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_flagC]
-inductive srel_flagC (r : srel_type.{u+1,u+2} «Σ») :
-    srel_type.{u+1,u+2} «Σ» where
-  | srel_flagC_intro {R : Type (u+2)} {p1 : Bool}
+inductive srel_flagC (r : srel_type.{u+1,rs} «Σ») :
+    srel_type.{u+1,rs} «Σ» where
+  | srel_flagC_intro {R : Type rs} {p1 : Bool}
       {i_src i_tgt : itree (crisE.{u+1} «Σ») R}
       (p0 : Bool)
       (SIM : r R p0 i_src i_tgt)
@@ -2220,7 +2220,7 @@ inductive srel_flagC (r : srel_type.{u+1,u+2} «Σ») :
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_flagC_mon]
-theorem srel_flagC_mon {r1 r2 : srel_type.{u+1,u+2} «Σ»}
+theorem srel_flagC_mon {r1 r2 : srel_type.{u+1,rs} «Σ»}
     (LE : r1 <4= r2) :
     (@srel_flagC «Σ») r1 <4= (@srel_flagC «Σ») r2 := by
   intro R p i_src i_tgt PR
@@ -2253,15 +2253,15 @@ theorem srel_flagC_spec :
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_eqC]
-inductive srel_eqC (r : srel_type.{u+1,u+2} «Σ») :
-    srel_type.{u+1,u+2} «Σ» where
-  | srel_eqC_intro {R : Type (u+2)} (p : Bool)
+inductive srel_eqC (r : srel_type.{u+1,rs} «Σ») :
+    srel_type.{u+1,rs} «Σ» where
+  | srel_eqC_intro {R : Type rs} (p : Bool)
       (itr : itree (crisE.{u+1} «Σ») R) :
       srel_eqC r R p itr itr
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_eqC_mon]
-theorem srel_eqC_mon {r1 r2 : srel_type.{u+1,u+2} «Σ»}
+theorem srel_eqC_mon {r1 r2 : srel_type.{u+1,rs} «Σ»}
     (LEr : r1 <4= r2) :
     (@srel_eqC «Σ») r1 <4= (@srel_eqC «Σ») r2 := by
   intro R p i_src i_tgt PR
@@ -2378,9 +2378,9 @@ theorem srel_eqC_spec :
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_bindC]
-inductive srel_bindC (r : srel_type.{u+1,u+2} «Σ») :
-    srel_type.{u+1,u+2} «Σ» where
-  | srel_bindC_intro {Q R : Type (u+2)} (p : Bool)
+inductive srel_bindC (r : srel_type.{u+1,rs} «Σ») :
+    srel_type.{u+1,rs} «Σ» where
+  | srel_bindC_intro {Q R : Type rs} (p : Bool)
       (i_src i_tgt : itree (crisE.{u+1} «Σ») Q)
       (k_src k_tgt : Q → itree (crisE.{u+1} «Σ») R)
       (SIM : r Q p i_src i_tgt)
@@ -2389,7 +2389,7 @@ inductive srel_bindC (r : srel_type.{u+1,u+2} «Σ») :
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_bindC_mon]
-theorem srel_bindC_mon {r1 r2 : srel_type.{u+1,u+2} «Σ»}
+theorem srel_bindC_mon {r1 r2 : srel_type.{u+1,rs} «Σ»}
     (LEr : r1 <4= r2) :
     (@srel_bindC «Σ») r1 <4= (@srel_bindC «Σ») r2 := by
   intro R p i_src i_tgt PR
@@ -2400,7 +2400,7 @@ theorem srel_bindC_mon {r1 r2 : srel_type.{u+1,u+2} «Σ»}
 
 omit hsub hinv hcris hsch in
 private theorem srel_bindC_clo_base
-    {r : srel_type.{u+1,u+2} «Σ»} {Q R : Type (u+2)} {p : Bool}
+    {r : srel_type.{u+1,rs} «Σ»} {Q R : Type rs} {p : Bool}
     {i_src i_tgt : itree (crisE.{u+1} «Σ») Q}
     {k_src k_tgt : Q → itree (crisE.{u+1} «Σ») R}
     (SIM : r Q p i_src i_tgt)
@@ -2410,6 +2410,136 @@ private theorem srel_bindC_clo_base
   rclo4_clo_base (@srel_bindC «Σ») r R p
     (x <- i_src ;; k_src x) (x <- i_tgt ;; k_tgt x)
     (srel_bindC.srel_bindC_intro p i_src i_tgt k_src k_tgt SIM SIMK)
+
+/- The intermediate result of a bind can inhabit a different universe, for
+example when inlining a call before a continuation returning a small type.
+Factor the common one-step proof out of the homogeneous closure. -/
+omit hsub hinv hcris hsch in
+private theorem srel_bind_step.{qs}
+    {q : srel_type.{u+1,qs} «Σ»} {r : srel_type.{u+1,rs} «Σ»}
+    {Q : Type qs} {R : Type rs} {p : Bool}
+    {i_src i_tgt : itree (crisE.{u+1} «Σ») Q}
+    {k_src k_tgt : Q → itree (crisE.{u+1} «Σ») R}
+    (HSIM : _srel q Q p i_src i_tgt)
+    (HK : ∀ x, _srel r R false (k_src x) (k_tgt x))
+    (NEXT : ∀ s t, q Q false s t → r R false
+      (x <- s ;; k_src x) (x <- t ;; k_tgt x)) :
+    _srel r R p (x <- i_src ;; k_src x) (x <- i_tgt ;; k_tgt x) := by
+  induction HSIM with
+  | srel_def_ret p0 x H =>
+      rw [bind_ret_l, bind_ret_l]
+      exact _srel_flag_mon r R false p0 (k_src x) (k_tgt x) (HK x)
+        (by intro hfalse; cases hfalse)
+  | srel_def_tau p0 itr_src itr_tgt H SELF =>
+      rw [bind_tau, bind_tau]
+      exact _srel.srel_def_tau (srel := r)
+        (R := R) p0 (x <- itr_src ;; k_src x)
+        (x <- itr_tgt ;; k_tgt x) H
+        (NEXT _ _ SELF)
+  | srel_def_tau_r p0 itr_src itr_tgt H SELF IH =>
+      rw [bind_tau]
+      exact _srel.srel_def_tau_r (srel := r)
+        (R := R) p0 (x <- itr_src ;; k_src x)
+        (x <- itr_tgt ;; k_tgt x) H
+        IH
+  | srel_def_choose_diff p0 X ktr_src ktr_tgt choose H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_choose_diff
+          (srel := r) (R := R) p0 X
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) choose H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_choose_r p0 X itr_src ktr_tgt x H SELF IH =>
+      simpa [bind_bind] using
+        (_srel.srel_def_choose_r
+          (srel := r) (R := R) p0 X
+          (x <- itr_src ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) x H
+          IH)
+  | srel_def_choose p0 X ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_choose
+          (srel := r) (R := R) p0 X
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_take p0 X ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_take
+          (srel := r) (R := R) p0 X
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_io p0 I O f i ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_io
+          (srel := r) (R := R) p0 I O f i
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_assume p0 P ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_assume
+          (srel := r) (R := R) p0 P
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (NEXT _ _ SELF))
+  | srel_def_assumeres p0 res ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_assumeres
+          (srel := r) (R := R) p0 res
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (NEXT _ _ SELF))
+  | srel_def_guarantee p0 P ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_guarantee
+          (srel := r) (R := R) p0 P
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (NEXT _ _ SELF))
+  | srel_def_call p0 fn args ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_call
+          (srel := r) (R := R) p0 fn args
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_spawn p0 fn args ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_spawn
+          (srel := r) (R := R) p0 fn args
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_yield p0 n ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_yield
+          (srel := r) (R := R) p0 n
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_get_tid p0 ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_get_tid
+          (srel := r) (R := R) p0
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_sput p0 k v ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_sput
+          (srel := r) (R := R) p0 k v
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
+  | srel_def_sget p0 k ktr_src ktr_tgt H SELF =>
+      simpa [bind_bind] using
+        (_srel.srel_def_sget
+          (srel := r) (R := R) p0 k
+          (fun x => x <- (ktr_src x) ;; k_src x)
+          (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
+          (fun x => NEXT _ _ (SELF x)))
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_bindC_wrespectful]
@@ -2424,156 +2554,13 @@ theorem srel_bindC_wrespectful :
         have HSIM : _srel r _ p i0_src i0_tgt := LGF _ _ _ _ SIM
         have SIMK_r : ∀ vret, r R false (k_src vret) (k_tgt vret) :=
           fun vret => LER _ _ _ _ (SIMK vret)
-        clear SIM
-        revert R k_src k_tgt SIMK SIMK_r
-        induction HSIM with
-        | srel_def_ret p0 x H =>
-            intro R k_src k_tgt SIMK SIMK_r
-            rw [bind_ret_l, bind_ret_l]
-            have HK : _srel r R false (k_src x) (k_tgt x) :=
-              LGF _ _ _ _ (SIMK x)
-            have HKflag : _srel r R p0 (k_src x) (k_tgt x) :=
-              _srel_flag_mon r R false p0 (k_src x) (k_tgt x) HK
-                (by intro hfalse; cases hfalse)
-            exact _srel_mon_auto r (rclo4 (@srel_bindC «Σ») r)
-              R p0 (k_src x) (k_tgt x) HKflag
-              (fun R p i_src i_tgt h => rclo4.base h)
-        | srel_def_tau p0 itr_src itr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            rw [bind_tau, bind_tau]
-            exact _srel.srel_def_tau (srel := rclo4 (@srel_bindC «Σ») r)
-              (R := R) p0 (x <- itr_src ;; k_src x)
-              (x <- itr_tgt ;; k_tgt x) H
-              (srel_bindC_clo_base (r := r) (p := false) SELF SIMK_r)
-        | srel_def_tau_r p0 itr_src itr_tgt H SELF IH =>
-            intro R k_src k_tgt SIMK SIMK_r
-            rw [bind_tau]
-            exact _srel.srel_def_tau_r (srel := rclo4 (@srel_bindC «Σ») r)
-              (R := R) p0 (x <- itr_src ;; k_src x)
-              (x <- itr_tgt ;; k_tgt x) H
-              (IH R k_src k_tgt SIMK SIMK_r)
-        | srel_def_choose_diff p0 X ktr_src ktr_tgt choose H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_choose_diff
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 X
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) choose H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_choose_r p0 X itr_src ktr_tgt x H SELF IH =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_choose_r
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 X
-                (x <- itr_src ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) x H
-                (IH R k_src k_tgt SIMK SIMK_r))
-        | srel_def_choose p0 X ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_choose
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 X
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_take p0 X ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_take
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 X
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_io p0 I O f i ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_io
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 I O f i
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_assume p0 P ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_assume
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 P
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (srel_bindC_clo_base (r := r) (p := false) SELF SIMK_r))
-        | srel_def_assumeres p0 res ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_assumeres
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 res
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (srel_bindC_clo_base (r := r) (p := false) SELF SIMK_r))
-        | srel_def_guarantee p0 P ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_guarantee
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 P
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (srel_bindC_clo_base (r := r) (p := false) SELF SIMK_r))
-        | srel_def_call p0 fn args ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_call
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 fn args
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_spawn p0 fn args ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_spawn
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 fn args
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_yield p0 n ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_yield
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 n
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_get_tid p0 ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_get_tid
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_sput p0 k v ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_sput
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 k v
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
-        | srel_def_sget p0 k ktr_src ktr_tgt H SELF =>
-            intro R k_src k_tgt SIMK SIMK_r
-            simpa [bind_bind] using
-              (_srel.srel_def_sget
-                (srel := rclo4 (@srel_bindC «Σ») r) (R := R) p0 k
-                (fun x => x <- (ktr_src x) ;; k_src x)
-                (fun x => x <- (ktr_tgt x) ;; k_tgt x) H
-                (fun x => srel_bindC_clo_base (r := r) (p := false)
-                  (SELF x) SIMK_r))
+        refine srel_bind_step HSIM ?_ ?_
+        · intro x
+          exact _srel_mon_auto r (rclo4 (@srel_bindC «Σ») r)
+            R false (k_src x) (k_tgt x) (LGF _ _ _ _ (SIMK x))
+            (fun _ _ _ _ h => rclo4.base h)
+        · intro s t h
+          exact srel_bindC_clo_base (r := r) (p := false) h SIMK_r
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_bindC_spec]
@@ -2585,7 +2572,7 @@ theorem srel_bindC_spec :
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_upaco_bot]
-theorem srel_upaco_bot {R : Type (u+2)} (p : Bool)
+theorem srel_upaco_bot {R : Type rs} (p : Bool)
     (i_src i_tgt : itree (crisE.{u+1} «Σ») R)
     (SIM : upaco4 (@_srel «Σ») Bot4 R p i_src i_tgt) :
     (@srel «Σ») R p i_src i_tgt := by
@@ -2595,7 +2582,7 @@ theorem srel_upaco_bot {R : Type (u+2)} (p : Bool)
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_cont]
-theorem srel_cont {X R : Type (u+2)}
+theorem srel_cont {X : Type x} {R : Type rs}
     (k_src k_rew k_org : X → itree (crisE.{u+1} «Σ») R)
     (EQ : k_rew = k_src)
     (SIM : ∀ x, upaco4 (@_srel «Σ») Bot4 R false
@@ -2606,7 +2593,7 @@ theorem srel_cont {X R : Type (u+2)}
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_cont_at]
-theorem srel_cont_at {X R : Type (u+2)}
+theorem srel_cont_at {X : Type x} {R : Type rs}
     (k_src k_rew k_org : X → itree (crisE.{u+1} «Σ») R) (x : X)
     (EQ : k_rew = k_src)
     (SIM : upaco4 (@_srel «Σ») Bot4 R false
@@ -2617,7 +2604,7 @@ theorem srel_cont_at {X R : Type (u+2)}
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_cont_left]
-theorem srel_cont_left {X R : Type (u+2)}
+theorem srel_cont_left {X : Type x} {R : Type rs}
     (k_src k_rew : X → itree (crisE.{u+1} «Σ») R)
     (x : X) (itr_org : itree (crisE.{u+1} «Σ») R)
     (EQ : k_rew = k_src)
@@ -2627,8 +2614,35 @@ theorem srel_cont_left {X R : Type (u+2)}
   exact srel_upaco_bot false (k_rew x) itr_org SIM
 
 omit hsub hinv hcris hsch in
+/-- Universe-polymorphic bind for closed SREL derivations. -/
+theorem srel_bind.{qs}
+    {Q : Type qs} {R : Type rs} {p : Bool}
+    {i_src i_tgt : itree (crisE.{u+1} «Σ») Q}
+    {k_src k_tgt : Q → itree (crisE.{u+1} «Σ») R}
+    (SIM : srel Q p i_src i_tgt)
+    (SIMK : ∀ x, srel R false (k_src x) (k_tgt x)) :
+    srel R p (x <- i_src ;; k_src x) (x <- i_tgt ;; k_tgt x) := by
+  let seed : srel_type.{u+1,rs} «Σ» := fun R' p' i j =>
+    R' = R ∧ ∃ s t : itree (crisE.{u+1} «Σ») Q,
+      HEq i (ITree.bind s k_src) ∧ HEq j (ITree.bind t k_tgt) ∧ srel Q p' s t
+  refine paco4_acc (@_srel «Σ») seed Bot4 ?_ R p _ _ ?_
+  · intro rr _ CIH R' p' i j H
+    rcases H with ⟨rfl, s, t, HI, HJ, Hst⟩
+    cases eq_of_heq HI
+    cases eq_of_heq HJ
+    apply paco4_fold
+    refine srel_bind_step (paco4_unfold _ _srel_mon _ _ _ _ _ Hst) ?_ ?_
+    · intro x
+      exact _srel_mon_auto _ _ _ _ _ _
+        (paco4_unfold _ _srel_mon _ _ _ _ _ (SIMK x))
+        (fun R p a b h => upaco4_mon _ _ _ _ _ _ _ h (by intro _ _ _ _ h; cases h))
+    · intro s t H
+      exact Or.inr (CIH _ _ _ _ ⟨rfl, s, t, HEq.rfl, HEq.rfl, srel_upaco_bot _ _ _ H⟩)
+  · exact ⟨rfl, i_src, i_tgt, HEq.rfl, HEq.rfl, SIM⟩
+
+omit hsub hinv hcris hsch in
 @[rocq_alias srel_bind_cont]
-theorem srel_bind_cont {X R : Type (u+2)}
+theorem srel_bind_cont {X : Type x} {R : Type rs}
     (itr : itree (crisE.{u+1} «Σ») X)
     (k_src k_rew k_org : X → itree (crisE.{u+1} «Σ») R)
     (EQ : k_rew = k_src)
@@ -2636,19 +2650,15 @@ theorem srel_bind_cont {X R : Type (u+2)}
       (k_rew x) (k_org x)) :
     (@srel «Σ») R false
       (x <- itr ;; k_src x) (x <- itr ;; k_org x) := by
-  ginit
-  guclo srel_bindC_spec
-  refine srel_bindC.srel_bindC_intro false itr itr k_src k_org ?_ ?_
-  · guclo srel_eqC_spec
+  apply srel_bind
+  · ginit
+    guclo srel_eqC_spec
     exact srel_eqC.srel_eqC_intro false itr
-  · intro x
-    gfinal
-    right
-    exact srel_cont k_src k_rew k_org EQ SIM x
+  · exact srel_cont k_src k_rew k_org EQ SIM
 
 omit hsub hinv hcris hsch in
 @[rocq_alias srel_source_ind]
-theorem srel_source_ind {R : Type (u+2)}
+theorem srel_source_ind {R : Type rs}
     (itr_src : itree (crisE.{u+1} «Σ») R)
     (P : Bool → itree (crisE.{u+1} «Σ») R → Prop)
     (STEP : ∀ p itr_rew itr_org,
@@ -2670,9 +2680,9 @@ theorem srel_source_ind {R : Type (u+2)}
 
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelD]
-def msim_srelD {Rs Rt : Type (u+2)}
-    (q : msim_type.{u+1,u+2,u+2} «Σ» Rs Rt) :
-    msim_type.{u+1,u+2,u+2} «Σ» Rs Rt :=
+def msim_srelD {Rs : Type rs} {Rt : Type rt}
+    (q : msim_type.{u+1,rs,rt} «Σ» Rs Rt) :
+    msim_type.{u+1,rs,rt} «Σ» Rs Rt :=
   fun ps pt itr_rew itr_tgt fmr =>
     ∀ itr_org, (@srel «Σ») Rs false itr_rew itr_org →
       q ps pt itr_org itr_tgt fmr
@@ -2680,11 +2690,11 @@ def msim_srelD {Rs Rt : Type (u+2)}
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelC]
 inductive msim_srelC
-    (r : msim_rel.{u+1,u+2,u+2} «Σ») :
-    msim_rel.{u+1,u+2,u+2} «Σ» where
+    (r : msim_rel.{u+1,rs,rt} «Σ») :
+    msim_rel.{u+1,rs,rt} «Σ» where
   | msim_srelC_intro
-      {Rs Rt : Type (u+2)}
-      (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt)
+      {Rs : Type rs} {Rt : Type rt}
+      (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt)
       (ps pt : Bool)
       (itr_rew itr_org : itree (crisE.{u+1} «Σ») Rs)
       (itr_tgt : itree (crisE.{u+1} «Σ») Rt)
@@ -2698,9 +2708,9 @@ omit hsub hinv hcris hsch in
 theorem msim_roll
     (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
-    (q : msim_rel.{u+1,u+2,u+2} «Σ»)
-    {Rs Rt : Type (u+2)}
-    (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt)
+    (q : msim_rel.{u+1,rs,rt} «Σ»)
+    {Rs : Type rs} {Rt : Type rt}
+    (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt)
     (ps pt : Bool)
     (itr_src : itree (crisE.{u+1} «Σ») Rs)
     (itr_tgt : itree (crisE.{u+1} «Σ») Rt)
@@ -2719,7 +2729,7 @@ theorem msim_roll
 omit hsub hinv hcris hsch in
 @[rocq_alias msim_srelC_mon, paco]
 theorem msim_srelC_mon
-    (r1 r2 : msim_rel.{u+1,u+2,u+2} «Σ»)
+    (r1 r2 : msim_rel.{u+1,rs,rt} «Σ»)
     (LEr : r1 <8= r2) :
     (@msim_srelC «Σ») r1 <8= (@msim_srelC «Σ») r2 := by
   intro Rs Rt RR ps pt itr_src itr_tgt fmr PR
@@ -2729,7 +2739,7 @@ theorem msim_srelC_mon
   · apply LEr <;> assumption
 
 omit hsub hinv hcris hsch in
-private theorem itree_ret_inj {R : Type (u+2)} {x y : R}
+private theorem itree_ret_inj {R : Type rs} {x y : R}
     (EQ : Ret (E := crisE.{u+1} «Σ») x = Ret (E := crisE.{u+1} «Σ») y) :
     x = y := by
   have HOBS := congrArg observe EQ
@@ -2737,7 +2747,7 @@ private theorem itree_ret_inj {R : Type (u+2)} {x y : R}
   exact HOBS
 
 omit hsub hinv hcris hsch in
-private theorem itree_tau_inj {R : Type (u+2)}
+private theorem itree_tau_inj {R : Type rs}
     {itr_src itr_tgt : itree (crisE.{u+1} «Σ») R}
     (EQ : Tau itr_src = Tau itr_tgt) :
     itr_src = itr_tgt := by
@@ -2746,7 +2756,7 @@ private theorem itree_tau_inj {R : Type (u+2)}
   exact HOBS
 
 omit hsub hinv hcris hsch in
-private theorem itree_tau_ne_ret {R : Type (u+2)}
+private theorem itree_tau_ne_ret {R : Type rs}
     {itr : itree (crisE.{u+1} «Σ») R} {x : R}
     (EQ : Tau itr = Ret (E := crisE.{u+1} «Σ») x) :
     False := by
@@ -2754,7 +2764,7 @@ private theorem itree_tau_ne_ret {R : Type (u+2)}
   simp [Tau, Ret] at HOBS
 
 omit hsub hinv hcris hsch in
-private theorem itree_ret_ne_tau {R : Type (u+2)}
+private theorem itree_ret_ne_tau {R : Type rs}
     {x : R} {itr : itree (crisE.{u+1} «Σ») R}
     (EQ : Ret (E := crisE.{u+1} «Σ») x = Tau itr) :
     False :=
@@ -2763,7 +2773,7 @@ private theorem itree_ret_ne_tau {R : Type (u+2)}
 omit hsub hinv hcris hsch in
 private theorem itree_bind_trigger_ne_ret
     {E : iEvent.{u+1}} [E -< crisE.{u+1} «Σ»]
-    {X : Type (u+2)} {R : Type (u+2)} (ev : E X)
+    {X : Type (u+2)} {R : Type rs} (ev : E X)
     (ktr : X → itree (crisE.{u+1} «Σ») R) {x : R}
     (EQ : (y <- trigger (E := E) (F := crisE.{u+1} «Σ») X ev ;; ktr y) =
       Ret (E := crisE.{u+1} «Σ») x) :
@@ -2775,7 +2785,7 @@ private theorem itree_bind_trigger_ne_ret
 omit hsub hinv hcris hsch in
 private theorem itree_bind_trigger_ne_tau
     {E : iEvent.{u+1}} [E -< crisE.{u+1} «Σ»]
-    {X : Type (u+2)} {R : Type (u+2)} (ev : E X)
+    {X : Type (u+2)} {R : Type rs} (ev : E X)
     (ktr : X → itree (crisE.{u+1} «Σ») R)
     {itr : itree (crisE.{u+1} «Σ») R}
     (EQ : (y <- trigger (E := E) (F := crisE.{u+1} «Σ») X ev ;; ktr y) =
@@ -2823,7 +2833,7 @@ private def cris_event_tag {X : Type (u+2)}
               | coreE.IO _ _ => .io
 
 omit hsub hinv hcris hsch in
-private def itree_head_tag {R : Type (u+2)}
+private def itree_head_tag {R : Type rs}
     (itr : itree (crisE.{u+1} «Σ») R) : srel_head_tag :=
   match observe itr with
   | itreeF.RetF _ => .ret
@@ -2834,7 +2844,7 @@ omit hsub hinv hcris hsch in
 @[simp]
 private theorem itree_head_tag_bind_trigger
     {E : iEvent.{u+1}} [E -< crisE.{u+1} «Σ»]
-    {X : Type (u+2)} {R : Type (u+2)} (ev : E X)
+    {X : Type (u+2)} {R : Type rs} (ev : E X)
     (ktr : X → itree (crisE.{u+1} «Σ») R) :
     itree_head_tag («Σ» := «Σ»)
       (y <- trigger (E := E) (F := crisE.{u+1} «Σ») X ev ;; ktr y) =
@@ -2847,7 +2857,7 @@ omit hsub hinv hcris hsch in
 private theorem itree_bind_trigger_tag_eq
     {E₁ E₂ : iEvent.{u+1}}
     [E₁ -< crisE.{u+1} «Σ»] [E₂ -< crisE.{u+1} «Σ»]
-    {X₁ X₂ : Type (u+2)} {R : Type (u+2)}
+    {X₁ X₂ : Type (u+2)} {R : Type rs}
     (ev₁ : E₁ X₁) (ktr₁ : X₁ → itree (crisE.{u+1} «Σ») R)
     (ev₂ : E₂ X₂) (ktr₂ : X₂ → itree (crisE.{u+1} «Σ») R)
     (EQ : (y <- trigger (E := E₁) (F := crisE.{u+1} «Σ») X₁ ev₁ ;;
@@ -2862,7 +2872,7 @@ private theorem itree_bind_trigger_tag_eq
     congrArg (itree_head_tag («Σ» := «Σ»)) EQ
 
 omit hsub hinv hcris hsch in
-private theorem srel_tau_upaco {R : Type (u+2)}
+private theorem srel_tau_upaco {R : Type rs}
     {itr_src itr_tgt : itree (crisE.{u+1} «Σ») R}
     (SIM : upaco4 (@_srel «Σ») Bot4 R false itr_src itr_tgt) :
     upaco4 (@_srel «Σ») Bot4 R false (Tau itr_src) (Tau itr_tgt) := by
@@ -2877,9 +2887,9 @@ omit hsub hinv hcris hsch in
 theorem msim_srelC_step
     (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
-    (r : msim_rel.{u+1,u+2,u+2} «Σ»)
-    {Rs Rt : Type (u+2)}
-    (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt) :
+    (r : msim_rel.{u+1,rs,rt} «Σ»)
+    {Rs : Type rs} {Rt : Type rt}
+    (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt) :
     _msim' (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) r RR
       (msim_srelD
@@ -3931,9 +3941,9 @@ theorem msim_srelC_compatible
     compatible8
       ((_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
         (Ist := Ist)) :
-        msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
+        msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ»)
       ((@msim_srelC «Σ») :
-        msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ») := by
+        msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ») := by
   constructor
   · intro Rs Rt RR ps pt itr_src itr_tgt fmr r1 r2 PR LE
     exact msim_srelC_mon r1 r2 LE Rs Rt RR ps pt itr_src itr_tgt fmr PR
@@ -3941,7 +3951,7 @@ theorem msim_srelC_compatible
     cases PR
     case msim_srelC_intro =>
       rename_i itr_rew SREL SIM
-      let P : msim_type.{u+1,u+2,u+2} «Σ» Rs Rt :=
+      let P : msim_type.{u+1,rs,rt} «Σ» Rs Rt :=
         fun ps pt itr_rew itr_tgt fmr =>
           ∀ itr_org, (@srel «Σ») Rs false itr_rew itr_org →
             _msim (fl_src := fl_src) (fl_tgt := fl_tgt)
@@ -3966,22 +3976,22 @@ theorem msim_srelC_spec
     (fl_src fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ») :
     ((@msim_srelC «Σ») :
-        msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ») <9=
+        msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ») <9=
       gupaco8
         ((_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
           (Ist := Ist)) :
-          msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
+          msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ»)
         (cpn8 ((_msim (fl_src := fl_src)
           (fl_tgt := fl_tgt) (Ist := Ist)) :
-          msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)) := by
+          msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ»)) := by
   intro r Rs Rt RR ps pt itr_src itr_tgt fmr PR
   let gf :=
     (_msim (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist) :
-      msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
+      msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ»)
   let clo :=
     ((@msim_srelC «Σ») :
-      msim_rel.{u+1,u+2,u+2} «Σ» → msim_rel.{u+1,u+2,u+2} «Σ»)
+      msim_rel.{u+1,rs,rt} «Σ» → msim_rel.{u+1,rs,rt} «Σ»)
   have gf_mon : Monotone8 gf :=
     _msim_mon (fl_src := fl_src) (fl_tgt := fl_tgt)
       (Ist := Ist)
@@ -4000,8 +4010,8 @@ theorem msim_srelC_spec
 /-! ### Small SREL step helpers used by the scheduler-yield coinduction -/
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_tau_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_tau_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (itr_src itr_tgt : itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
       itr_src itr_tgt) :
@@ -4010,8 +4020,8 @@ private theorem srel_gupaco_tau_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_choose_diff_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (X : Type (u+2)) (choose : X → X)
+private theorem srel_gupaco_choose_diff_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (X : Type (u+2)) (choose : X → X)
     (ktr_src ktr_tgt : X → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x_src, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
       R false (ktr_src x_src) (ktr_tgt (choose x_src))) :
@@ -4021,8 +4031,8 @@ private theorem srel_gupaco_choose_diff_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_choose_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (X : Type (u+2))
+private theorem srel_gupaco_choose_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (X : Type (u+2))
     (ktr_src ktr_tgt : X → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
       R false (ktr_src x) (ktr_tgt x)) :
@@ -4032,8 +4042,8 @@ private theorem srel_gupaco_choose_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_call_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_call_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (fn : String) (args : Any.t.{u+1})
     (ktr_src ktr_tgt : Any.t.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
@@ -4046,8 +4056,8 @@ private theorem srel_gupaco_call_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_assume_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_assume_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (P : iProp «Σ»)
     (ktr_src ktr_tgt : EventUnit.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
@@ -4060,8 +4070,8 @@ private theorem srel_gupaco_assume_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_guarantee_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_guarantee_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (P : iProp «Σ»)
     (ktr_src ktr_tgt : EventUnit.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
@@ -4074,8 +4084,8 @@ private theorem srel_gupaco_guarantee_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_take_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (X : Type (u+2))
+private theorem srel_gupaco_take_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (X : Type (u+2))
     (ktr_src ktr_tgt : X → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
       R false (ktr_src x) (ktr_tgt x)) :
@@ -4085,8 +4095,8 @@ private theorem srel_gupaco_take_step {R : Type (u+2)} (p : Bool)
   gstep
 
 omit hsub hinv hcris hsch in
-private theorem srel_gupaco_eq {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_eq {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (itr : itree (crisE.{u+1} «Σ») R) :
     gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rb rg R p itr itr := by
   guclo srel_eqC_spec
@@ -4099,8 +4109,8 @@ private def srel_yy_y_choose (x : SchOptBool.{u+1}) : SchOptBool.{u+1} :=
     | none => some false
     | some b => some b)
 
-private theorem srel_gupaco_sandbox_choose_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_choose_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (X : Type (u+2)) (ktr_src ktr_tgt : X → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
       R false (ktr_src x) (ktr_tgt x)) :
@@ -4136,8 +4146,8 @@ private theorem srel_gupaco_sandbox_choose_step {R : Type (u+2)} (p : Bool)
   rw [itreeS.bind_ret_l]
   exact SELF x
 
-private theorem srel_gupaco_sandbox_take_false_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_sandbox_take_false_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ»)
     (ktr_src ktr_tgt : EventProp.{u+1} False → itree (crisE.{u+1} «Σ») R) :
     gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rb rg R p
       (x <- (trigger (E := coreE.{u+1}) (F := crisE.{u+1} «Σ»)
@@ -4148,8 +4158,8 @@ private theorem srel_gupaco_sandbox_take_false_step {R : Type (u+2)} (p : Bool)
   intro bad
   exact False.elim bad.down.down
 
-private theorem srel_gupaco_sandbox_call_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_call_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (fn : String) (args : Any.t.{u+1})
     (ktr_src ktr_tgt : Any.t.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
@@ -4202,8 +4212,8 @@ private theorem srel_gupaco_sandbox_call_step {R : Type (u+2)} (p : Bool)
       rw [itreeS.bind_ret_l]
       exact SELF x
 
-private theorem srel_gupaco_sandbox_take_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_take_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (X : Type (u+2)) (ktr_src ktr_tgt : X → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ x, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg
       R false (ktr_src x) (ktr_tgt x)) :
@@ -4252,8 +4262,8 @@ private theorem srel_gupaco_sandbox_take_step {R : Type (u+2)} (p : Bool)
       rw [itreeS.bind_ret_l]
       exact SELF x
 
-private theorem srel_gupaco_sandbox_guarantee_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_guarantee_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (P : iProp «Σ»)
     (ktr_src ktr_tgt : EventUnit.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
@@ -4293,8 +4303,8 @@ private theorem srel_gupaco_sandbox_guarantee_step {R : Type (u+2)} (p : Bool)
   rw [itreeS.bind_ret_l]
   exact SELF
 
-private theorem srel_gupaco_sandbox_assume_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_assume_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (P : iProp «Σ»)
     (ktr_src ktr_tgt : EventUnit.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
@@ -4346,8 +4356,8 @@ private theorem srel_gupaco_sandbox_assume_step {R : Type (u+2)} (p : Bool)
       rw [itreeS.bind_ret_l]
       exact SELF
 
-private theorem srel_gupaco_sandbox_triggerGuarantee_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_triggerGuarantee_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (P : iProp «Σ») (ktr_src ktr_tgt : Unit → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
       (ktr_src ()) (ktr_tgt ())) :
@@ -4363,8 +4373,8 @@ private theorem srel_gupaco_sandbox_triggerGuarantee_step {R : Type (u+2)} (p : 
   rw [itreeS.bind_ret_l]
   exact SELF
 
-private theorem srel_gupaco_sandbox_triggerAssume_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_triggerAssume_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (P : iProp «Σ») (ktr_src ktr_tgt : Unit → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
       (ktr_src ()) (ktr_tgt ())) :
@@ -4380,8 +4390,8 @@ private theorem srel_gupaco_sandbox_triggerAssume_step {R : Type (u+2)} (p : Boo
   rw [itreeS.bind_ret_l]
   exact SELF
 
-private theorem srel_gupaco_sandbox_HoareCall_step {R : Type (u+2)} (p : Bool)
-    (rb rg : srel_type.{u+1,u+2} «Σ») (msk : emask.{u+1} «Σ»)
+private theorem srel_gupaco_sandbox_HoareCall_step {R : Type rs} (p : Bool)
+    (rb rg : srel_type.{u+1,rs} «Σ») (msk : emask.{u+1} «Σ»)
     (fspo : Option (fspec_rel.{u+1} «Σ»)) (fn : String) (varg : Any.t.{u+1})
     (ktr_src ktr_tgt : Any.t.{u+1} → itree (crisE.{u+1} «Σ») R)
     (SELF : ∀ vret, gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
@@ -4444,8 +4454,8 @@ private theorem sandbox_trans_choose_optbool
   simp [SB.msk_default, subevent_core_cris_eq, SBRed.ret, itreeS.bind_ret_l]
 
 omit hsch in
-private theorem srel_gupaco_sandbox_trans_option_Guarantee_step {R : Type (u+2)}
-    (p : Bool) (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_sandbox_trans_option_Guarantee_step {R : Type rs}
+    (p : Bool) (rb rg : srel_type.{u+1,rs} «Σ»)
     (N : Namespace) (msk : emask.{u+1} «Σ») (sp : specmap.{u+1} «Σ»)
     (ktr_src ktr_tgt : Unit → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
@@ -4467,8 +4477,8 @@ private theorem srel_gupaco_sandbox_trans_option_Guarantee_step {R : Type (u+2)}
   exact SELF
 
 omit hsch in
-private theorem srel_gupaco_sandbox_trans_option_Assume_step {R : Type (u+2)}
-    (p : Bool) (rb rg : srel_type.{u+1,u+2} «Σ»)
+private theorem srel_gupaco_sandbox_trans_option_Assume_step {R : Type rs}
+    (p : Bool) (rb rg : srel_type.{u+1,rs} «Σ»)
     (N : Namespace) (msk : emask.{u+1} «Σ») (sp : specmap.{u+1} «Σ»)
     (ktr_src ktr_tgt : Unit → itree (crisE.{u+1} «Σ») R)
     (SELF : gpaco4 (@_srel «Σ») (cpn4 (@_srel «Σ»)) rg rg R false
@@ -4491,7 +4501,7 @@ private theorem srel_gupaco_sandbox_trans_option_Assume_step {R : Type (u+2)}
 
 omit hsch in
 @[rocq_alias srel_yy_y]
-theorem srel_yy_y {R : Type (u+2)}
+theorem srel_yy_y {R : Type rs}
     (itr : Unit → itree (crisE.{u+1} «Σ») R)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ») :
     (@srel «Σ») R false
@@ -4509,7 +4519,7 @@ theorem srel_yy_y {R : Type (u+2)}
   ginit
   gcofix CIH with rr
   case a.l =>
-    exact fun (R : Type (u+2)) (p : Bool)
+    exact fun (R : Type rs) (p : Bool)
       (src tgt : itree (crisE.{u+1} «Σ») R) =>
         ∃ (itr : Unit → itree (crisE.{u+1} «Σ») R)
           (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ»),
@@ -4566,7 +4576,7 @@ theorem srel_yy_y {R : Type (u+2)}
 
 omit hsch in
 @[rocq_alias srel_yy_y_namespace]
-theorem srel_yy_y_namespace (N : Option Namespace) {R : Type (u+2)}
+theorem srel_yy_y_namespace (N : Option Namespace) {R : Type rs}
     (itr : Unit → itree (crisE.{u+1} «Σ») R)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ») :
     (@srel «Σ») R false
@@ -4593,7 +4603,7 @@ theorem srel_yy_y_namespace (N : Option Namespace) {R : Type (u+2)}
       ginit
       gcofix CIH with rr
       case a.l =>
-        exact fun (R : Type (u+2)) (p : Bool)
+        exact fun (R : Type rs) (p : Bool)
           (src tgt : itree (crisE.{u+1} «Σ») R) =>
           ∃ (itr : Unit → itree (crisE.{u+1} «Σ») R)
             (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ»),
@@ -4667,10 +4677,10 @@ theorem isim_yy_y
     (fl_src : GMap fname (fbody.{u+1} «Σ»))
     (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
-    (g : isim_rel.{u+1,u+2,u+2} «Σ»)
+    (g : isim_rel.{u+1,rs,rt} «Σ»)
     (ps pt : Bool)
-    {Rs : Type (u+2)} {Rt : Type (u+2)}
-    (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt)
+    {Rs : Type rs} {Rt : Type rt}
+    (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt)
     (k_src : Unit → itree (crisE.{u+1} «Σ») Rs)
     (i_tgt : itree (crisE.{u+1} «Σ») Rt)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ») :
@@ -4700,10 +4710,10 @@ theorem wsim_yy_y
     (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
-    {Rs : Type (u+2)} {Rt : Type (u+2)}
-    (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt)
+    {Rs : Type rs} {Rt : Type rt}
+    (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt)
     (E F : CoPset)
-    (g : isim_rel.{u+1,u+2,u+2} «Σ»)
+    (g : isim_rel.{u+1,rs,rt} «Σ»)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ»)
     (k_s : Unit → itree (crisE.{u+1} «Σ») Rs)
     (i_t : itree (crisE.{u+1} «Σ») Rt) :
@@ -4734,10 +4744,10 @@ theorem wsim_yy_y_namespace
     (fl_tgt : GMap fname (fbody.{u+1} «Σ»))
     (Ist : iProp «Σ»)
     (ps pt : Bool)
-    {Rs : Type (u+2)} {Rt : Type (u+2)}
-    (RR : retr_type.{u+1,u+2,u+2} «Σ» Rs Rt)
+    {Rs : Type rs} {Rt : Type rt}
+    (RR : retr_type.{u+1,rs,rt} «Σ» Rs Rt)
     (E F : CoPset)
-    (g : isim_rel.{u+1,u+2,u+2} «Σ»)
+    (g : isim_rel.{u+1,rs,rt} «Σ»)
     (msk_s : emask.{u+1} «Σ») (sp_s : specmap.{u+1} «Σ»)
     (k_s : Unit → itree (crisE.{u+1} «Σ») Rs)
     (i_t : itree (crisE.{u+1} «Σ») Rt) :
